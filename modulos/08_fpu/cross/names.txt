@@ -1,0 +1,17 @@
+FSIN(0.5)
+FCOS(0.5)
+FTAN(0.5)
+FATN(0.5)
+FEXP(0.5)
+FLN(2)
+FSQRT(2)
+FPOW 2^0.5
+FPOW (-1.75)^3
+10/3
+FREM 7.25 mod 3
+FSTM 2*pi (MSX)
+FLDM 1.5
+FSTM 3/-1.2345e15 (MSX)
+FIST pi*1e6
+exp(ln 10)
+F after FSTSW

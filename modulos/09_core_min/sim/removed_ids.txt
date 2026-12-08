@@ -1,0 +1,77 @@
+R8032: reserved ED-page instruction ids (they decode as undefined ED opcodes)
+  3  Q (64-bit)   ADCQ QA, rr
+  6  Q (64-bit)   ADDQ rr, rr’
+  9  Q (64-bit)   DECQ rr
+ 13  Q (64-bit)   DIVSQ QDE:QA, rr
+ 17  Q (64-bit)   DIVUQ QDE:QA, rr
+ 20  Q (64-bit)   INCQ rr
+ 24  Q (64-bit)   MLTSQ QDE:QA, rr
+ 30  Q (64-bit)   MLTUQ QA, rr
+ 33  Q (64-bit)   SUBCQ rr, rr’
+ 36  Q (64-bit)   SUBQ rr, rr’
+ 39  Q (64-bit)   CPQ rr, rr’
+ 41  FPU          FCOS ST0
+ 44  FPU          FIST
+ 45  FPU          FISTP
+ 46  FPU          FLD80 (QHL)
+ 47  FPU          FLDL2
+ 48  FPU          FLDLG
+ 49  FPU          FLDLN
+ 50  FPU          FLDPI
+ 52  FPU          FLN ST0
+ 55  FPU          FREM
+ 56  FPU          FREM1
+ 57  FPU          FSIN ST0
+ 58  FPU          FSINC ST0
+ 59  FPU          FSQRT ST0
+ 60  FPU          FST80 (QHL)
+ 61  FPU          FSTP8 (QHL)
+ 64  FPU          FTAN ST0
+ 65  FPU          FYL2P ST0
+ 66  FPU          FYL2X ST0
+ 91  Q (64-bit)   LDQ (nnnnnnnn), rr
+ 92  Q (64-bit)   LDQ (QIX+dd), rr
+ 93  Q (64-bit)   LDQ (QIX+dd), nnnnnnnn
+ 94  Q (64-bit)   LDQ (QIY+dd), rr
+ 95  Q (64-bit)   LDQ (QIY+dd), nnnnnnnn
+ 96  Q (64-bit)   LDQ (rr), rr’
+ 97  Q (64-bit)   LDQ rr, (QIX+dd)
+ 98  Q (64-bit)   LDQ rr, (QIY+dd)
+ 99  Q (64-bit)   LDQ rr, (rr’)
+100  Q (64-bit)   LDQ rr, nnnnnnnn
+101  Q (64-bit)   LDQ rr, rr’
+102  Q (64-bit)   LDQ rr, (nnnnnnnn)
+104  Q (64-bit)   POPQ rr
+106  Q (64-bit)   PUSHQ rr
+109  Q (64-bit)   ANDQ rr, rr’
+112  Q (64-bit)   ORQ rr, rr’
+115  Q (64-bit)   XORQ rr, rr’
+119  Q (64-bit)   CALLQ (rr)
+120  Q (64-bit)   CALLQ cc,(rr)
+121  Q (64-bit)   CALLQ nnnnnnnn
+123  Q (64-bit)   RETQ cc
+125  Q (64-bit)   RETQ
+139  Q (64-bit)   JPQ (vv)
+140  Q (64-bit)   JPQ cc, (vv)
+141  Q (64-bit)   JPQ cc, nnnnnnnn
+142  Q (64-bit)   JPQ nnnnnnnn
+146  Q (64-bit)   SARQ rr
+150  Q (64-bit)   SHLQ rr
+154  Q (64-bit)   SHRQ rr
+158  Q (64-bit)   RLCQ rr
+162  Q (64-bit)   RRCQ rr
+165  Q (64-bit)   INQ rr, (C)
+168  Q (64-bit)   OUTQ (C), rr
+171  Q (64-bit)   CPLQ rr
+174  Q (64-bit)   NEGQ rr
+179  single core  WAKE
+188  Q (64-bit)   XCHGQ rr, (rr’)
+190  Q (64-bit)   CASQ (rr’), rr
+203  FPU          FRINT
+204  FPU          FILD (QHL)
+205  FPU          FLD32 (QHL)
+206  FPU          FLD64 (QHL)
+207  FPU          FST32 (QHL)
+208  FPU          FSP32 (QHL)
+209  FPU          FST64 (QHL)
+210  FPU          FSP64 (QHL)

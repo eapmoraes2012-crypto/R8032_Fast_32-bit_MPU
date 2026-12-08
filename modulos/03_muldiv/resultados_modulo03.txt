@@ -1,0 +1,22 @@
+MODULE 03 - Multiplier (DSP 18x18) and iterative divider of the R8032 - simulation 2026-11-02
+FUNCTIONAL SIMULATION (Icarus Verilog 14.0, Python integer reference model, seed 8032):
+  Multiplier: 24,968 vectors (8/16/32/64 bits, signed and unsigned, corners and random): 0 errors.
+     Stream of 18,726 small operations issued 1 per clock: 0 errors, all received in order.
+     6,242 64-bit operations in sequence: 0 errors, 4.00 clocks per operation (equal to EX=4 of the spreadsheet).
+     Latency (acceptance to out_valid): 8/16/32 bits = 5 clocks; 64 bits = 8 clocks.
+  Divider: 20,108 vectors (includes 2,363 with error: divide by zero and overflow, MIN/-1 etc.): 0 errors in q, r and err.
+     Busy clocks (no overflow): unsigned 10/18/34/66 and signed 15/23/39/71 (REV44: single negator, +3 clocks; before 12/20/36/68) for 8/16/32/64 bits = EQUAL to the ocupacao_X column of the spreadsheet (updated in REV44) (DIVUB..DIVUQ, DIVSB..DIVSQ).
+  Mutants: 6 (version 1) + 4 (final version) deliberate changes in the RTL; all detected (FAIL).
+SYNTHESIS AND P&R (Yosys 0.70 + nextpnr-himbaechel, GW2AR-LV18QN88C8/I7, 100 MHz target; with LFSR wrapper, non-real inputs/outputs):
+  Multiplier, version 1 (3 stages): 72 MHz  -> FAILED. Path: sum of 4 terms + 128-bit accumulator in the same clock.
+  Multiplier, final version (S3 in 3 stages, latency 5/8): 120.9 MHz PASS; 4 MULT18X18 (8% of 48); isolated unit (Yosys): 218 LUT4 + 268 ALU (carry chain) + 70 MUX2_LUT5, 837 FF.
+  Divider, version 1: 97 MHz -> FAILED (zero-detect of lo in the same chain as the negation). Final version (rlz registered on capture): 113.4 MHz PASS; isolated unit: 520 LUT4 + 513 ALU + 312 MUX2, 465 FF; 0 DSP.
+  (nextpnr with wrapper: mul 1,356 LUT4 / 1,093 FF; div 2,096 LUT4 / 851 FF; the wrappers add up to ~800-1,000 LUT4 of LFSR.)
+IMPLICATIONS FOR THE PIPELINE
+  1) MLTxB/W/L (EX=1) only keeps a throughput of 1 per clock; the result comes out 5 clocks after issue (X+M+W cover 3): a dependent instruction has to wait ~2 extra clocks
+     (or the pipeline needs multiply bypass/extra stages). MLTSQ/MLTUQ: 8 clocks of latency, 4 of occupancy.
+  2) The divider occupies X for sz+2 / sz+7 clocks (REV44: single negator; before sz+4); on overflow it finishes in 2-3 clocks (divide exception: define vector/flag).
+  3) The 4 DSPs used by the multiplier are the same ones the FPU (64-bit mantissa) and the MMU will need: share or reserve (48 available).
+ASSUMPTIONS TO CONFIRM (the spreadsheet does not specify): result of the MLT (e.g.: MLTSB AL,u -> AX; MLTUW HL,rr -> 32 bits in which pair; MLTUQ QA,rr generates 128 bits and which half stays in QA);
+  division: truncation toward zero, remainder with the sign of the dividend, error on zero divisor or out-of-range quotient (as on x86); MLT/DIV flags not modeled.
+Not tested: Verilator, post-synthesis simulation, integration with the pipeline (module 02) and with the register file.

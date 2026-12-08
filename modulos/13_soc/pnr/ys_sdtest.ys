@@ -1,0 +1,4 @@
+# ys_sdtest.ys - Yosys synthesis of the SDRAM phase test (r8032_sdtest_top, no CPU).
+read_verilog -sv ../rtl/r8032_sdtest_top.v ../rtl/sdram_ctrl.v
+synth_gowin -nowidelut -top r8032_sdtest_top -json gsdtest.json
+stat

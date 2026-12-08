@@ -1,0 +1,300 @@
+id;mnemonic;hex
+0;(illegal);
+1;ADCW rr, rr’;ED 3F --
+2;ADCL rr, rr’;ED 3F --
+3;(removed in R8032: Q (64-bit)) ADCQ QA, rr;ED 3F --
+4;ADDW rr, rr’;ED 3E --
+5;ADDL rr, rr’;ED 3E --
+6;(removed in R8032: Q (64-bit)) ADDQ rr, rr’;ED 3E --
+7;DECW rr;ED 3C --
+8;DECL rr;ED 3C --
+9;(removed in R8032: Q (64-bit)) DECQ rr;ED 3C --
+10;DIVSB AX, t;ED 3D --
+11;DIVSW DE:AX, rr;ED 3D --
+12;DIVSL DE:AX, rr;ED 3D --
+13;(removed in R8032: Q (64-bit)) DIVSQ QDE:QA, rr;ED 3D --
+14;DIVUB AX, t;ED 3C --
+15;DIVUW DE:AX, rr;ED 3C --
+16;DIVUL DE:AX, rr;ED 3C --
+17;(removed in R8032: Q (64-bit)) DIVUQ QDE:QA, rr;ED 3C --
+18;INCW rr;ED 3E --
+19;INCL rr;ED 3E --
+20;(removed in R8032: Q (64-bit)) INCQ rr;ED 3E --
+21;MLTSB AL, u;ED 3F --
+22;MLTSW HL,rr;ED 3F --
+23;MLTSL LAX, rr;ED 3F --
+24;(removed in R8032: Q (64-bit)) MLTSQ QDE:QA, rr;ED 3F --
+25;MLTUB HL, u;ED --
+26;MLTUW HL, BC;ED C3
+27;MLTUW HL, SP;ED F3
+28;MLTUW HL, rr;ED 3E --
+29;MLTUL LAX, rr;ED 3E --
+30;(removed in R8032: Q (64-bit)) MLTUQ QA, rr;ED 3E --
+31;SUBCW rr, rr’;ED 3D --
+32;SUBCL rr, rr’;ED 3D --
+33;(removed in R8032: Q (64-bit)) SUBCQ rr, rr’;ED 3D --
+34;SUBW rr, rr’;ED 3C --
+35;SUBL rr, rr’;ED 3C --
+36;(removed in R8032: Q (64-bit)) SUBQ rr, rr’;ED 3C --
+37;CPW rr, rr’;ED 02 --
+38;CPL rr, rr’;ED 02 --
+39;(removed in R8032: Q (64-bit)) CPQ rr, rr’;ED 02 --
+40;FCOPP ST0, ST1;ED 80
+41;(removed in R8032: FPU) FCOS ST0;ED 81
+42;FDIV ST0, STn;ED 88~8F
+43;FINIT;ED 82
+44;(removed in R8032: FPU) FIST;ED 83
+45;(removed in R8032: FPU) FISTP;ED 84
+46;(removed in R8032: FPU) FLD80 (QHL);ED 85
+47;(removed in R8032: FPU) FLDL2;ED 86
+48;(removed in R8032: FPU) FLDLG;ED 87
+49;(removed in R8032: FPU) FLDLN;ED 90
+50;(removed in R8032: FPU) FLDPI;ED 91
+51;FLDZ;ED 92
+52;(removed in R8032: FPU) FLN ST0;ED 93
+53;FLUSH;ED 94
+54;FMUL ST0, STn;ED 98~9F
+55;(removed in R8032: FPU) FREM;ED 95
+56;(removed in R8032: FPU) FREM1;ED 96
+57;(removed in R8032: FPU) FSIN ST0;ED 97
+58;(removed in R8032: FPU) FSINC ST0;ED 10
+59;(removed in R8032: FPU) FSQRT ST0;ED 11
+60;(removed in R8032: FPU) FST80 (QHL);ED 12
+61;(removed in R8032: FPU) FSTP8 (QHL);ED 13
+62;FSTSW;ED 14
+63;FSUB ST0, STn;ED 18~1F
+64;(removed in R8032: FPU) FTAN ST0;ED 15
+65;(removed in R8032: FPU) FYL2P ST0;ED 16
+66;(removed in R8032: FPU) FYL2X ST0;ED 17
+67;LDW (nnnn), rr;ED 3B -- -- : --
+68;LDW (IX+dd), rr;ED DD -- -- --
+69;LDW (IX+dd), nn;ED DD -- -- -- -- --
+70;LDW (IY+dd), rr;ED FD -- -- --
+71;LDW (IY+dd), nn;ED FD -- -- -- -- --
+72;LDW (rr), rr’;ED 3B --
+73;LDW rr, (IX+dd);ED DD -- -- --
+74;LDW rr, (IY+dd);ED FD -- -- --
+75;LDW rr, (rr’);ED 3B --
+76;LDW rr, nn;ED 3B -- -- --
+77;LDW rr, rr’;ED 3B --
+78;LDW rr, (nnnn);ED 3B -- -- : --
+79;LDL (nnnn), rr;ED 3A -- -- : --
+80;LDL (IX+dd), rr;ED DD -- -- --
+81;LDL (IX+dd), nnnn;ED DD -- -- -- -- : --
+82;LDL (IY+dd), rr;ED FD -- -- --
+83;LDL (IY+dd), nnnn;ED FD -- -- -- -- : --
+84;LDL (rr), rr’;ED 3A --
+85;LDL rr, (IX+dd);ED DD -- -- --
+86;LDL rr, (IY+dd);ED FD -- -- --
+87;LDL rr, (rr’);ED 3A --
+88;LDL rr, nnnn;ED 3A -- -- : --
+89;LDL rr, rr’;ED 3A --
+90;LDL rr, (nnnn);ED 3A -- -- : --
+91;(removed in R8032: Q (64-bit)) LDQ (nnnnnnnn), rr;ED 39 -- -- : --
+92;(removed in R8032: Q (64-bit)) LDQ (QIX+dd), rr;ED DD -- -- --
+93;(removed in R8032: Q (64-bit)) LDQ (QIX+dd), nnnnnnnn;ED DD -- -- -- -- : --
+94;(removed in R8032: Q (64-bit)) LDQ (QIY+dd), rr;ED FD -- -- --
+95;(removed in R8032: Q (64-bit)) LDQ (QIY+dd), nnnnnnnn;ED FD -- -- -- -- : --
+96;(removed in R8032: Q (64-bit)) LDQ (rr), rr’;ED 39 --
+97;(removed in R8032: Q (64-bit)) LDQ rr, (QIX+dd);ED DD -- -- --
+98;(removed in R8032: Q (64-bit)) LDQ rr, (QIY+dd);ED FD -- -- --
+99;(removed in R8032: Q (64-bit)) LDQ rr, (rr’);ED 39 --
+100;(removed in R8032: Q (64-bit)) LDQ rr, nnnnnnnn;ED 39 -- -- : --
+101;(removed in R8032: Q (64-bit)) LDQ rr, rr’;ED 39 --
+102;(removed in R8032: Q (64-bit)) LDQ rr, (nnnnnnnn);ED 39 -- -- : --
+103;POPL rr;ED 38 --
+104;(removed in R8032: Q (64-bit)) POPQ rr;ED 38 --
+105;PUSHL rr;ED 38 --
+106;(removed in R8032: Q (64-bit)) PUSHQ rr;ED 38 --
+107;ANDW rr, rr’;ED 38 --
+108;ANDL rr, rr’;ED 38 --
+109;(removed in R8032: Q (64-bit)) ANDQ rr, rr’;ED 38 --
+110;ORW rr, rr’;ED 37 --
+111;ORL rr, rr’;ED 37 --
+112;(removed in R8032: Q (64-bit)) ORQ rr, rr’;ED 37 --
+113;XORW rr, rr’;ED 36 --
+114;XORL rr, rr’;ED 36 --
+115;(removed in R8032: Q (64-bit)) XORQ rr, rr’;ED 36 --
+116;CALLL (rr);ED 37 --
+117;CALLL cc,(rr);ED 37 --
+118;CALLL nnnn;ED 35 -- -- --
+119;(removed in R8032: Q (64-bit)) CALLQ (rr);ED 36 --
+120;(removed in R8032: Q (64-bit)) CALLQ cc,(rr);ED 36 --
+121;(removed in R8032: Q (64-bit)) CALLQ nnnnnnnn;ED 34 -- -- --
+122;RETL cc;ED 03 --
+123;(removed in R8032: Q (64-bit)) RETQ cc;ED 03 --
+124;RETL;ED 04
+125;(removed in R8032: Q (64-bit)) RETQ;ED 05
+126;BITW bbbb, tt;ED 30 --
+127;BITL bbbbb, tt;ED 33 --
+128;RESW bbbb, tt;ED 30 --
+129;RESL bbbbb, tt;ED 32 --
+130;SETW bbbb, tt;ED 2F --
+131;SETL bbbbb, tt;ED 31 --
+132;DJNZW nn;ED 2E -- --
+133;JRW cc, nn;ED 2A -- -- --
+134;JRW nn;ED 2D -- --
+135;JPL (vv);ED 2A --
+136;JPL cc, (vv);ED 2A --
+137;JPL cc, nnnn;ED 2A -- -- : --
+138;JPL nnnn;ED 2C -- : --
+139;(removed in R8032: Q (64-bit)) JPQ (vv);ED 2A --
+140;(removed in R8032: Q (64-bit)) JPQ cc, (vv);ED 2A --
+141;(removed in R8032: Q (64-bit)) JPQ cc, nnnnnnnn;ED 2A -- -- : --
+142;(removed in R8032: Q (64-bit)) JPQ nnnnnnnn;ED 2B -- : --
+143;SARB u;ED 29 --
+144;SARW rr;ED 29 --
+145;SARL rr;ED 29 --
+146;(removed in R8032: Q (64-bit)) SARQ rr;ED 29 --
+147;SHLB u;ED 29 --
+148;SHLW rr;ED 29 --
+149;SHLL rr;ED 29 --
+150;(removed in R8032: Q (64-bit)) SHLQ rr;ED 29 --
+151;SHRB u;ED 28 --
+152;SHRW rr;ED 28 --
+153;SHRL rr;ED 28 --
+154;(removed in R8032: Q (64-bit)) SHRQ rr;ED 28 --
+155;(removed: same as RLC r);ED 06 --
+156;RLCW rr;ED 06 --
+157;RLCL rr;ED 06 --
+158;(removed in R8032: Q (64-bit)) RLCQ rr;ED 06 --
+159;(removed: same as RRC r);ED 07 --
+160;RRCW rr;ED 07 --
+161;RRCL rr;ED 07 --
+162;(removed in R8032: Q (64-bit)) RRCQ rr;ED 07 --
+163;INW rr, (C);ED 27 --
+164;INL rr, (C);ED 27 --
+165;(removed in R8032: Q (64-bit)) INQ rr, (C);ED 27 --
+166;OUTW (C), rr;ED 27 --
+167;OUTL (C), rr;ED 27 --
+168;(removed in R8032: Q (64-bit)) OUTQ (C), rr;ED 27 --
+169;CPLW rr;ED 26 --
+170;CPLL rr;ED 26 --
+171;(removed in R8032: Q (64-bit)) CPLQ rr;ED 26 --
+172;NEGW rr;ED 26 --
+173;NEGL rr;ED 26 --
+174;(removed in R8032: Q (64-bit)) NEGQ rr;ED 26 --
+175;JP USER, (uu);ED B4~B7
+176;PROT;ED 00~01
+177;RESET;ED 25
+178;STDBY;ED 24
+179;(removed in R8032: single core) WAKE;ED 23
+180;LDCR kk, rr;ED 20 --
+181;STCR rr, kk;ED 21 --
+182;SCALL n;ED 22 -- --
+183;SYSRT;ED A4
+184;FENCE;ED A5
+185;ISYNC;ED A6
+186;PGINV (uu);ED C4~FC
+187;XCHGL rr, (rr’);ED AC --
+188;(removed in R8032: Q (64-bit)) XCHGQ rr, (rr’);ED AC --
+189;CASL (rr’), rr;ED AD --
+190;(removed in R8032: Q (64-bit)) CASQ (rr’), rr;ED AD --
+191;SVCTX (uu);ED AE --
+192;LDCTX (uu);ED AE --
+193;FSAVE (uu);ED AF --
+194;FRSTR (uu);ED AF --
+195;FADD ST0, STn;ED BC --
+196;FXCH STn;ED BC --
+197;FLD STn;ED BC --
+198;FSTP STn;ED BC --
+199;FCOM STn;ED BC --
+200;FCHS;ED BC --
+201;FABS;ED BC --
+202;FLD1;ED BC --
+203;(removed in R8032: FPU) FRINT;ED BC --
+204;(removed in R8032: FPU) FILD (QHL);ED BC --
+205;(removed in R8032: FPU) FLD32 (QHL);ED BC --
+206;(removed in R8032: FPU) FLD64 (QHL);ED BC --
+207;(removed in R8032: FPU) FST32 (QHL);ED BC --
+208;(removed in R8032: FPU) FSP32 (QHL);ED BC --
+209;(removed in R8032: FPU) FST64 (QHL);ED BC --
+210;(removed in R8032: FPU) FSP64 (QHL);ED BC --
+211;IN B,(C);ED 40
+212;OUT (C),B;ED 41
+213;SBC HL,BC;ED 42
+214;LD (nn),BC;ED 43 nl nh
+215;NEG;ED 44
+216;RETN;ED 45
+217;IM 0;ED 46
+218;LD I,A;ED 47
+219;IN C,(C);ED 48
+220;OUT (C),C;ED 49
+221;ADC HL,BC;ED 4A
+222;LD BC,(nn);ED 4B nl nh
+223;NEG;ED 4C
+224;RETI;ED 4D
+225;IM 0;ED 4E
+226;LD R,A;ED 4F
+227;IN D,(C);ED 50
+228;OUT (C),D;ED 51
+229;SBC HL,DE;ED 52
+230;LD (nn),DE;ED 53 nl nh
+231;NEG;ED 54
+232;RETN;ED 55
+233;IM 1;ED 56
+234;LD A,I;ED 57
+235;IN E,(C);ED 58
+236;OUT (C),E;ED 59
+237;ADC HL,DE;ED 5A
+238;LD DE,(nn);ED 5B nl nh
+239;NEG;ED 5C
+240;RETN;ED 5D
+241;IM 2;ED 5E
+242;LD A,R;ED 5F
+243;IN H,(C);ED 60
+244;OUT (C),H;ED 61
+245;SBC HL,HL;ED 62
+246;LD (nn),HL;ED 63 nl nh
+247;NEG;ED 64
+248;RETN;ED 65
+249;IM 0;ED 66
+250;RRD;ED 67
+251;IN L,(C);ED 68
+252;OUT (C),L;ED 69
+253;ADC HL,HL;ED 6A
+254;LD HL,(nn);ED 6B nl nh
+255;NEG;ED 6C
+256;RETN;ED 6D
+257;IM 0;ED 6E
+258;RLD;ED 6F
+259;IN F,(C);ED 70
+260;OUT (C),0;ED 71
+261;SBC HL,SP;ED 72
+262;LD (nn),SP;ED 73 nl nh
+263;NEG;ED 74
+264;RETN;ED 75
+265;IM 1;ED 76
+266;NOP;ED 77
+267;IN A,(C);ED 78
+268;OUT (C),A;ED 79
+269;ADC HL,SP;ED 7A
+270;LD SP,(nn);ED 7B nl nh
+271;NEG;ED 7C
+272;RETN;ED 7D
+273;IM 2;ED 7E
+274;NOP;ED 7F
+275;LDI;ED A0
+276;CPI;ED A1
+277;INI;ED A2
+278;OUTI;ED A3
+279;LDD;ED A8
+280;CPD;ED A9
+281;IND;ED AA
+282;OUTD;ED AB
+283;LDIR;ED B0
+284;CPIR;ED B1
+285;INIR;ED B2
+286;OTIR;ED B3
+287;LDDR;ED B8
+288;CPDR;ED B9
+289;INDR;ED BA
+290;OTDR;ED BB
+291;EXINI;ED 09
+292;MFCR n;ED 0A --
+293;MTCR n;ED 0C --
+294;CPLB r;ED 26 --
+295;NEGB r;ED 26 --
+299;FLDM (HL);ED BC 50
+300;FSTM (HL);ED BC 51
+301;FSPM (HL);ED BC 52

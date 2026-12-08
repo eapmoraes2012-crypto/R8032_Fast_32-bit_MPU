@@ -1,0 +1,15 @@
+# build outputs (regenerate with the scripts)
+*.vvp
+*.vcd
+*.fst
+*.json
+*.log
+*.pyc
+__pycache__/
+modulos/13_soc/pnr_*/
+modulos/13_soc/gl_*/
+modulos/13_soc/sim/estudo/
+*.config
+*.asc
+*.bit
+*.fs

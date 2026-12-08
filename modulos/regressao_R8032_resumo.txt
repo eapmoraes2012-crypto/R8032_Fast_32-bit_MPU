@@ -1,0 +1,119 @@
+== m09_bank.txt
+      1 RESULT: BANKS OK
+      1 pc=0000002d errors=0
+== m09_blk.txt
+      1 RESULT: BLOCKS OK
+      1 pc=00000048 errors=0
+== m09_core.txt
+      1 RESULT: TEST PROGRAM OK
+      1 pc=00000017 flags=42  errors=0
+== m09_cplneg.txt
+      1 RESULT: CPL/NEG OK
+      1 final F = 93 pc=00000044 errors=0
+== m09_exini.txt
+      1 RESULT: EXINI OK
+      1 pc=00000024 errors=0
+== m09_io.txt
+      1 RESULT: IO(C) OK
+      1 pc=00000027 errors=0
+== m09_irq.txt
+      1 RESULT: IRQ IN LDIR OK
+      1 take=1 BC_at_interrupt=3 epc=0000000f pc=00000011 errors=0
+== m09_irq2.txt
+      1 RESULT: INTERRUPT IM1 OK
+      1 RESULT: INTERRUPT IM2 OK
+      1 im2=0 take=1 BC_at_int=3 pc=00000017 errors=0
+      1 im2=1 take=1 BC_at_int=3 pc=0000001b errors=0
+== m09_irq3.txt
+      1 RESULT: EI DELAY OK
+      1 take=1 out=55 ret=08 errors=0
+== m09_ldai.txt
+      1 RESULT: LD A,I OK
+      1 errors=0 sf0=85 sf1=81
+== m09_r32.txt
+      4 RESULT: R8032 16/32 IN CORE OK
+== m09_r32rand.txt
+     40 RESULT: R8032 16/32 IN CORE OK
+== m09_seq.txt
+      1 RESULT: SEQUENCER OK
+      1 pc=00000008 I/O writes=1 I/O reads=1 errors=0
+== m09_xing.txt
+      1 RESULT: WORD CROSSING OK
+      1 pc=0000000d errors=0
+== m09_z80core.txt
+      3 RESULT: Z80 IN CORE OK
+== m09_z80rand.txt
+      1 seed 1..100: 0 with error, 0 skipped
+== m10_cpu_gov.txt
+      4 RESULT: PROGRAM OK UNDER THE GOVERNOR
+== m10_fifo.txt
+      1 RESULT: FIFO OK
+      1 errors=0
+== m10_gov.txt
+      1 RESULT: GOVERNOR OK
+      1 errors=0
+== m10_mem.txt
+      1 RESULT: CLASSIFIER OK
+      1 errors=0
+== m10_mode.txt
+      1 RESULT: MODE OK
+      1 errors=0
+== m10_sys.txt
+      2 RESULT: MSX SYSTEM OK
+== m10_sys_fifo.txt
+      1 RESULT: SYSTEM+FIFO OK
+      1 errors=0
+== m10_sys_irq.txt
+      2 RESULT: IRQ TIMING OK
+== m10_sys_ldir.txt
+      2 RESULT: LDIR TIMING OK
+== m10_sys_seq.txt
+      2 RESULT: SYSTEM+SEQUENCES OK
+== s_bench.txt
+      1 bench 1: clocks=973562 instructions=282206 CPI=3.45 RESULT=076b OK
+      1 bench 2: clocks=216315 instructions=73979 CPI=2.92 RESULT=f99a OK
+      1 bench 3: clocks=91125 instructions=27430 CPI=3.32 RESULT=5d60 OK
+      1 bench 4: clocks=134279 instructions=35123 CPI=3.82 RESULT=03db OK
+      1 bench 5: clocks=186429 instructions=40973 CPI=4.55 RESULT=1e14 OK
+      1 bench 6: clocks=88725 instructions=32006 CPI=2.77 RESULT=d200 OK
+== s_cart_mon.txt
+      2 RESULT: CARTRIDGE + MONITOR OK
+      2 errors=0
+== s_clkgen.txt
+      1 RESULT: CLKGEN OK
+== s_dma.txt
+      1 RESULT: DMA OK
+== s_dma_win.txt
+      1 RESULT: WINDOW OK
+== s_exc.txt
+     14 RESULT: SOC EXCEPTIONS OK
+== s_mega_fetch.txt
+      1 bench 9: clocks=94 instructions=6 CPI=15.67 RESULT=0b5a OK
+== s_slot_if.txt
+      1 RESULT: SLOT IF OK
+      1 errors=0
+== s_soc.txt
+      1 RESULT: SOC OK
+== s_soc_boot.txt
+      1 RESULT boot: errors=0 dbg_pc=00000010 boot_busy=0
+== s_soc_dma.txt
+      1 RESULT: SOC+DMA OK
+== s_soc_dma3.txt
+      1 RESULT: SOC+DMA CHANNEL3 OK
+== s_soc_hi.txt
+      1 RESULT: MMU 8MB OK
+== s_soc_mon.txt
+      1 RESULT: MONITOR OK
+== s_soc_nat.txt
+      1 RESULT: NATIVE MAPPER+MEGARAM OK
+== s_wait_cpi.txt
+      1 kind=0 native=1  instr/iter=17  iter=1111  cycles=40000  CPI=2.12
+      1 kind=1 native=1  instr/iter=17  iter=1111  cycles=40000  CPI=2.12
+      1 kind=2 native=1  instr/iter=17  iter=769  cycles=40000  CPI=3.06
+      1 kind=3 native=1  instr/iter=17  iter=769  cycles=40000  CPI=3.06
+      1 kind=4 native=1  instr/iter=9  iter=1333  cycles=40000  CPI=3.33
+      1 kind=5 native=1  instr/iter=17  iter=606  cycles=40000  CPI=3.88
+      1 kind=6 native=1  instr/iter=33  iter=307  cycles=40000  CPI=3.95
+      1 kind=7 native=1  instr/iter=17  iter=1111  cycles=40000  CPI=2.12
+      1 kind=8 native=1  instr/iter=33  iter=123  cycles=40000  CPI=9.85
+      1 kind=9 native=1  instr/iter=33  iter=205  cycles=40000  CPI=5.91
