@@ -342,6 +342,27 @@ loads and stores (FLD32, FLD64, FLD80, FILD, FST32, FSP32, FST64, FSP64, FST80, 
 
 **Timing** (clocks of the unit, measured over 12,000 random commands; the instruction waits in M). REV12o default, the compact unit (`fpu_bcd_compact.v`, module `fpu_bcd_c`, 4 BCD digits per clock): FADD/FSUB average 28 (max. 60), FMUL average 264 (max. 669), FDIV average 552 (max. 982), FLDM 11. The fast unit (`R8032_FPU_FAST`, `fpu_bcd.v`, one 16-digit adder): FADD/FSUB 18, FMUL 67 (max. 148), FDIV 79 (max. 150), FLDM 7. FCOM 1–4 and stack / sign operations 1–2 clocks on both; FLDM / FSTM add their two 32-bit memory accesses. Either unit is about 10× or more faster than the MSX math-pack routines running on the R8032 itself. Builds: REV12o at 28.64 MHz (cartridge) / 27 MHz (self-test, 15/15 on the board); with the fast unit the design reached 36.3 MHz, with the compact one 39.9–40.4 MHz (43.2 MHz not met). Unit: `modulos/08_fpu/bcd/rtl/fpu_bcd.v` (model `ref/bcd_model.py`).
 
+**Memory and context instructions** (REV12q; R8032 clocks measured in simulation on the full SoC, native mode, compact unit; the Z80 / R800
+columns are the time the R8032 takes in its Z80 / R800 modes at 35.8 MHz (CPT 10), derived from those clocks; these instructions do not exist on a
+real Z80 or R800, where ED AF / ED BC is an 8-T undefined pair and the third byte runs as another instruction, e.g. FLDM (HL) = NOP + LD D,B):
+
+| Mnemonic | Operation | Flags | Binary | Hex | Z80 T | Z80 + M1 | R800 | R800 + waits | R8032 | R8032 with waits |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| FSAVE (uu) | (uu) ← FPU state (88-byte block: status word + ST0–ST7); the FPU is unchanged | F: none. FPU: none | 11101101 10101111 00001uuu | ED AF 08+u | ≈20 | ≈20 | ≈40 | ≈40 | 200 | 201 |
+| FRSTR (uu) | FPU state ← (uu) (88-byte block) | F: none. FPU: all, from the block | 11101101 10101111 01001uuu | ED AF 48+u | ≈21 | ≈21 | ≈41 | ≈58 | 204 | 288 |
+| FLDM (HL) | push the MSX double at (HL): ST0 ← (HL) | F: none. FPU: C1 ← 0; IE for an invalid digit; IE + SF when the stack is full | 11101101 10111100 01010000 | ED BC 50 | 8 | 10 | ≈5 | ≈8 | 23 | 37 |
+| FSTM (HL) | (HL) ← ST0 as an MSX double | F: none. FPU: C1 ← 0; IE + SF when ST0 is empty | 11101101 10111100 01010001 | ED BC 51 | 8 | 10 | ≈3 | ≈3 | 14 | 15 |
+| FSPM (HL) | (HL) ← ST0, then pop | F: none. FPU: C1 ← 0; IE + SF when ST0 is empty | 11101101 10111100 01010010 | ED BC 52 | 8 | 10 | ≈4 | ≈4 | 19 | 19 |
+
+uu (low 3 bits of the third byte): BC = 000 (FSAVE ED AF 08, FRSTR ED AF 48), DE = 010 (0A / 4A), HL = 100 (0C / 4C), AX = 111 (0F / 4F).
+
+- **Z80 T, Z80 + M1** (T-states): the Z80-mode timing table counts these instructions as an undefined ED pair: 8 T, 10 T with the M1 wait of
+  each of the two opcode bytes. FLDM, FSTM and FSPM fit in that time; FSAVE and FRSTR take longer (~200 clocks), so their column is the real clocks / 10.
+- **R800, R800 + waits** (R800 cycles, 5 clocks at CPT 10): the table gives 2 cycles, less than the real time, so the column is the R8032 clocks / 5.
+- **R8032** (clocks): accesses that hit the D cache. **With waits:** the address was not in the cache and the line comes from the SDRAM: +14 clocks
+  for FLDM and +84 for FRSTR (6 lines); the stores (FSTM, FSPM, FSAVE) barely change, they go to the write buffer.
+- With the fast unit (`R8032_FPU_FAST`) FLDM takes about 4 clocks less; the other four are practically the same.
+
 ## 6. Clock
 
 ### 6.1 System clock and governor units
