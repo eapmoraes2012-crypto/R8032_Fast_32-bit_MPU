@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # gen_r8032_pcb.py - placement sketch of the R8032 cartridge board (KiCad 7, pcbnew API): board outline (standard MSX cartridge edge, 2 x 25
 # fingers at 2.54 mm), the two project footprints (Tang Nano 20K soldered flat, MSX edge connector), every part placed and every pad on its net
-# from the schematic netlist (r8032_cart.net). NOT ROUTED: the ratsnest shows the connections (route in KiCad or with Freerouting).
+# from the schematic netlist (r8032_cart.net), net classes (Power 0.6 mm) and a no-track area over the gold fingers. Route with route_r8032_pcb.py.
 # Usage: python3 gen_r8032_cart.py && kicad-cli sch export netlist ... && python3 gen_r8032_pcb.py
-import os, re, pcbnew
+import os, re, json, pcbnew
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, 'r8032_cart'); PRETTY = os.path.join(OUT, 'R8032.pretty')
 KFP = '/usr/share/kicad/footprints'
 MM = pcbnew.FromMM
@@ -45,7 +45,7 @@ def make_edge():
         x = -30.48 + 2.54 * k
         for n, lay in ((2 * k + 1, pcbnew.F_Cu), (2 * k + 2, pcbnew.B_Cu)):
             p = pcbnew.PAD(fp); p.SetNumber(str(n)); p.SetAttribute(pcbnew.PAD_ATTRIB_SMD); p.SetShape(pcbnew.PAD_SHAPE_RECT)
-            p.SetSize(V(1.78, 7.0)); p.SetPos0(V(x, 0)); p.SetPosition(V(x, 0))
+            p.SetSize(V(1.78, 6.4)); p.SetPos0(V(x, -0.3)); p.SetPosition(V(x, -0.3))   # 0.6 mm short of the edge (bevel, edge clearance)
             ls = pcbnew.LSET(); ls.AddLayer(lay); ls.AddLayer(pcbnew.F_Mask if lay == pcbnew.F_Cu else pcbnew.B_Mask); p.SetLayerSet(ls)
             fp.Add(p)
     text(fp, pcbnew.F_SilkS, '1', -30.48, -4.5, 1.0); text(fp, pcbnew.F_SilkS, '49', 30.48, -4.5, 1.0)
@@ -87,6 +87,14 @@ def edge(x1, y1, x2, y2):
 ch = 0.8   # 45-degree chamfer of the finger edge (bevel the fingers at the fab)
 for a in ((0, 0, W, 0), (W, 0, W, H - ch), (W, H - ch, W - ch, H), (W - ch, H, ch, H), (ch, H, 0, H - ch), (0, H - ch, 0, 0)): edge(*a)
 
+# no tracks, vias or copper fill over the gold fingers (pads 57-64 mm; tracks enter them only in the top 1 mm)
+ka = pcbnew.ZONE(board); ka.SetIsRuleArea(True); ka.SetZoneName('fingers')
+ka.SetDoNotAllowTracks(True); ka.SetDoNotAllowVias(True); ka.SetDoNotAllowCopperPour(True); ka.SetDoNotAllowPads(False); ka.SetDoNotAllowFootprints(False)
+_ls = pcbnew.LSET(); _ls.AddLayer(pcbnew.F_Cu); _ls.AddLayer(pcbnew.B_Cu); ka.SetLayerSet(_ls)
+_ol = ka.Outline(); _ol.NewOutline()
+for _x, _y in ((-1, 58.0), (W + 1, 58.0), (W + 1, H + 1), (-1, H + 1)): _ol.Append(MM(X0 + _x), MM(Y0 + _y))
+board.Add(ka)
+
 netinfo = {}
 def net(name):
     if name not in netinfo:
@@ -115,4 +123,15 @@ note('R8032 MSX cartridge  REV12q', 35, 27.0, 1.2)
 note('MSX  PWR R8032', 63.0, 21.0, 0.8)
 note('RESET', 63.5, 12.0, 0.8)
 board.Save(os.path.join(OUT, 'r8032_cart.kicad_pcb'))
+# ---------------------------------------------------------------- net classes (written to the project file after board.Save, which rewrites it)
+PRO = os.path.join(OUT, 'r8032_cart.kicad_pro')
+_pro = json.load(open(PRO)) if os.path.exists(PRO) else {"meta": {"filename": "r8032_cart.kicad_pro", "version": 1}, "schematic": {}, "board": {}}
+_nc = dict(bus_width=12, clearance=0.2, diff_pair_gap=0.25, diff_pair_via_gap=0.25, diff_pair_width=0.2, line_style=0, microvia_diameter=0.3,
+           microvia_drill=0.1, pcb_color="rgba(0, 0, 0, 0.000)", schematic_color="rgba(0, 0, 0, 0.000)", track_width=0.25, via_diameter=0.6,
+           via_drill=0.3, wire_width=6)
+_pro['net_settings'] = {"classes": [dict(_nc, name="Default"), dict(_nc, name="Power", track_width=0.6, via_diameter=0.8, via_drill=0.4)],
+                        "meta": {"version": 3}, "net_colors": None, "netclass_assignments": None,
+                        "netclass_patterns": [{"netclass": "Power", "pattern": p} for p in ("GND", "+5V", "+3V3", "VTANG5")]}
+json.dump(_pro, open(PRO, 'w'), indent=2)
+
 print('footprints:', len(comps), 'nets:', len(netinfo), 'missing:', missing)

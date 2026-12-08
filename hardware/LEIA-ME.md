@@ -25,7 +25,12 @@ Arquivos em `r8032_cart/`: `r8032_cart.kicad_pro/.kicad_sch/.kicad_pcb`, bibliot
 
 ## A conferir antes de fabricar
 1. **Pinagem do slot MSX** (pinos ímpares no lado dos componentes, pino 1 à esquerda vista desse lado) contra um cartucho real.
-2. **Largura e espessura:** placa de 70 × 64 mm, dedos de 7 mm na borda inferior com chanfro; espessura 1,6 mm e dedos com ENIG/ouro.
+2. **Largura e espessura:** placa de 70 × 64 mm, dedos de 6,4 mm terminando 0,6 mm antes da borda inferior (chanfro e folga de borda); espessura 1,6 mm e dedos com ENIG/ouro.
    Conferir com a caixa de cartucho escolhida (altura da Tang + pinos).
 3. **Ponta da USB-C da Tang** (assumida no lado dos pinos 1 e 40) e o recorte na caixa.
-4. **Esboço, não roteado:** a placa tem só o posicionamento e as redes (ratsnest). Rotear no KiCad ou exportar para o Freerouting.
+4. **Roteamento:** a placa ainda não tem trilhas. Já estão prontos:
+   - classes de rede: Power (GND, +5V, +3V3, VTANG5) com 0,6 mm e vias 0,8/0,4; demais sinais 0,25 mm, folga 0,2 mm;
+   - área proibida para trilhas, vias e cobre sobre os dedos (só a ponta de cima de cada dedo recebe trilha);
+   - `r8032_cart/r8032_cart.dsn` para o Freerouting;
+   - `python3 route_r8032_pcb.py ses ARQUIVO.ses` traz trilhas e vias da sessão, preenche GND nas duas camadas e gera `r8032_cart/drc.rpt`.
+   No KiCad, o caminho equivalente é Arquivo > Exportar > Specctra DSN, rotear no Freerouting e Arquivo > Importar > Specctra Session.
