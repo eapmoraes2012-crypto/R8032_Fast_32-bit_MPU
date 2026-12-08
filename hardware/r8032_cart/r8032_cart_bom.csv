@@ -1,0 +1,17 @@
+Qty,References,Value,Footprint
+3,C1 C2 C3,10u,Capacitor_SMD:C_0805_2012Metric
+9,C4 C5 C6 C7 C8 C9 C10 C11 C12,100n,Capacitor_SMD:C_0603_1608Metric
+1,D1,SS14,Diode_SMD:D_SMA
+1,D2,PWR green,LED_SMD:LED_0805_2012Metric
+1,D3,MSX yellow,LED_SMD:LED_0805_2012Metric
+1,D4,R8032 red,LED_SMD:LED_0805_2012Metric
+1,J1,MSX_Cartridge_Edge,R8032:MSX_Cartridge_Edge_2x25_P2.54
+3,Q1 Q2 Q3,2N7002,Package_TO_SOT_SMD:SOT-23
+3,R1 R2 R3,4.7k,Resistor_SMD:R_0603_1608Metric
+3,R4 R6 R7,1k,Resistor_SMD:R_0603_1608Metric
+1,R5,33,Resistor_SMD:R_0603_1608Metric
+1,R8,330,Resistor_SMD:R_0603_1608Metric
+1,SW1,RESET R8032,Button_Switch_SMD:SW_SPST_PTS645
+1,U1,Tang_Nano_20K,R8032:TangNano20K_Soldered
+4,U2 U3 U4 U5,SN74LVC8T245PW,Package_SO:TSSOP-24_4.4x7.8mm_P0.65mm
+1,X1,14.31818MHz,Oscillator:Oscillator_SMD_Abracon_ASE-4Pin_3.2x2.5mm

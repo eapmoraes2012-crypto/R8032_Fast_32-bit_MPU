@@ -1,0 +1,3 @@
+(sym_lib_table
+  (lib (name "R8032")(type "KiCad")(uri "${KIPRJMOD}/R8032.kicad_sym")(options "")(descr "R8032 board"))
+)

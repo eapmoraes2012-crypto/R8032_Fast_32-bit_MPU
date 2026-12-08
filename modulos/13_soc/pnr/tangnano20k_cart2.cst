@@ -51,8 +51,8 @@ IO_PORT "slot_d[0]" IO_TYPE=LVTTL33 PULL_MODE=UP DRIVE=8;
 IO_LOC "slot_data_dir" 19;
 IO_LOC "slot_wait" 72;
 IO_LOC "slot_intr" 71;
-IO_PORT "slot_data_dir" IO_TYPE=LVTTL33 PULL_MODE=UP DRIVE=8;
-IO_PORT "slot_wait" IO_TYPE=LVTTL33 PULL_MODE=UP DRIVE=8;
+IO_PORT "slot_data_dir" IO_TYPE=LVTTL33 PULL_MODE=DOWN DRIVE=8;   // R8032 board: OE tied to GND, DIR must read 0 (MSX -> FPGA) while the FPGA configures (4.7k pull-down on the board too)
+IO_PORT "slot_wait" IO_TYPE=LVTTL33 PULL_MODE=DOWN DRIVE=8;       // MOSFET gate: off (no WAIT) during configuration
 IO_PORT "slot_intr" IO_TYPE=LVTTL33 PULL_MODE=DOWN DRIVE=8;
 // A8-A15 and /SLTSL (inputs from the level converters) and the activity LED
 IO_LOC "slot_ah[0]" 51;
