@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# gen_r8032_pcb.py - placement sketch of the R8032 cartridge board (KiCad 7, pcbnew API): board outline (standard MSX cartridge edge, 2 x 25
+# gen_r8032_pcb.py - R8032 cartridge board (KiCad 7, pcbnew API): board outline (standard MSX cartridge edge, 2 x 25
 # fingers at 2.54 mm), the two project footprints (Tang Nano 20K soldered flat, MSX edge connector), every part placed and every pad on its net
 # from the schematic netlist (r8032_cart.net), net classes (Power 0.6 mm) and a no-track area over the gold fingers. Route with route_r8032_pcb.py.
 # Usage: python3 gen_r8032_cart.py && kicad-cli sch export netlist ... && python3 gen_r8032_pcb.py
@@ -9,8 +9,12 @@ KFP = '/usr/share/kicad/footprints'
 MM = pcbnew.FromMM
 def V(x, y): return pcbnew.VECTOR2I(MM(x), MM(y))
 os.makedirs(PRETTY, exist_ok=True)
-X0, Y0 = 100.0, 60.0          # board origin on the page
-W, H = 70.0, 64.0             # board size (mm); the fingers are the bottom 8 mm
+X0, Y0 = 100.0, 52.0          # board origin on the page (same as MSX_Accelerator.kicad_pcb)
+W, H = 100.0, 64.5            # board: 100 mm body, 54 mm tall, finger tab below it to 64.5 mm (the cartridge case limit is 65 mm)
+BODY = 54.0                   # bottom of the body = top of the fingers
+# outline of the cartridge board (from MSX_Accelerator.kicad_pcb): notch at the lower left, finger tab 20.8 .. 86 mm
+OUTLINE = [(0, 0), (W, 0), (W, BODY), (86.0, BODY), (86.0, H), (20.8, H), (20.8, BODY), (8.0, BODY), (8.0, 40.0), (0, 40.0)]
+JX, JY = 53.62, 59.0          # centre of the finger row (pin 1 at JX + 30.48, pin 49 at JX - 30.48)
 
 # ---------------------------------------------------------------- project footprints
 def text(fp, layer, s, x, y, size=1.0):
@@ -38,18 +42,18 @@ def make_tang():
     return fp
 
 def make_edge():
-    # pins 1, 3 ... 49 on the component side (F.Cu), 2, 4 ... 50 behind them (B.Cu); pin 1 on the left seen from the component side
+    # as in MSX_Accelerator.kicad_pcb (CN1): pins 1, 3 ... 49 on B.Cu, 2, 4 ... 50 on F.Cu; seen from the front (F.Cu) pin 1 is on the right;
+    # fingers 1.78 x 10 mm, ending 0.5 mm before the edge
     fp = pcbnew.FOOTPRINT(None); fp.SetFPID(pcbnew.LIB_ID('R8032', 'MSX_Cartridge_Edge_2x25_P2.54'))
     fp.SetReference('J**'); fp.SetValue('MSX_Cartridge_Edge'); fp.Reference().SetPos0(V(0, -5.5)); fp.Value().SetPos0(V(0, -7)); fp.Value().SetLayer(pcbnew.F_Fab)
     for k in range(25):
-        x = -30.48 + 2.54 * k
-        for n, lay in ((2 * k + 1, pcbnew.F_Cu), (2 * k + 2, pcbnew.B_Cu)):
+        x = 30.48 - 2.54 * k
+        for n, lay in ((2 * k + 1, pcbnew.B_Cu), (2 * k + 2, pcbnew.F_Cu)):
             p = pcbnew.PAD(fp); p.SetNumber(str(n)); p.SetAttribute(pcbnew.PAD_ATTRIB_SMD); p.SetShape(pcbnew.PAD_SHAPE_RECT)
-            p.SetSize(V(1.78, 6.4)); p.SetPos0(V(x, -0.3)); p.SetPosition(V(x, -0.3))   # 0.6 mm short of the edge (bevel, edge clearance)
+            p.SetSize(V(1.78, 10.0)); p.SetPos0(V(x, 0)); p.SetPosition(V(x, 0))
             ls = pcbnew.LSET(); ls.AddLayer(lay); ls.AddLayer(pcbnew.F_Mask if lay == pcbnew.F_Cu else pcbnew.B_Mask); p.SetLayerSet(ls)
             fp.Add(p)
-    text(fp, pcbnew.F_SilkS, '1', -30.48, -4.5, 1.0); text(fp, pcbnew.F_SilkS, '49', 30.48, -4.5, 1.0)
-    line(fp, pcbnew.F_Fab, -32, 3.5, 32, 3.5)
+    text(fp, pcbnew.F_SilkS, '2', 30.48, -6.2, 1.0); text(fp, pcbnew.F_SilkS, '50', -30.48, -6.2, 1.0)
     return fp
 
 pcbnew.FootprintSave(PRETTY, make_tang())
@@ -65,35 +69,38 @@ for part in re.split(r'\(net \(code "\d+"\) \(name "', s)[1:]:
         nets[(ref, pin)] = name
 
 # ---------------------------------------------------------------- placement (board coordinates, mm; y down, fingers at the bottom)
-PLACE = {
+PLACE = {   # rotation 270 on the level shifters: MSX side (B, pins 13-24) toward the fingers, FPGA side (A) toward the Tang
     'U1': (28.0, 13.0, 0),                                   # USB-C end flush with the left edge
-    'X1': (63.0, 4.5, 0), 'R5': (63.0, 8.5, 0), 'C11': (67.5, 4.5, 90),
-    'SW1': (63.5, 16.5, 0),
-    'D2': (58.5, 24.5, 90), 'D3': (63.0, 24.5, 90), 'D4': (67.5, 24.5, 90),
-    'R6': (58.5, 28.5, 90), 'R7': (63.0, 28.5, 90), 'R8': (67.5, 28.5, 90),
-    'U2': (9.0, 38.0, 90), 'U3': (24.5, 38.0, 90), 'U4': (40.0, 38.0, 90), 'U5': (55.5, 38.0, 90),
-    'C4': (6.0, 31.0, 0), 'C5': (12.0, 31.0, 0), 'C6': (21.5, 31.0, 0), 'C7': (27.5, 31.0, 0),
-    'C8': (37.0, 31.0, 0), 'C9': (43.0, 31.0, 0), 'C10': (52.5, 31.0, 0), 'C12': (58.5, 31.0, 0),
-    'Q1': (6.0, 48.5, 0), 'R1': (10.5, 48.5, 90), 'Q2': (15.0, 48.5, 0), 'R2': (19.5, 48.5, 90), 'Q3': (24.0, 48.5, 0), 'R3': (28.5, 48.5, 90),
-    'R4': (66.5, 38.0, 90),
-    'D1': (40.0, 48.5, 0), 'C1': (48.0, 48.5, 90), 'C2': (53.0, 48.5, 90), 'C3': (58.0, 48.5, 90),
-    'J1': (35.0, 60.5, 0),
+    'X1': (6.0, 29.0, 0), 'R5': (10.5, 29.0, 0), 'C11': (6.0, 32.5, 0),        # clock near Tang pin 37 (left end)
+    'SW1': (65.0, 9.0, 0),
+    'D2': (80.0, 5.5, 90), 'D3': (85.0, 5.5, 90), 'D4': (90.0, 5.5, 90),
+    'R6': (80.0, 10.5, 90), 'R7': (85.0, 10.5, 90), 'R8': (90.0, 10.5, 90),
+    'U4': (37.0, 40.0, 270), 'U2': (49.0, 40.0, 270), 'U3': (61.0, 40.0, 270), 'U5': (75.0, 40.0, 270),   # data, A0-7, A8-15, control
+    'C8': (34.0, 31.5, 0), 'C9': (40.0, 31.5, 0), 'C4': (46.0, 31.5, 0), 'C5': (52.0, 31.5, 0),
+    'C6': (58.0, 31.5, 0), 'C7': (64.0, 31.5, 0), 'C10': (72.0, 31.5, 0), 'C12': (78.0, 31.5, 0),
+    'Q1': (85.0, 49.0, 0), 'R1': (89.0, 49.0, 90), 'Q2': (92.5, 49.0, 0), 'R2': (96.5, 49.0, 90), 'Q3': (85.0, 43.0, 0), 'R3': (89.0, 43.0, 90),
+    'R4': (70.0, 20.0, 90),
+    'D1': (25.0, 49.0, 0), 'C1': (13.0, 49.0, 90), 'C2': (17.0, 49.0, 90), 'C3': (31.0, 49.0, 90),
+    'J1': (JX, JY, 0),
 }
 board = pcbnew.BOARD()
 board.SetCopperLayerCount(2)
 def edge(x1, y1, x2, y2):
     sh = pcbnew.PCB_SHAPE(board); sh.SetShape(pcbnew.SHAPE_T_SEGMENT); sh.SetLayer(pcbnew.Edge_Cuts)
     sh.SetStart(V(X0 + x1, Y0 + y1)); sh.SetEnd(V(X0 + x2, Y0 + y2)); sh.SetWidth(MM(0.1)); board.Add(sh)
-ch = 0.8   # 45-degree chamfer of the finger edge (bevel the fingers at the fab)
-for a in ((0, 0, W, 0), (W, 0, W, H - ch), (W, H - ch, W - ch, H), (W - ch, H, ch, H), (ch, H, 0, H - ch), (0, H - ch, 0, 0)): edge(*a)
+for (_x1, _y1), (_x2, _y2) in zip(OUTLINE, OUTLINE[1:] + OUTLINE[:1]): edge(_x1, _y1, _x2, _y2)
 
-# no tracks, vias or copper fill over the gold fingers (pads 57-64 mm; tracks enter them only in the top 1 mm)
-ka = pcbnew.ZONE(board); ka.SetIsRuleArea(True); ka.SetZoneName('fingers')
-ka.SetDoNotAllowTracks(True); ka.SetDoNotAllowVias(True); ka.SetDoNotAllowCopperPour(True); ka.SetDoNotAllowPads(False); ka.SetDoNotAllowFootprints(False)
-_ls = pcbnew.LSET(); _ls.AddLayer(pcbnew.F_Cu); _ls.AddLayer(pcbnew.B_Cu); ka.SetLayerSet(_ls)
-_ol = ka.Outline(); _ol.NewOutline()
-for _x, _y in ((-1, 58.0), (W + 1, 58.0), (W + 1, H + 1), (-1, H + 1)): _ol.Append(MM(X0 + _x), MM(Y0 + _y))
-board.Add(ka)
+# no tracks, vias or copper fill in the gaps between the gold fingers (a track reaches a finger only from above)
+for _k in range(26):
+    _xl = -30.48 - 2.54 + 0.89 + 2.54 * _k if _k else -30.48 - 0.89 - 3.0
+    _xr = -30.48 - 0.89 + 2.54 * _k if _k < 25 else 30.48 + 0.89 + 3.0
+    if _k == 0: _xl, _xr = -30.48 - 0.89 - 3.0, -30.48 - 0.89
+    ka = pcbnew.ZONE(board); ka.SetIsRuleArea(True); ka.SetZoneName('finger_gap_%d' % _k)
+    ka.SetDoNotAllowTracks(True); ka.SetDoNotAllowVias(True); ka.SetDoNotAllowCopperPour(True); ka.SetDoNotAllowPads(False); ka.SetDoNotAllowFootprints(False)
+    _ls = pcbnew.LSET(); _ls.AddLayer(pcbnew.F_Cu); _ls.AddLayer(pcbnew.B_Cu); ka.SetLayerSet(_ls)
+    _ol = ka.Outline(); _ol.NewOutline()
+    for _x, _y in ((_xl, BODY - 0.4), (_xr, BODY - 0.4), (_xr, H + 1), (_xl, H + 1)): _ol.Append(MM(X0 + JX + _x), MM(Y0 + _y))
+    board.Add(ka)
 
 netinfo = {}
 def net(name):
@@ -119,9 +126,9 @@ for ref, (val, fpid) in sorted(comps.items()):
 # silkscreen notes
 def note(s, x, y, size=1.0, layer=pcbnew.F_SilkS):
     t = pcbnew.PCB_TEXT(board); t.SetText(s); t.SetLayer(layer); t.SetPosition(V(X0 + x, Y0 + y)); t.SetTextSize(V(size, size)); board.Add(t)
-note('R8032 MSX cartridge  REV12q', 35, 27.0, 1.2)
-note('MSX  PWR R8032', 63.0, 21.0, 0.8)
-note('RESET', 63.5, 12.0, 0.8)
+note('R8032 MSX cartridge  REV12q', 80.0, 26.0, 1.2)
+note('PWR  MSX  R8032', 85.0, 14.5, 0.8)
+note('RESET', 65.0, 14.5, 0.8)
 board.Save(os.path.join(OUT, 'r8032_cart.kicad_pcb'))
 # ---------------------------------------------------------------- net classes (written to the project file after board.Save, which rewrites it)
 PRO = os.path.join(OUT, 'r8032_cart.kicad_pro')
@@ -129,7 +136,7 @@ _pro = json.load(open(PRO)) if os.path.exists(PRO) else {"meta": {"filename": "r
 _nc = dict(bus_width=12, clearance=0.2, diff_pair_gap=0.25, diff_pair_via_gap=0.25, diff_pair_width=0.2, line_style=0, microvia_diameter=0.3,
            microvia_drill=0.1, pcb_color="rgba(0, 0, 0, 0.000)", schematic_color="rgba(0, 0, 0, 0.000)", track_width=0.25, via_diameter=0.6,
            via_drill=0.3, wire_width=6)
-_pro['net_settings'] = {"classes": [dict(_nc, name="Default"), dict(_nc, name="Power", track_width=0.6, via_diameter=0.8, via_drill=0.4)],
+_pro['net_settings'] = {"classes": [dict(_nc, name="Default"), dict(_nc, name="Power", track_width=0.5, via_diameter=0.8, via_drill=0.4)],
                         "meta": {"version": 3}, "net_colors": None, "netclass_assignments": None,
                         "netclass_patterns": [{"netclass": "Power", "pattern": p} for p in ("GND", "+5V", "+3V3", "VTANG5")]}
 json.dump(_pro, open(PRO, 'w'), indent=2)

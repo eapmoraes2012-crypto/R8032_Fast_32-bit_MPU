@@ -5,11 +5,19 @@ Gerada por script a partir do arquivo de pinos do FPGA (`modulos/13_soc/pnr/tang
 ```
 python3 gen_r8032_cart.py                                   # esquemático + biblioteca R8032 (símbolo da Tang)
 cd r8032_cart && kicad-cli sch export netlist -o r8032_cart.net r8032_cart.kicad_sch && cd ..
-python3 gen_r8032_pcb.py                                    # placa: contorno, footprints posicionados, redes (sem trilhas)
+python3 gen_r8032_pcb.py                                    # placa: contorno, footprints posicionados, redes, regras
+python3 route_r8032_pcb.py dsn                              # r8032_cart.dsn para o Freerouting
+xvfb-run -a java -jar freerouting-1.9.0.jar -de r8032_cart/r8032_cart.dsn -do r8032_cart/r8032_cart.ses -mp 100 -mt 1 -oit 1
+python3 route_r8032_pcb.py ses r8032_cart/r8032_cart.ses   # trilhas e vias da sessão
+python3 route_r8032_pcb.py fill                             # GND nas duas camadas
+python3 route_r8032_pcb.py stitch && python3 route_r8032_pcb.py fill   # vias de GND unindo as duas camadas, novo preenchimento
+python3 route_r8032_pcb.py drc                              # r8032_cart/drc.rpt (apagar uma via de costura que fique solta)
 ```
+Cada passo roda num processo próprio: o pcbnew 7 às vezes cai quando várias operações rodam no mesmo processo.
 
 Arquivos em `r8032_cart/`: `r8032_cart.kicad_pro/.kicad_sch/.kicad_pcb`, biblioteca `R8032.kicad_sym` e `R8032.pretty`
-(Tang Nano 20K soldada direto; conector de borda MSX 2 × 25), `r8032_cart_sch.pdf`, `r8032_cart_pcb_esboco.png`, `r8032_cart_bom.csv`.
+(Tang Nano 20K soldada direto; conector de borda MSX 2 × 25), `r8032_cart_sch.pdf`, `r8032_cart_pcb_esboco.png`, `r8032_cart_pcb_roteada.png` (frente e verso), `r8032_cart_gerber.zip`
+(Gerbers e furação), `r8032_cart_bom.csv`.
 
 ## Circuito
 - **U1** Tang Nano 20K, soldada deitada, USB-C (ponta dos pinos 1/40) na borda esquerda: gravação e serial pela USB.
@@ -23,14 +31,22 @@ Arquivos em `r8032_cart/`: `r8032_cart.kicad_pro/.kicad_sch/.kicad_pcb`, bibliot
 - **Alimentação:** +5 V do slot → Schottky SS14 → pino 5V da Tang (a USB ligada não devolve 5 V para o MSX); 3V3 da Tang alimenta o
   lado A dos conversores, o oscilador e os LEDs.
 
+## Placa
+- **Contorno** igual ao de `MSX_Accelerator.kicad_pcb`: corpo de 100 × 54 mm com recorte de 8 × 14 mm no canto inferior esquerdo,
+  aba dos dedos de 65,2 mm (x 20,8–86) até 64,5 mm de altura total (limite da caixa: 65 mm).
+- **Conector de borda** com a geometria do CN1 do mesmo arquivo: dedos de 1,78 × 10 mm a 2,54 mm, terminando 0,5 mm antes da borda;
+  pinos ímpares no verso (B.Cu), pares na frente (F.Cu); vista pela frente, o pino 1/2 fica à direita e o 49/50 à esquerda.
+- **2 camadas**, 1,6 mm. Classes: Power (GND, +5V, +3V3, VTANG5) 0,5 mm com vias 0,8/0,4; sinais 0,25 mm; folga 0,2 mm; cobre a
+  0,5 mm da borda. GND preenchido nas duas faces, unido por vias de costura (grade de 4 mm onde há espaço).
+- **Entre os dedos** não passa trilha, via nem cobre: cada dedo recebe trilha só por cima.
+- **Posição:** Tang no alto à esquerda (USB-C na borda esquerda); oscilador logo abaixo da ponta do pino 37 (clock); SW1 e LEDs à
+  direita da Tang; conversores em linha acima dos dedos, na ordem dos sinais do slot (dados, A0–A7, A8–A15, controle); MOSFETs à
+  direita, junto dos pinos /WAIT, /INT e /BUSDIR; alimentação à esquerda, junto dos pinos de +5 V e GND.
+- **Verificação de regras (DRC):** 0 ligações faltando e nenhum erro de cobre; restam avisos da serigrafia (a marca da USB-C passa da
+  borda de propósito) e o aviso de biblioteca sem nome que aparece fora do editor.
+
 ## A conferir antes de fabricar
-1. **Pinagem do slot MSX** (pinos ímpares no lado dos componentes, pino 1 à esquerda vista desse lado) contra um cartucho real.
-2. **Largura e espessura:** placa de 70 × 64 mm, dedos de 6,4 mm terminando 0,6 mm antes da borda inferior (chanfro e folga de borda); espessura 1,6 mm e dedos com ENIG/ouro.
-   Conferir com a caixa de cartucho escolhida (altura da Tang + pinos).
-3. **Ponta da USB-C da Tang** (assumida no lado dos pinos 1 e 40) e o recorte na caixa.
-4. **Roteamento:** a placa ainda não tem trilhas. Já estão prontos:
-   - classes de rede: Power (GND, +5V, +3V3, VTANG5) com 0,6 mm e vias 0,8/0,4; demais sinais 0,25 mm, folga 0,2 mm;
-   - área proibida para trilhas, vias e cobre sobre os dedos (só a ponta de cima de cada dedo recebe trilha);
-   - `r8032_cart/r8032_cart.dsn` para o Freerouting;
-   - `python3 route_r8032_pcb.py ses ARQUIVO.ses` traz trilhas e vias da sessão, preenche GND nas duas camadas e gera `r8032_cart/drc.rpt`.
-   No KiCad, o caminho equivalente é Arquivo > Exportar > Specctra DSN, rotear no Freerouting e Arquivo > Importar > Specctra Session.
+1. **Pinagem do slot MSX** (nomes dos sinais por número de pino) contra um cartucho real ou a documentação do slot.
+2. **Caixa:** altura da Tang soldada + pinos, e o recorte da USB-C na lateral esquerda.
+3. **Ponta da USB-C da Tang** (assumida no lado dos pinos 1 e 40).
+4. **Fabricação:** dedos com ouro (ENIG ou ouro duro) e chanfro na borda dos dedos.
