@@ -44,6 +44,7 @@ def msxnet(n):
     if s in ('GND', '+5V'): return s
     if re.match(r'^[AD]\d+$', s): return 'M' + s
     if s in ('/WAIT', '/INT', '/BUSDIR', '/IORQ', '/WR', '/RD', '/RESET', '/SLTSL'): return 'M_' + s[1:] + '_N'
+    if s in ('SW1', 'SW2'): return 'SW_DET'   # insertion detect: 44 and 46 shorted on the cartridge (44 is the shorter finger)
     return None   # not used: no-connect
 
 # ---------------------------------------------------------------- library symbols

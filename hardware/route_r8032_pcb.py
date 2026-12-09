@@ -4,6 +4,7 @@
 #   python3 route_r8032_pcb.py ses FILE.ses   -> tracks and vias from the session into r8032_cart.kicad_pcb
 #   python3 route_r8032_pcb.py dsn_keep       -> same, keeping the tracks already on the board
 #   python3 route_r8032_pcb.py stitch         -> GND stitching vias in the free spots
+#   python3 route_r8032_pcb.py prune          -> remove the stitching vias drc.rpt reports as dangling
 #   python3 route_r8032_pcb.py fill           -> GND fill on both layers
 #   python3 route_r8032_pcb.py drc            -> r8032_cart/drc.rpt
 # The SES is read here (pcbnew.ImportSpecctraSES only works inside the editor).
@@ -114,6 +115,14 @@ if __name__ == '__main__':
                 if any(sh.Collide(s, cl) for s in items) or any(sh.Collide(s, MM(0.4)) for s in placed): continue
                 v.SetNet(g); b.Add(v); placed.append(sh); n += 1
         print('stitching vias', n); b.Save(PCB)
+    elif sys.argv[1] == 'prune':    # remove the GND vias that drc.rpt reports as dangling (stitching vias on an isolated island); then fill + drc
+        rpt = open(os.path.join(OUT, 'drc.rpt')).read()
+        pos = set(re.findall(r'\[via_dangling\][^\n]*\n[^@]*@\(([\d.]+) mm, ([\d.]+) mm\): Via \[GND\]', rpt))
+        for t in list(b.GetTracks()):
+            if t.GetClass() == 'PCB_VIA' and t.GetNetname() == 'GND':
+                p = t.GetPosition()
+                if ('%.4f' % pcbnew.ToMM(p.x), '%.4f' % pcbnew.ToMM(p.y)) in pos: b.Remove(t)
+        print('pruned', len(pos)); b.Save(PCB)
     elif sys.argv[1] == 'fill':     # separate run (filling right after the import sometimes crashes pcbnew 7)
         gnd_fill(b); b.Save(PCB)
     elif sys.argv[1] == 'drc':      # separate run: DRC on a freshly loaded board

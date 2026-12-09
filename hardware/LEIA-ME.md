@@ -11,7 +11,8 @@ xvfb-run -a java -jar freerouting-1.9.0.jar -de r8032_cart/r8032_cart.dsn -do r8
 python3 route_r8032_pcb.py ses r8032_cart/r8032_cart.ses   # trilhas e vias da sessão
 python3 route_r8032_pcb.py fill                             # GND nas duas camadas
 python3 route_r8032_pcb.py stitch && python3 route_r8032_pcb.py fill   # vias de GND unindo as duas camadas, novo preenchimento
-python3 route_r8032_pcb.py drc                              # r8032_cart/drc.rpt (apagar uma via de costura que fique solta)
+python3 route_r8032_pcb.py drc                              # r8032_cart/drc.rpt
+python3 route_r8032_pcb.py prune && python3 route_r8032_pcb.py fill && python3 route_r8032_pcb.py drc   # tira vias de costura soltas
 ```
 Cada passo roda num processo próprio: o pcbnew 7 às vezes cai quando várias operações rodam no mesmo processo.
 
@@ -36,6 +37,9 @@ Arquivos em `r8032_cart/`: `r8032_cart.kicad_pro/.kicad_sch/.kicad_pcb`, bibliot
   aba dos dedos de 65,2 mm (x 20,8–86) até 64,5 mm de altura total (limite da caixa: 65 mm).
 - **Conector de borda** com a geometria do CN1 do mesmo arquivo: dedos de 1,78 × 10 mm a 2,54 mm, terminando 0,5 mm antes da borda;
   pinos ímpares no verso (B.Cu), pares na frente (F.Cu); vista pela frente, o pino 1/2 fica à direita e o 49/50 à esquerda.
+- **Detecção de encaixe:** pinos 44 (SW1) e 46 (SW2) ligados entre si (rede SW_DET, trilha logo acima dos dedos); o dedo 44 é 1,5 mm
+  mais curto do lado da borda (8,5 mm), então encosta por último ao inserir e solta primeiro ao remover
+  (`r8032_cart_pinos44_46.png`).
 - **2 camadas**, 1,6 mm. Classes: Power (GND, +5V, +3V3, VTANG5) 0,5 mm com vias 0,8/0,4; sinais 0,25 mm; folga 0,2 mm; cobre a
   0,5 mm da borda. GND preenchido nas duas faces, unido por vias de costura (grade de 4 mm onde há espaço).
 - **Entre os dedos** não passa trilha, via nem cobre: cada dedo recebe trilha só por cima.

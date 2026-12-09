@@ -50,7 +50,10 @@ def make_edge():
         x = 30.48 - 2.54 * k
         for n, lay in ((2 * k + 1, pcbnew.B_Cu), (2 * k + 2, pcbnew.F_Cu)):
             p = pcbnew.PAD(fp); p.SetNumber(str(n)); p.SetAttribute(pcbnew.PAD_ATTRIB_SMD); p.SetShape(pcbnew.PAD_SHAPE_RECT)
-            p.SetSize(V(1.78, 10.0)); p.SetPos0(V(x, 0)); p.SetPosition(V(x, 0))
+            if n == 44:   # insertion detect: 44 is 1.5 mm shorter at the edge end, so it touches last on insertion and opens first on removal
+                p.SetSize(V(1.78, 8.5)); p.SetPos0(V(x, -0.75)); p.SetPosition(V(x, -0.75))
+            else:
+                p.SetSize(V(1.78, 10.0)); p.SetPos0(V(x, 0)); p.SetPosition(V(x, 0))
             ls = pcbnew.LSET(); ls.AddLayer(lay); ls.AddLayer(pcbnew.F_Mask if lay == pcbnew.F_Cu else pcbnew.B_Mask); p.SetLayerSet(ls)
             fp.Add(p)
     text(fp, pcbnew.F_SilkS, '2', 30.48, -6.2, 1.0); text(fp, pcbnew.F_SilkS, '50', -30.48, -6.2, 1.0)
