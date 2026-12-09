@@ -410,3 +410,6 @@ mas isso é estimativa, não medida. Reproduzir: `cd 13_soc/sim/dhry && python3 
   nos dois builds: OK.
 - Regressão rápida (`rt_core.sh`, vetores do núcleo com `R8032_FPU_TRANS`) OK; unidade padrão: 140 mil comandos sem erro; unidade com
   FLN/FATN: vetores mistos sem erro. Pacotes do Gowin: `gowin/rev12s_st36` e `gowin/rev12s_cart2_36` (caminhos com "/", corrigido).
+- **Gowin `rev12s_st36` (com o caminho XB no self-test):** lógica 97 %, CLS 98 %, Fmax 36,02 MHz (folga +0,016 ns). Causa: o buffer de troca
+  virou RAM (8 BSRAM em vez de 2) e empurrou o banco de registradores e uma via de cada cache para SSRAM. **`rev12s_st36b` (XB = 0 no
+  self-test, parâmetro novo `XB` do `r8032_soc`): lógica 87 %, CLS 91 %, BSRAM 46/46, Fmax 36,52 MHz**, sem caminhos negativos.
