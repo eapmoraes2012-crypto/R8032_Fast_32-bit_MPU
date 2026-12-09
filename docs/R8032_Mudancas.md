@@ -413,3 +413,6 @@ mas isso é estimativa, não medida. Reproduzir: `cd 13_soc/sim/dhry && python3 
 - **Gowin `rev12s_st36` (com o caminho XB no self-test):** lógica 97 %, CLS 98 %, Fmax 36,02 MHz (folga +0,016 ns). Causa: o buffer de troca
   virou RAM (8 BSRAM em vez de 2) e empurrou o banco de registradores e uma via de cada cache para SSRAM. **`rev12s_st36b` (XB = 0 no
   self-test, parâmetro novo `XB` do `r8032_soc`): lógica 87 %, CLS 91 %, BSRAM 46/46, Fmax 36,52 MHz**, sem caminhos negativos.
+- **Placa (09/12/2026, 19:37): `rev12s_st36b` a 36 MHz: 16/16 OK.** Sieve nativo 574.888 clocks = 16,0 ms (REV12p: 582.591); FPU (soma
+  harmônica) 133.159; sieve Z80 28.478.923 (tempo Z80 exato); sieve R800 4.697.235; teste 16 "(not in this build)" OK (62.436 clocks: o
+  tempo de enviar a nota pela UART); sieve nativo **49,53× o modo Z80 e 8,17× o modo R800**. A REV12s é a nova base estável.
