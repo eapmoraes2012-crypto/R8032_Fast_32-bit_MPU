@@ -363,3 +363,20 @@ Tudo fica em `modulos/13_soc/tangnano/`; o guia passo a passo é o `LEIA-ME.md` 
 - **Autoteste:** 16º teste "BCD FPU FLN/FATN x16" (8 FLN + 8 FATN; HL = XOR das palavras dos resultados, esperado 2F39h). Simulado no SoC
   completo: OK, 18.635 clocks para as 16 operações (com as cargas e gravações).
 - **Gowin:** pacotes `gowin/rev12r_st36` e `gowin/rev12r_cart2_36` (ocupação e Fmax ainda não medidos).
+
+## Medida (09/12/2026): código escrito para o R8032 × o mesmo algoritmo em código Z80
+
+Os seis benchmarks de `13_soc/sim/bench/bench.asm` reescritos com instruções do R8032 (`bench/bench32_1..6.asm` → `b21..b26.hex`: operações de
+16/32 bits em qualquer par, LDL de 32 bits, DJNZW, MLTUB/MLTUW), mesmo trabalho e mesmo RESULT; SoC completo, modo nativo, clocks (`tb_bench`):
+
+| Benchmark | Código Z80 | Código R8032 | Ganho |
+| --- | --- | --- | --- |
+| Crivo (8.190) | 580.818 | 412.545 | 1,41× |
+| CRC-16 bit a bit (1 KB) | 143.356 | 126.728 | 1,13× |
+| Bubble sort 64 + soma ponderada | 57.628 | 45.142 | 1,28× |
+| fib(16) recursivo | 87.900 | 87.900 | 1,00× |
+| Cópia 6 KB + soma | 113.361 | 68.653 | 1,65× |
+| 256 multiplicações 16×16 | 62.216 | 5.673 | 10,97× |
+
+Média geométrica 1,83× (1,28× sem a multiplicação). As instruções ED custam 2 clocks ou mais, então trocar várias instruções Z80 de 1 clock
+por uma ED rende pouco; o ganho grande vem do que o Z80 não tem (multiplicação, divisão, FPU) e de mover 32 bits por vez.

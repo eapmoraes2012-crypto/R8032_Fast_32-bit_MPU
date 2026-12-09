@@ -1,6 +1,7 @@
 `timescale 1ns/1ps
 // tb_bench.v - Z80 benchmark programs (bench/bench.asm) in NATIVE mode on the full SoC: clocks from START (80h) to DONE (40h) and RESULT check.
-// +b=<n> selects bench/b<n>.hex, +exp=<hex> the expected RESULT (16 bits).
+// +b=<n> selects bench/b<n>.hex, +exp=<hex> the expected RESULT (16 bits). b21-b26: the same six benchmarks written with R8032 instructions
+// (bench/bench32_<n>.asm; b22 and b25 need +hex2=bench/b2.hex / b5.hex +at2=800: their input bytes, as the Z80 versions read them).
 module tb_bench;
     wire mmu_en_w, mmu_user_w; integer sc = 1; integer nfi = 0, nfd = 0; reg clk = 0, rst = 1; always #5 clk = ~clk;
     reg io_we = 0, io_re = 0; reg [7:0] io_a = 0, io_wd = 0; wire [7:0] io_rd; wire io_oe, iox_we, iox_re; wire [7:0] iox_a, iox_wd;
@@ -33,7 +34,7 @@ module tb_bench;
         $sformat(fn, "bench/b%0d.hex", bn); $readmemh(fn, img);
         for (k = 0; k < 256; k = k + 1) mdl.mem[k] = img[k];
         // optional second image (+hex2=<file> +at2=<word index>), e.g. code placed in a MegaRAM bank
-        if ($value$plusargs("hex2=%s", fn) && $value$plusargs("at2=%h", k2)) begin $readmemh(fn, img); for (k = 0; k < 64; k = k + 1) mdl.mem[k2 + k] = img[k]; end
+        if ($value$plusargs("hex2=%s", fn) && $value$plusargs("at2=%h", k2)) begin for (k = 0; k < 256; k = k + 1) img[k] = 32'd0; $readmemh(fn, img); for (k = 0; k < 256; k = k + 1) mdl.mem[k2 + k] = img[k]; end
         repeat (4) @(posedge clk); rst = 0;
         wait (init_done);
         fork begin wait (c1 >= 0); end begin repeat (20000000) @(posedge clk); end join_any
