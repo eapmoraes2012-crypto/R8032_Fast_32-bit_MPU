@@ -18,8 +18,8 @@ module tb_bench;
         .s_dq_o(s_dq_o), .s_dq_oe(s_dq_oe), .s_dq_i(dq_in));
     sdram_model mdl(.clk(clk), .cke(s_cke), .cs_n(s_cs_n), .ras_n(s_ras_n), .cas_n(s_cas_n), .we_n(s_we_n), .dqm(s_dqm), .ba(s_ba), .a(s_a), .dq_i(s_dq_o), .dq_oe(s_dq_oe), .dq_o(mdq));
     integer nwi = 0, nwd = 0; always @(posedge clk) begin if (dut.u_mem.iw_accept) nwi <= nwi + 1; if (dut.u_mem.dw_accept) nwd <= nwd + 1; end
-    reg [31:0] img [0:255]; integer k, k2, bn, expv, cyc = 0, c0 = -1, c1 = -1; reg [1023:0] fn;
-    always @(posedge clk) begin cyc <= cyc + 1; if (dbg_pc == 32'h80 && c0 < 0) c0 <= cyc; if (dbg_pc == 32'h40 && c0 >= 0 && c1 < 0) c1 <= cyc; end
+    reg [31:0] img [0:16383]; integer k, k2, bn, nw, expv, cyc = 0, c0 = -1, c1 = -1; reg [1023:0] fn;
+    always @(posedge clk) begin cyc <= cyc + 1; if (cyc % 50000 == 0 && $test$plusargs("trace")) $display("cyc %0d pc %h", cyc, dbg_pc); if (dbg_pc == 32'h80 && c0 < 0) begin c0 <= cyc; $display("mark_start @%0d", cyc); end if (dbg_pc == 32'h40 && c0 >= 0 && c1 < 0) c1 <= cyc; end
     // profile: clocks with B empty (front end), B waiting (issue rules), memory hold, issue; branch redirects (mispredictions) in X2
     integer p_fe = 0, p_wt = 0, p_hd = 0, p_is = 0, p_fl = 0;
     wire cc_dv = dut.u_sys.u_cpu.u_core.dv, cc_hd = dut.u_sys.u_cpu.u_core.hold, cc_is = dut.u_sys.u_cpu.u_core.issue, cc_fl = dut.u_sys.u_cpu.u_core.br_fl;
@@ -31,8 +31,10 @@ module tb_bench;
     initial begin
         if (!$value$plusargs("b=%d", bn)) bn = 1;
         if (!$value$plusargs("exp=%h", expv)) expv = -1;
-        $sformat(fn, "bench/b%0d.hex", bn); $readmemh(fn, img);
-        for (k = 0; k < 256; k = k + 1) mdl.mem[k] = img[k];
+        if (!$value$plusargs("words=%d", nw)) nw = 256;                     // image size (Dhrystone: dhry/d*.hex, +hex=)
+        if (!$value$plusargs("hex=%s", fn)) $sformat(fn, "bench/b%0d.hex", bn);
+        $readmemh(fn, img);
+        for (k = 0; k < nw; k = k + 1) mdl.mem[k] = img[k];
         // optional second image (+hex2=<file> +at2=<word index>), e.g. code placed in a MegaRAM bank
         if ($value$plusargs("hex2=%s", fn) && $value$plusargs("at2=%h", k2)) begin for (k = 0; k < 256; k = k + 1) img[k] = 32'd0; $readmemh(fn, img); for (k = 0; k < 256; k = k + 1) mdl.mem[k2 + k] = img[k]; end
         repeat (4) @(posedge clk); rst = 0;

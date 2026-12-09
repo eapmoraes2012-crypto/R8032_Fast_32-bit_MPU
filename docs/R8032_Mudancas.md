@@ -380,3 +380,21 @@ Os seis benchmarks de `13_soc/sim/bench/bench.asm` reescritos com instruções d
 
 Média geométrica 1,83× (1,28× sem a multiplicação). As instruções ED custam 2 clocks ou mais, então trocar várias instruções Z80 de 1 clock
 por uma ED rende pouco; o ganho grande vem do que o Z80 não tem (multiplicação, divisão, FPU) e de mover 32 bits por vez.
+
+## Medida (09/12/2026): Dhrystone 2.1
+
+Dhrystone 2.1 original (`13_soc/sim/dhry/`: `dhry_1.c`/`dhry_2.c`/`dhry.h`; só as definições K&R viraram ANSI, que o SDCC 4.2 exige,
+e o `main` foi trocado por um que marca o início em 80h, roda N voltas e confere os valores finais → RESULT=600Dh). Compilado com
+`sdcc -mz80 --opt-code-speed` — **código Z80 puro** (não existe compilador C com as extensões do R8032). O mesmo binário roda nos três
+modos do SoC (`build.py` só muda o cabeçalho de troca de modo); clocks de 36 MHz medidos no `tb_bench` entre o início e o fim:
+
+| Modo | Voltas | Clocks | Clocks/volta | Dhrystones/s | DMIPS (÷1757) | Relativo ao Z80 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Z80 (equivale a um Z80 de 3,58 MHz) | 10 | 2.327.949 | 232.795 | 155 | 0,088 | 1× |
+| R800 (equivale ao R800 do turbo R) | 50 | 1.914.719 | 38.294 | 940 | 0,535 | 6,1× |
+| Nativo, 36 MHz | 200 | 638.235 | 3.191 | 11.281 | **6,42** | **72,9×** |
+
+No modo nativo: 250.860 instruções Z80, CPI 2,54 (12,0× o modo R800). Com código escrito para o R8032 os benchmarks acima ganharam 1,28×
+(média sem a multiplicação); um compilador que usasse ponteiros e aritmética de 32 bits poderia levar o Dhrystone a algo como 8 DMIPS,
+mas isso é estimativa, não medida. Reproduzir: `cd 13_soc/sim/dhry && python3 build.py` e
+`vvp … tb_bench +hex=dhry/dn.hex +words=662 +exp=600d` (idem `dr`, `dz`).
