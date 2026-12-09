@@ -71,7 +71,7 @@ module r8032_selftest #(parameter BAUD_DIV = 375, parameter CPT = 12, parameter 
 );
     wire io_oe, iox_we, iox_re, nat, cs, z8, ro, mb, dbg_s, gcv, fifo_irq, fifo_rst, fbi, fbd, mmu_en, mmu_user, i_fault, d_fault;
     wire [7:0] io_rd, iox_a, iox_wd, iox_rd, fm_rd, sb_rd, dbg_f; wire [31:0] dbg_pc; wire [2:0] ic, dc;
-    r8032_soc #(.BOOT_WORDS(4096), .INIT_IMG(1), .INIT_PFX(INIT_PFX), .CPT(CPT), .REF_INT(25 * CPT), .INIT_CYC(INIT_CYC)) u_soc(.clk(clk), .rst(rst), .irq(1'b0),
+    r8032_soc #(.BOOT_WORDS(4096), .INIT_IMG(1), .INIT_PFX(INIT_PFX), .XB(0), .CPT(CPT), .REF_INT(25 * CPT), .INIT_CYC(INIT_CYC)) u_soc(.clk(clk), .rst(rst), .irq(1'b0),
         .io_we(1'b0), .io_re(1'b0), .io_a(8'd0), .io_wd(8'd0), .io_rd(io_rd), .io_oe(io_oe),
         .io_x_we(iox_we), .io_x_re(iox_re), .io_x_a(iox_a), .io_x_wd(iox_wd), .io_x_rd(iox_rd), .port_c(8'd0),
         .fm_we(1'b0), .fm_re(1'b0), .fm_a(2'd0), .fm_wd(8'd0), .fm_rd(fm_rd),

@@ -9,7 +9,7 @@
 // BOOT (BOOT_WORDS > 0): after SDRAM initialization the boot copier copies BOOT_WORDS words from the window buffer (offset 0; initial content = INIT_IMG=1: 4 files
 //   <INIT_PFX><lane>.hex) to SDRAM 0; the core stays in reset (boot_busy=1) until the end and the window belongs to the DMA during the copy. BOOT_WORDS=0: no boot (the core starts directly).
 module r8032_soc #(parameter FIFO_BASE = 8'hE8, parameter INIT_CYC = 20000, parameter REF_INT = 400, parameter BOOT_WORDS = 0, parameter INIT_IMG = 0,
-                   parameter CPT = 16, parameter INIT_PFX = "monitor_l", parameter [7:0] WIN_ID = 8'h00)(   // REV12q WIN_ID: value read from port EDh (57h 'W' = the board wires the MSX window)   // INIT_PFX: boot image files <INIT_PFX>0..3.hex   // CPT: clocks per Z80 T-state (16 = 57.27 MHz, 12 = 42.95 MHz); REF_INT must follow the clock (SDRAM refresh <= 7.8 us)
+                   parameter CPT = 16, parameter INIT_PFX = "monitor_l", parameter [7:0] WIN_ID = 8'h00, parameter XB = 1)(   // REV12q WIN_ID: value read from port EDh (57h 'W' = the board wires the MSX window)   // INIT_PFX: boot image files <INIT_PFX>0..3.hex   // CPT: clocks per Z80 T-state (16 = 57.27 MHz, 12 = 42.95 MHz); REF_INT must follow the clock (SDRAM refresh <= 7.8 us)
     input  wire        clk, rst, irq,
     // E/S
     input  wire        io_we, io_re, input wire [7:0] io_a, io_wd, output wire [7:0] io_rd, output wire io_oe,
@@ -54,7 +54,9 @@ module r8032_soc #(parameter FIFO_BASE = 8'hE8, parameter INIT_CYC = 20000, para
     r8032_boot u_boot(.clk(clk), .rst(rst), .m_req(x_req), .m_addr(x_addr), .m_wd(x_wd), .m_acc(x_acc), .m_done(x_done),
         .b_ok(!fifo_win || boot_busy), .b_re(xb_re), .b_a(xb_a), .b_q(xb_q),
         .inv(dma_inv), .boot_go(boot_go), .boot_cnt(BOOT_WORDS[18:0]), .boot_done(boot_done), .boot_clr(boot_clr));
-    // REV12q: after the boot the core reads/writes the buffer at physical 800000h (r8032_memsys, XB = 1) through the same 32-bit port
+    // REV12q: after the boot the core reads/writes the buffer at physical 800000h (r8032_memsys, XB = 1) through the same 32-bit port.
+    // REV12s: XB = 0 (self-test) drops that path: the buffer then only holds the boot image and Gowin keeps it in 2 BSRAM instead of 8
+    // (with 8 the register file and a cache way moved to SSRAM: +1.900 logic units, 97 % of the GW2AR-18)
     wire mxb_go, mxb_we; wire [11:0] mxb_a; wire [31:0] mxb_wd; wire [3:0] mxb_be;
     r8032_xbuf #(.INIT_IMG(INIT_IMG), .INIT_PFX(INIT_PFX)) u_xbuf(.clk(clk), .win(fifo_win && !boot_busy), .s_we(sb_we), .s_re(sb_re), .s_a(sb_a), .s_wd(sb_wd), .s_rd(sb_rd),
         .d_re(xb_re || mxb_go), .d_we(boot_busy ? xb_we : mxb_we), .d_a(boot_busy ? xb_a : mxb_a), .d_wd(boot_busy ? xb_wd : mxb_wd), .d_be(boot_busy ? 4'hF : mxb_be), .d_q(xb_q));
@@ -83,7 +85,7 @@ module r8032_soc #(parameter FIFO_BASE = 8'hE8, parameter INIT_CYC = 20000, para
         .dbg_pc(dbg_pc), .dbg_f(dbg_f), .dbg_sig(dbg_sig), .gov_cv(gov_cv));
 
     // ---------------- memory subsystem ----------------
-    r8032_memsys #(.INIT_CYC(INIT_CYC), .REF_INT(REF_INT), .VMATCH(2), .SPEC(1), .XB(1)) u_mem(.xb_go(mxb_go), .xb_we(mxb_we), .xb_a(mxb_a), .xb_wd(mxb_wd), .xb_be(mxb_be), .xb_q(xb_q), .c_i_vx(c_i_vx), .c_s_req(c_s_req), .c_s_m(c_s_m), .c_s_pa(c_s_pa), .c_i_va(c_i_va), .c_i_van(c_i_van), .c_i_vchg(c_i_vchg),.clk(clk), .rst(rst), .smc_en(!native32), .smc_done(smc_done), .smc_miss(smc_miss),
+    r8032_memsys #(.INIT_CYC(INIT_CYC), .REF_INT(REF_INT), .VMATCH(2), .SPEC(1), .XB(XB)) u_mem(.xb_go(mxb_go), .xb_we(mxb_we), .xb_a(mxb_a), .xb_wd(mxb_wd), .xb_be(mxb_be), .xb_q(xb_q), .c_i_vx(c_i_vx), .c_s_req(c_s_req), .c_s_m(c_s_m), .c_s_pa(c_s_pa), .c_i_va(c_i_va), .c_i_van(c_i_van), .c_i_vchg(c_i_vchg),.clk(clk), .rst(rst), .smc_en(!native32), .smc_done(smc_done), .smc_miss(smc_miss),
         .c_i_req(c_i_req), .c_i_ack(c_i_ack), .c_i_pa(c_i_pa), .c_i_pan(c_i_pan), .c_i_nxt(c_i_nxt), .c_i_rd(c_i_rd),
         .c_d_req(c_d_req), .c_d_we(c_d_we), .c_d_ack(c_d_ack), .c_d_pa(c_d_pa), .c_d_wd(c_d_wd), .c_d_be(c_d_be), .c_d_rd(c_d_rd),
         .mmu_en(mmu_en), .mmu_user(mmu_user), .mmu_asid(mmu_asid), .mmu_root(mmu_root),
