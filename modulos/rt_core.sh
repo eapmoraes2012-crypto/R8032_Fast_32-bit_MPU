@@ -4,7 +4,7 @@
 # "quick" skips the random Z80 test (z80t, 100 seeds), the random R8032 programs (sim_r32, 20 new seeds) and the long SoC tests.
 M=$(cd "$(dirname "$0")" && pwd); O=$(mkdir -p "$1" && cd "$1" && pwd); Q=$2
 C9=$M/09_core_min; R=$C9/rtl
-CORE="$R/r8032_core_min.v $R/r8032_decode.v $R/r8032_decode_rom.v $R/regfile32.v $R/regmap_b.v $R/regmerge.v $R/alu_prep.v $R/alu_core_s.v $M/03_muldiv/rtl/mul_unit.v $M/03_muldiv/rtl/div_unit.v $M/08_fpu/bcd/rtl/fpu_bcd.v $M/08_fpu/bcd/rtl/fpu_bcd_compact.v"
+CORE="$R/r8032_core_min.v $R/r8032_decode.v $R/r8032_decode_rom.v $R/regfile32.v $R/regmap_b.v $R/regmerge.v $R/alu_prep.v $R/alu_core_s.v $M/03_muldiv/rtl/mul_unit.v $M/03_muldiv/rtl/div_unit.v $M/08_fpu/bcd/rtl/fpu_bcd.v $M/08_fpu/bcd/rtl/fpu_bcd_compact.v $M/08_fpu/bcd/rtl/fpu_bcd_trans.v"
 MEMS="uop.mem mainctrl.mem rom_ed_a.mem rom_ed_b.mem amb_idx.mem ctrl.mem ctrl_b.mem"
 run() { local n=$1; shift; ( "$@" ) > "$O/$n.txt" 2>&1; }
 # ---- the ROM images live in 09_core_min/sim (generated there); every other folder gets a copy
@@ -22,7 +22,7 @@ cd $C9/sim_z80
 iverilog -g2012 -o $O/z80core.vvp tb_z80core.v $CORE && run m09_z80core sh -c "for v in r53 r56 zex; do echo --- \$v; vvp -n $O/z80core.vvp +hex=vec/\${v}_mem.hex +trace=vec/\${v}_trace.txt +fim=vec/\${v}_fim.hex; done"
 # ---- module 09: R8032 16/32-bit instructions + system against the Python model (step by step and free-running); REV8: no FPU (FPU opcodes undefined)
 cd $C9/sim_r32
-iverilog -g2012 -o $O/r32c.vvp tb_r32core.v $CORE && run m09_r32 sh -c "for v in p1 p2; do vvp -n $O/r32c.vvp +hex=vec/\${v}_mem.hex +trace=vec/\${v}_trace.txt +fim=vec/\${v}_fim.hex +fpu=vec/\${v}_fpu.hex; vvp -n $O/r32c.vvp +hex=vec/\${v}_mem.hex +trace=vec/\${v}_trace.txt +fim=vec/\${v}_fim.hex +fpu=vec/\${v}_fpu.hex +livre; done"
+iverilog -g2012 -DR8032_FPU_TRANS -o $O/r32c.vvp tb_r32core.v $CORE && run m09_r32 sh -c "for v in p1 p2; do vvp -n $O/r32c.vvp +hex=vec/\${v}_mem.hex +trace=vec/\${v}_trace.txt +fim=vec/\${v}_fim.hex +fpu=vec/\${v}_fpu.hex; vvp -n $O/r32c.vvp +hex=vec/\${v}_mem.hex +trace=vec/\${v}_trace.txt +fim=vec/\${v}_fim.hex +fpu=vec/\${v}_fpu.hex +livre; done"
 [ "$Q" = quick ] || run m09_r32rand ./gerar_vetores.sh 3000 $(seq 101 120)
 # ---- module 09: random Z80 programs, free-running, against the Python model
 [ "$Q" = quick ] || (cd $C9/sim/z80t && run m09_z80rand python3 z80rand.py 1 100)

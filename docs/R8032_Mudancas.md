@@ -398,3 +398,15 @@ No modo nativo: 250.860 instruções Z80, CPI 2,54 (12,0× o modo R800). Com có
 (média sem a multiplicação); um compilador que usasse ponteiros e aritmética de 32 bits poderia levar o Dhrystone a algo como 8 DMIPS,
 mas isso é estimativa, não medida. Reproduzir: `cd 13_soc/sim/dhry && python3 build.py` e
 `vvp … tb_bench +hex=dhry/dn.hex +words=662 +exp=600d` (idem `dr`, `dz`).
+
+## REV12s (09/12/2026): FLN / FATN viram opção de build
+
+- **Gowin REV12r (self-test 36 MHz): não coube** — lógica 20.511/20.736 (99 %), CLS 100 %, erro PR0003 (99 LUTs sem lugar). A unidade com
+  FLN/FATN tem ~1.600 LUT a mais que a compacta da REV12p.
+- **Padrão volta à FPU compacta da REV12p** (`fpu_bcd_compact.v`, a que passou 15/15 na placa); FLN e FATN nela dão ST0 := indefinido, IE
+  (+ SF com a pilha vazia), como na unidade rápida. A unidade com FLN/FATN virou `fpu_bcd_trans.v` (módulo `fpu_bcd_t`), escolhida com
+  `R8032_FPU_TRANS` (`make_gowin_pkg.py --trans`); só cabe tirando outra coisa do SoC.
+- **Self-test:** o teste 16 testa ln 2 primeiro; sem FLN/FATN no build imprime "(not in this build)" e conta como OK. Simulado (só o teste 16)
+  nos dois builds: OK.
+- Regressão rápida (`rt_core.sh`, vetores do núcleo com `R8032_FPU_TRANS`) OK; unidade padrão: 140 mil comandos sem erro; unidade com
+  FLN/FATN: vetores mistos sem erro. Pacotes do Gowin: `gowin/rev12s_st36` e `gowin/rev12s_cart2_36` (caminhos com "/", corrigido).

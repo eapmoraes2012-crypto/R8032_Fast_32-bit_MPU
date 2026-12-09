@@ -712,8 +712,20 @@ XORHD:  ld a,h
 FBUF:   db 0,0,0,0,0,0,0,0
 
 ; REV12r: FLN (8 values) then FATN (8 values) on the mini-FPU; HL = XOR of the 16-bit words of the 16 results (FTRV.INC: the inputs)
-T_FTR:  finit
-        ld hl,0
+T_FTR:  finit                           ; REV12s: FLN / FATN only with R8032_FPU_TRANS; without it FLN gives INDEF + IE,
+        ld hl,FTRV                      ; and FSPM stores 0 for INDEF: ln 2 (first input) stored as 0 = not in this build
+        fldm (hl)
+        fln
+        ld hl,FBUF
+        fspm (hl)
+        ld a,(FBUF)
+        or a
+        jr nz,FTP
+        ld hl,S_NOTR                    ; not in this build: say so, count as passed
+        call PUTS
+        ld hl,EXP_FTR
+        ret
+FTP:    ld hl,0
         ld (FACC),hl
         ld hl,FTRV
         ld b,16
@@ -799,4 +811,5 @@ N_Z80:  db "sieve (Z80 mode)    ",0
 N_R800: db "sieve (R800 mode)   ",0
 N_FPU:  db "BCD FPU sum 1/k x200",0
 N_FTR:  db "BCD FPU FLN/FATN x16",0
+S_NOTR: db " (not in this build)",0
         end

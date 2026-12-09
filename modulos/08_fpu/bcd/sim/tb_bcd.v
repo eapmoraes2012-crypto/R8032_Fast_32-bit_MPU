@@ -5,7 +5,9 @@ module tb_bcd;
     reg clk = 0, rst = 1; always #5 clk = ~clk;
     reg go = 0; reg [5:0] fop = 0; reg [2:0] n = 0; reg [63:0] din = 0; reg [15:0] dhi = 0;
     wire done; wire [63:0] r0; wire [15:0] r1, sw; wire [7:0] empty;
-`ifdef FAST
+`ifdef TRANS
+    fpu_bcd_t dut(.clk(clk), .rst(rst), .go(go), .fop(fop), .n(n), .din(din), .dhi(dhi), .done(done), .r0(r0), .r1(r1), .sw(sw), .empty(empty));
+`elsif FAST
     fpu_bcd dut(.clk(clk), .rst(rst), .go(go), .fop(fop), .n(n), .din(din), .dhi(dhi), .done(done), .r0(r0), .r1(r1), .sw(sw), .empty(empty));
 `else
     fpu_bcd_c dut(.clk(clk), .rst(rst), .go(go), .fop(fop), .n(n), .din(din), .dhi(dhi), .done(done), .r0(r0), .r1(r1), .sw(sw), .empty(empty));
