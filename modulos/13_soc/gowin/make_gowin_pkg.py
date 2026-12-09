@@ -32,7 +32,7 @@ def bin_roms(text, src_dir, out_dir, P):
 HERE = os.path.dirname(os.path.abspath(__file__)); PNR = os.path.join(HERE, '..', 'pnr')
 args = [a for a in sys.argv[1:] if not a.startswith('--')]; opts = [a for a in sys.argv[1:] if a.startswith('--')]
 out = os.path.abspath(args[0]); src = os.path.join(out, 'src'); os.makedirs(src, exist_ok=True)
-P = args[1] if len(args) > 1 else src.replace('\\', '/') + '/'
+P = (args[1] if len(args) > 1 else src).replace('\\', '/').rstrip('/') + '/'   # REV12s: Verilog strings eat backslashes, so always '/'
 if not P.endswith('/'): P += '/'
 TOPS = {   # top: (module, frequency MHz for -global_freq, boot image prefix or None)
     'cart': ('r8032_cart_top', 35.80, 'monitor_l'), 'cart2': ('r8032_cart2_top', 35.80, 'monitor_l'), 'selftest': ('r8032_selftest_top', 36.0, 'selftest_l'), 'sdtest': ('r8032_sdtest_top', 57.375, None)}
