@@ -360,5 +360,6 @@ Tudo fica em `modulos/13_soc/tangnano/`; o guia passo a passo é o `LEIA-ME.md` 
 - **Verificação:** unidade contra o modelo bit a bit (~92 mil comandos FLN/FATN + sequências mistas + vetores antigos: 0 erros); núcleo com
   programas aleatórios com FLN/FATN (`FPU_PESO=80`, 10 sementes, passo a passo e livre: OK); vetores `sim_r32/vec` regerados (ED 93 deixou de
   ser opcode indefinido); regressão rápida OK; montador (`run_tests.sh`) OK.
-- **Autoteste:** 16º teste "BCD FPU FLN/FATN x16" (8 FLN + 8 FATN; HL = XOR das palavras dos resultados, esperado 2F39h).
+- **Autoteste:** 16º teste "BCD FPU FLN/FATN x16" (8 FLN + 8 FATN; HL = XOR das palavras dos resultados, esperado 2F39h). Simulado no SoC
+  completo: OK, 18.635 clocks para as 16 operações (com as cargas e gravações).
 - **Gowin:** pacotes `gowin/rev12r_st36` e `gowin/rev12r_cart2_36` (ocupação e Fmax ainda não medidos).
