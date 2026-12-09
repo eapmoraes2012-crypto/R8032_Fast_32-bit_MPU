@@ -6,7 +6,6 @@
 # value = 0.d1..d14 x 10^(E-64). Every result is normalized (d1 != 0) and correctly rounded to 14 digits, round half to even.
 # Specials: zero = 0 (one zero, no sign); INDEF = FFFFFFFFFFFFFFFF (any invalid digit = indefinite); overflow: OE + PE, +-0.99999999999999E+63
 # (as the R8064 FSTM); underflow: UE + PE, 0; x/0: ZE, +-max; 0/0: IE, INDEF; an indefinite operand gives INDEF (no flag; FCOM: unordered + IE).
-# REV12r: FLN and FATN (commands 0x38 / 0x3D, compact unit only): bcd_trans.py (digit-exact model of the hardware algorithm).
 from fractions import Fraction as F
 M64 = (1 << 64) - 1
 IE, DE, ZE, OE, UE, PE = 1, 2, 4, 8, 16, 32
@@ -94,22 +93,13 @@ class Unit:
     def under(self): self.exc |= IE; self.sf = 1; self.c1 = 0
     def pop(self, k=1):
         for _ in range(k): self.emp[self.top] = True; self.top = (self.top + 1) & 7
-    SUPPORTED = {0x00, 0x01, 0x02, 0x03, 0x05, 0x15, 0x18, 0x19, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x28, 0x29, 0x2A, 0x2B, 0x30, 0x31, 0x32, 0x33,
-                 0x38, 0x3D}                                   # REV12r: FLN, FATN (compact unit; bcd_trans.py)
+    SUPPORTED = {0x00, 0x01, 0x02, 0x03, 0x05, 0x15, 0x18, 0x19, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x28, 0x29, 0x2A, 0x2B, 0x30, 0x31, 0x32, 0x33}
     def cmd(self, fop, n, din, dhi=0):
         assert fop in self.SUPPORTED, hex(fop)
         kind, code = fop >> 4, fop & 15; r0 = r1 = None
         nn = 1 if kind in (1, 3) else n
         t = self.top; ib = (t + nn) & 7; ea, eb = self.emp[t], self.emp[ib]; full = not self.emp[(t - 1) & 7]
         ra, rb = self.st[t], self.st[ib]
-        if kind == 3 and code in (8, 13):                 # FLN / FATN: ST0 := f(ST0)
-            self.c1 = 0
-            if ea: self.under(); self.st[t] = INDEF; self.emp[t] = False; return r0, r1
-            if unpack(ra)[0] == 'nan': self.st[t] = INDEF; return r0, r1
-            import bcd_trans
-            res, fl, up = (bcd_trans.ln_word if code == 8 else bcd_trans.atn_word)(ra)
-            self.st[t] = res; self.exc |= fl; self.c1 = up
-            return r0, r1
         if kind == 3:
             if code == 0: r0 = (self.empties() << 16) | self.sw(); self.pidx = 0
             elif code == 1: v = self.st[self.pidx]; r0, r1 = v, 0; self.pidx = (self.pidx + 1) & 7

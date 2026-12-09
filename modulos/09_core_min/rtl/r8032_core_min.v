@@ -1177,11 +1177,9 @@ module r8032_core_min #(
     reg mdu_fp, fp_go; reg [5:0] fp_op; reg [2:0] fp_n; reg [31:0] fp_dmid, fp_dlo; reg [15:0] fp_dhi; reg [15:0] mdu_r2; reg fpd; reg [63:0] fp_q0; reg [15:0] fp_q1;
     wire fp_done; wire [63:0] fp_r0; wire [15:0] fp_r1, fp_sw; wire [7:0] fp_emp;
 `ifndef R8032_NO_FPU
-`ifdef R8032_FPU_TRANS   // REV12s: compact unit + FLN / FATN (fpu_bcd_trans.v); does not fit the GW2AR-18 with the whole SoC
-    fpu_bcd_t u_fpu(.clk(clk), .rst(rst), .go(fp_go), .fop(fp_op), .n(fp_n), .din({fp_dmid, fp_dlo}), .dhi(fp_dhi), .done(fp_done), .r0(fp_r0), .r1(fp_r1), .sw(fp_sw), .empty(fp_emp));
-`elsif R8032_FPU_FAST    // 16-digit parallel unit
+`ifdef R8032_FPU_FAST    // 16-digit parallel unit
     fpu_bcd u_fpu(.clk(clk), .rst(rst), .go(fp_go), .fop(fp_op), .n(fp_n), .din({fp_dmid, fp_dlo}), .dhi(fp_dhi), .done(fp_done), .r0(fp_r0), .r1(fp_r1), .sw(fp_sw), .empty(fp_emp));
-`else                    // REV12o: the compact unit (fpu_bcd_c, 4 digits per step) is the default; FLN / FATN give INDEF + IE
+`else                    // REV12o: the compact unit (fpu_bcd_c, 4 digits per step) is the default
     fpu_bcd_c u_fpu(.clk(clk), .rst(rst), .go(fp_go), .fop(fp_op), .n(fp_n), .din({fp_dmid, fp_dlo}), .dhi(fp_dhi), .done(fp_done), .r0(fp_r0), .r1(fp_r1), .sw(fp_sw), .empty(fp_emp));
 `endif
 `else

@@ -5,7 +5,7 @@ Version 0.0 Alpha · November 19, 2026
 `R8032AS.COM` is an assembler that runs **on the MSX** (MSX-DOS 1 or 2, Z80 or R800) and turns R8032 assembly source
 into a binary for the R8032. It knows the **whole R8032 instruction set**: the Z80 set (including the undocumented
 instructions), the R800 multiplications and every R8032 extension (16/32-bit arithmetic and loads, banks, jumps
-and calls, multiply/divide, atomics, system and MMU; the mini-FPU of REV12h: FADD/FSUB/FMUL/FDIV ST0,STn, FCOM, FCOPP, FLD/FXCH/FSTP STn, FCHS, FABS, FLD1, FLDZ, FINIT, FLDM/FSTM/FSPM (HL), FSTSW, FSAVE/FRSTR, and since REV12r FLN and FATN; the R8032 has no 64-bit instructions). It can also send the program to the R8032 cartridge and run it.
+and calls, multiply/divide, atomics, system and MMU; the mini-FPU of REV12h: FADD/FSUB/FMUL/FDIV ST0,STn, FCOM, FCOPP, FLD/FXCH/FSTP STn, FCHS, FABS, FLD1, FLDZ, FINIT, FLDM/FSTM/FSPM (HL), FSTSW, FSAVE/FRSTR; the R8032 has no 64-bit instructions). It can also send the program to the R8032 cartridge and run it.
 
 | File | Contents |
 | --- | --- |

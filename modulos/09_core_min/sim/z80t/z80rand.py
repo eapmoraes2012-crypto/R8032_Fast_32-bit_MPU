@@ -5,7 +5,7 @@ from z80model import Z
 HERE=os.path.dirname(os.path.abspath(__file__)); SIM=os.path.dirname(HERE); RTL=os.path.join(os.path.dirname(SIM),'rtl')
 VVP=os.path.join(HERE,'z80.vvp')
 def build():
-    f=['r8032_core_min.v','r8032_decode.v','r8032_decode_rom.v','regfile32.v','regmap_b.v','regmerge.v','alu_prep.v','alu_core_s.v','../../08_fpu/bcd/rtl/fpu_bcd.v','../../08_fpu/bcd/rtl/fpu_bcd_compact.v','../../08_fpu/bcd/rtl/fpu_bcd_trans.v','../../03_muldiv/rtl/mul_unit.v','../../03_muldiv/rtl/div_unit.v']
+    f=['r8032_core_min.v','r8032_decode.v','r8032_decode_rom.v','regfile32.v','regmap_b.v','regmerge.v','alu_prep.v','alu_core_s.v','../../08_fpu/bcd/rtl/fpu_bcd.v','../../08_fpu/bcd/rtl/fpu_bcd_compact.v','../../03_muldiv/rtl/mul_unit.v','../../03_muldiv/rtl/div_unit.v']
     r=subprocess.run(['iverilog','-g2012','-o',VVP,os.path.join(HERE,'tb_z80.v')]+[os.path.join(RTL,x) for x in f],capture_output=True,text=True)
     if r.returncode: print(r.stderr); sys.exit(1)
 for m in ('uop','mainctrl','rom_ed_a','rom_ed_b','amb_idx','ctrl','ctrl_b'):

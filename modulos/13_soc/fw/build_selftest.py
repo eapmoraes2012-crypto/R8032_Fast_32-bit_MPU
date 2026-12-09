@@ -20,21 +20,6 @@ def fpu_harmonic(n):                    # T_FPU: the same operations as the firm
         k = BM.alu(0, one, k)[0]; s = BM.alu(0, BM.alu(3, one, k)[0], s)[0]
     w = [(s >> (16 * j)) & 0xFFFF for j in range(4)]
     return w[0] ^ w[1] ^ w[2] ^ w[3], s
-# REV12r: FLN / FATN test: 8 x FLN then 8 x FATN on these values (FTRV.INC), HL = XOR of the 16-bit words of the 16 results
-FLN_IN = [(0, 65, 2 * 10 ** 13), (0, 66, 10 ** 13), (0, 64, 5 * 10 ** 13), (0, 65, 10000001000000), (0, 70, 12345678900000),
-          (0, 35, 10 ** 13), (0, 65, 3 * 10 ** 13), (0, 64, 10 ** 13)]                  # 2, 10, 0.5, 1.0000001, 123456.789, 1E-30, 3, 0.1
-FATN_IN = [(0, 65, 10 ** 13), (0, 64, 5 * 10 ** 13), (0, 65, 2 * 10 ** 13), (0, 60, 10 ** 13), (0, 66, 10 ** 13), (0, 85, 10 ** 13),
-           (1, 64, 99999000000000), (0, 65, 15 * 10 ** 12)]                              # 1, 0.5, 2, 1E-5, 10, 1E20, -0.99999, 1.5
-def fpu_trans():
-    u = BM.Unit(); acc = 0; res = []
-    for i, v in enumerate(FLN_IN + FATN_IN):
-        u.cmd(0x18, 0, BM.pack(*v)); u.cmd(0x38 if i < 8 else 0x3D, 0, 0); r0, _ = u.cmd(0x19, 0, 0); u.cmd(0x28, 0, 0)
-        res.append(r0)
-        for j in range(4): acc ^= (r0 >> (16 * j)) & 0xFFFF
-    return acc, res
-with open('FTRV.INC', 'w') as f:
-    f.write('; FTRV.INC - written by build_selftest.py: inputs of the FLN / FATN test (MSX doubles)\n')
-    for v in FLN_IN + FATN_IN: f.write('        db ' + ','.join('0%02Xh' % ((BM.pack(*v) >> (8 * j)) & 255) for j in range(8)) + '\n')
 a, b = 0x12345678, 0x9ABCDEF0
 prod = a * b
 divd = (0x00000123 << 32) | 0x456789AB
@@ -46,9 +31,7 @@ exp = {
     'EXP_MUL_HI': prod >> 32, 'EXP_MUL_LO': prod & 0xFFFFFFFF,
     'EXP_DIV_Q':  divd // b,  'EXP_DIV_R':  divd % b,
     'EXP_FPU':    fpu_harmonic(200)[0],
-    'EXP_FTR':    fpu_trans()[0],
 }
-for i, (v, r) in enumerate(zip(FLN_IN + FATN_IN, fpu_trans()[1])): print('  %s(%s) = %s' % ('ln' if i < 8 else 'atan', float(BM.value(BM.pack(*v))), float(BM.value(r))))
 print('harmonic H(200) =', float(BM.value(fpu_harmonic(200)[1])), '(%016X)' % fpu_harmonic(200)[1])
 with open('SELFTEST.INC', 'w') as f:   # (asmref.py looks for include files in upper case, as on MSX-DOS)
     f.write('; SELFTEST.INC - written by build_selftest.py (expected results of the self-tests)\n')

@@ -1,5 +1,4 @@
-// fpu_bcd_compact.v (module fpu_bcd_c) - R8032 mini-FPU, compact version (REV12j; the default since REV12o, R8032_FPU_FAST selects fpu_bcd,
-// R8032_FPU_TRANS selects fpu_bcd_trans.v = this unit + FLN / FATN; here FLN / FATN give ST0 := INDEF, IE, + SF if empty): ST0-ST7 stack of MSX doubles (BCD, 14 digits), the four operations, compare, stack and
+// fpu_bcd_compact.v (module fpu_bcd_c) - R8032 mini-FPU, compact version (REV12j; the default since REV12o, R8032_FPU_FAST selects fpu_bcd): ST0-ST7 stack of MSX doubles (BCD, 14 digits), the four operations, compare, stack and
 // sign operations, MSX load / store, status word and FSAVE / FRSTR. Same commands (fop / n / din / dhi -> r0 / r1, done pulse) as the R8064
 // unit (fpu_unit.v), so the core microcode and the instruction encodings are the R8064's: a program that uses only these instructions runs
 // unchanged on the R8064 (there in binary IEEE, so results may differ in the last digit). The other FPU instructions are undefined ED opcodes
@@ -118,7 +117,7 @@ module fpu_bcd_c(
             aop = R_LOAD; bop = R_LOAD; ald = (kind == 2'd1 && code == 4'd8);
             if (kind == 2'd2 && code == 4'd1) qop = R_LOAD;
             case (kind)
-            2'd3: if (code[3:2] != 2'd0) wsel = W_INDEF; else if (code[1:0] == 2'd3) wsel = W_DIN;
+            2'd3: if (code[1:0] == 2'd3) wsel = W_DIN;
             2'd2: case (code)
                       4'd0: wsel = (full || eb) ? W_INDEF : W_RB;
                       4'd1: wsel = eb ? W_INDEF : W_RB;
@@ -213,9 +212,7 @@ module fpu_bcd_c(
             sa <= ra[7]; xa <= {3'd0, ra[6:0]} - 10'sd64; za <= (ra[6:0] == 7'd0) || (mant(ra) == 56'd0);
             sb <= rb[7]; xb <= {3'd0, rb[6:0]} - 10'sd64; zb <= (rb[6:0] == 7'd0) || (mant(rb) == 56'd0);
             case (kind)
-            2'd3: if (code[3:2] != 2'd0) begin   // FLN / FATN: only in fpu_bcd_trans.v (R8032_FPU_TRANS); here ST0 := INDEF, IE (+ SF if empty)
-                done <= 1'b1; c1 <= 1'b0; exc[0] <= 1'b1; if (emp[top]) sf <= 1'b1; we <= 1'b1; wi <= top; emp[top] <= 1'b0;
-            end else begin
+            2'd3: begin
                 done <= 1'b1;
                 case (code[1:0])
                     2'd0: begin r0s <= 2'd1; pidx <= 3'd0; end

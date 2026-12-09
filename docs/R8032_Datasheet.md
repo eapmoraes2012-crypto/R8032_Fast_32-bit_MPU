@@ -329,7 +329,6 @@ IEEE and results may differ in the last digit):
 | Stack and sign | FLD STn, FXCH STn, FSTP STn, FCHS, FABS, FLD1, FLDZ, FINIT |
 | Memory (MSX double at (HL)) | FLDM (HL) (push), FSTM (HL), FSPM (HL) (store and pop) |
 | Status and context | FSTSW (F := {0, C3, 0, 0, 0, C2, 0, C0}), FSAVE (uu), FRSTR (uu) (88-byte block, same layout as the R8064; registers in MSX format) |
-| Functions (REV12r, compact unit) | FLN (ST0 := ln ST0, ED 93), FATN (ST0 := atan ST0, radians, ED BC 44) |
 
 **Arithmetic.** Results are normalized and **correctly rounded to 14 digits, round half to even**. One zero (byte 0 = 0). Overflow: OE + PE and
 ±0.99999999999999E+63 (the largest value, as the R8064 FSTM); underflow: UE + PE and 0; x / 0: ZE and ±max; 0 / 0: IE and the indefinite value
@@ -337,17 +336,11 @@ FFFFFFFFFFFFFFFF (a register with a digit above 9 is indefinite; an indefinite o
 normalizes the value it loads and turns an invalid digit into the indefinite value with IE. Stack faults (empty register read, full push):
 IE + SF, as on the x87. The control word is fixed (round to nearest, exceptions masked: only the status flags).
 
-**FLN and FATN** (REV12r). Computed in the unit with its own registers and 4-digit BCD adder: decimal pseudo-division for ln (v × (1 ± 10^−k)) and
-vectoring for atan ((X, Y) rotated by atan 10^−k), the step counts summed with 56 constants of 16 digits, scaled so that ln near 1 and atan of a
-small x keep their full relative precision. **Results within 0.7 ulp, about 98 % correctly rounded** (checked against 60-digit references on random
-and edge values). C1 = rounded up; PE when inexact. Special cases: ln 0: ZE and −max (−0.99999999999999E+63); ln of a negative: IE and the
-indefinite value; atan 0 = 0; |x| < 1E−8: atan x = x (PE); |x| ≥ 1E14: ±π/2 (PE); an indefinite operand gives the indefinite value, an empty
-ST0 IE + SF. Latency (compact unit, random operands): **FLN average about 680 clocks (max. about 1,560), FATN about 930 (max. about 3,400)** —
-19 / 26 µs at 35.8 MHz. The fast unit (`R8032_FPU_FAST`) does not have them: ST0 := indefinite, IE. Model: `ref/bcd_trans.py` (step by step).
-
 **Not in the mini-FPU** (undefined ED opcodes: 2-byte NOP, or cause 7 with CR14.TE = 1 so software can emulate them): FSQRT, FRINT, the
-transcendentals (FSIN, FCOS, FSINC, FTAN, FYL2X, FYL2P, FEXP, FPOW), FREM/FREM1, FLDPI/FLDL2/FLDLG/FLDLN, and the binary / integer
+transcendentals (FSIN, FCOS, FSINC, FTAN, FLN, FYL2X, FYL2P, FATN, FEXP, FPOW), FREM/FREM1, FLDPI/FLDL2/FLDLG/FLDLN, and the binary / integer
 loads and stores (FLD32, FLD64, FLD80, FILD, FST32, FSP32, FST64, FSP64, FST80, FSTP8, FIST, FISTP).
+
+**Instruction clocks** (REV12s, full SoC simulation, native mode, compact unit, code and data in the caches; `13_soc/sim/fputime/gen.py`): FCHS, FABS, FINIT, FLD STn, FSTP STn, FLD1, FLDZ 5; FXCH 6; FSTSW 9; FCOM, FCOPP 13; FADD / FSUB about 33 on average (≤ 65; π + e: 18), FMUL about 269 (≤ 674), FDIV about 557 (≤ 987), that is the unit time below plus about 5 clocks; FLDM, FSTM, FSPM, FSAVE, FRSTR in the table at the end of this section. The complete table of the FPU instructions of both CPUs (flags, encodings, clocks) is the spreadsheet `docs/R8032_R8064_FPU.xlsx`.
 
 **Timing** (clocks of the unit, measured over 12,000 random commands; the instruction waits in M). REV12o default, the compact unit (`fpu_bcd_compact.v`, module `fpu_bcd_c`, 4 BCD digits per clock): FADD/FSUB average 28 (max. 60), FMUL average 264 (max. 669), FDIV average 552 (max. 982), FLDM 11. The fast unit (`R8032_FPU_FAST`, `fpu_bcd.v`, one 16-digit adder): FADD/FSUB 18, FMUL 67 (max. 148), FDIV 79 (max. 150), FLDM 7. FCOM 1–4 and stack / sign operations 1–2 clocks on both; FLDM / FSTM add their two 32-bit memory accesses. Either unit is about 10× or more faster than the MSX math-pack routines running on the R8032 itself. Builds: REV12o at 28.64 MHz (cartridge) / 27 MHz (self-test, 15/15 on the board); with the fast unit the design reached 36.3 MHz, with the compact one 39.9–40.4 MHz (43.2 MHz not met). Unit: `modulos/08_fpu/bcd/rtl/fpu_bcd.v` (model `ref/bcd_model.py`).
 
@@ -744,7 +737,7 @@ The MSX slot bus is 5 V TTL; the V9968\_Cartridge board uses three SN74LVC8T245 
 | R8032-REV12 | 2026-12-06 | 43.2 MHz with the REV11 clock counts: stage A restructured (predecoded lengths per queue byte, next position in a register, ED decoder fed by registers, prefixes added once), fetch compare on the untranslated address, flags forwarded only from 8/16-bit writers; Gowin Fmax 43.20 MHz (REV12f); 42.95 / 43.2 MHz default again |
 | R8032-REV12g | 2026-12-06 | Memory system: line fills in one SDRAM burst (4 reads, one per clock), speculative D-cache read with the address of the load in X3 (a load hit no longer waits a clock in M); ED next position registered. Gowin Fmax 43.47 MHz; board 14/14 at 43.2 MHz: native sieve 574,249 clocks (13.3 ms), 59.5× the Z80 mode, 9.6× the R800 mode |
 | R8032-REV12h | 2026-12-06 | Mini-FPU (section 5.2): MSX BCD doubles (14 digits, round half to even), FADD/FSUB/FMUL/FDIV, FCOM/FCOPP, stack and sign operations, FLDM/FSTM/FSPM, FSTSW, FSAVE/FRSTR, with the R8064 encodings; the other FPU opcodes are undefined (76 reserved ids) |
-| R8032-REV12r | 2026-12-09 | Mini-FPU: FLN (ED 93) and FATN (ED BC 44) in the compact unit (section 5.2): decimal pseudo-division / vectoring on the unit's datapath, 56-word constant ROM, within 0.7 ulp; self-test test 16 (8 FLN + 8 FATN). |
+| R8032-REV12s/t | 2026-12-09 | FLN/FATN tried in the compact mini-FPU (REV12r) did not fit the GW2AR-18 and were dropped: the mini-FPU keeps the four operations, compare, stack and sign operations, FLDM/FSTM/FSPM, FSTSW, FSAVE/FRSTR (FLN ED 93 and FATN ED BC 44 are undefined ED opcodes, 76 reserved ids); self-test exchange-buffer path off (`XB` = 0), 87 % logic, 36.52 MHz, 15/15 on the board; per-instruction R8032 clocks in section 5.2 |
 | Datasheet 1.0 | 2026-11-27 | first edition (REV1) |
 | Datasheet 1.1 | 2026-11-27 | REV2 |
 | Datasheet 1.2 | 2026-11-28 | REV3 |

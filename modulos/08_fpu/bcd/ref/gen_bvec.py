@@ -1,10 +1,8 @@
-# gen_bvec.py seed n [trans%] > vec.txt : random command sequences for the mini-FPU testbench (sim/tb_bcd.v), expected values from bcd_model.py
-# trans% (REV12r): share of FLN / FATN commands (compact unit only; default 0)
+# gen_bvec.py seed n > vec.txt : random command sequences for the mini-FPU testbench (sim/tb_bcd.v), expected values from bcd_model.py
 import sys, random, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bcd_model as B
 seed, N = int(sys.argv[1]), int(sys.argv[2]); R = random.Random(seed)
-TRP = int(sys.argv[3]) if len(sys.argv) > 3 else 0
 def rdig():
     k = R.randrange(10)
     if k == 0: return 10 ** 13                                  # 0.1
@@ -39,7 +37,6 @@ for i in range(N):
     stv = u.st[u.top] if not u.emp[u.top] else 0
     if stv == B.INDEF and R.random() < .9: r = 200
     if r == 200: fop = 0x28
-    elif depth >= 1 and R.randrange(100) < TRP: fop = R.choice([0x38, 0x3D])
     elif r < 25 or depth < 2:
         fop = 0x18; din = rnum() if R.random() < .7 else near(last)
         if depth >= 7 and R.random() < .8: fop = 0x22                    # FSTP: keep room

@@ -20,8 +20,8 @@ def removed(mn):
     if mn == 'WAKE': return 'single core'     # REV7b: the R8032 is single-core; WAKE (ED 23) is an undefined ED opcode
     return None
 # REV12h: mini-FPU (MSX BCD doubles, 08_fpu/bcd): only the FPU instructions it does not have are removed (transcendentals, square root,
-#   FRINT, constants other than 0 / 1, binary / integer loads and stores, remainders); FEXP / FPOW are not added (REV12r: FLN and FATN are)
-FPU_IDS = {41, 44, 45, 46, 47, 48, 49, 50, 55, 56, 57, 58, 59, 60, 61, 64, 65, 66} | set(range(203, 211))   # REV12r: FLN (52) kept
+#   FRINT, constants other than 0 / 1, binary / integer loads and stores, remainders); FATN / FEXP / FPOW are not added
+FPU_IDS = {41, 44, 45, 46, 47, 48, 49, 50, 52, 55, 56, 57, 58, 59, 60, 61, 64, 65, 66} | set(range(203, 211))
 RENAME = [('(QHL)', '(HL)'), ('(QIX+dd)', '(IX+dd)'), ('(QIY+dd)', '(IY+dd)'), ('(nnnnnnnn)', '(nnnn)'),
           ('ADCL AX, rr', 'ADCL rr, rr’'), ('ADCW HL, rr', 'ADCW rr, rr’'),
           ('MLTSL QA, rr', 'MLTSL LAX, rr'), ('MLTUL AX, rr', 'MLTUL LAX, rr'),
@@ -36,7 +36,7 @@ for r in rows:
         r = [r[0], mn] + r[2:]
     out.append(r)
 # new FPU instructions (R8032 and R8064): id, mnemonic, 3rd byte after ED BC, id whose control word (length / operand class) is copied
-NEW = [(296, 'FATN', 0x44, 200), (299, 'FLDM (HL)', 0x50, 206), (300, 'FSTM (HL)', 0x51, 209), (301, 'FSPM (HL)', 0x52, 210)]   # FATN: as FCHS (3 bytes)
+NEW = [(299, 'FLDM (HL)', 0x50, 206), (300, 'FSTM (HL)', 0x51, 209), (301, 'FSPM (HL)', 0x52, 210)]
 AMB_BC = 0x400                                   # ROM_A[BC] is ambiguous: the 3rd byte selects the entry of ROM_B page amb_idx[BC]
 assert rom_a[0xBC] & AMB_BC
 amb = rd('amb_idx.mem'); pg = amb[0xBC]

@@ -328,7 +328,6 @@ TESTS:  dw N_ID, T_ID, 0032h
         dw N_FPU, T_FPU, EXP_FPU
         dw N_Z80, T_Z80, 1899
         dw N_R800, T_R800, 1899
-        dw N_FTR, T_FTR, EXP_FTR
         dw 0
 
 T_ID:   in a,(3Dh)
@@ -711,56 +710,6 @@ XORHD:  ld a,h
         ret
 FBUF:   db 0,0,0,0,0,0,0,0
 
-; REV12r: FLN (8 values) then FATN (8 values) on the mini-FPU; HL = XOR of the 16-bit words of the 16 results (FTRV.INC: the inputs)
-T_FTR:  finit                           ; REV12s: FLN / FATN only with R8032_FPU_TRANS; without it FLN gives INDEF + IE,
-        ld hl,FTRV                      ; and FSPM stores 0 for INDEF: ln 2 (first input) stored as 0 = not in this build
-        fldm (hl)
-        fln
-        ld hl,FBUF
-        fspm (hl)
-        ld a,(FBUF)
-        or a
-        jr nz,FTP
-        ld hl,S_NOTR                    ; not in this build: say so, count as passed
-        call PUTS
-        ld hl,EXP_FTR
-        ret
-FTP:    ld hl,0
-        ld (FACC),hl
-        ld hl,FTRV
-        ld b,16
-FTL:    push bc
-        fldm (hl)                       ; x
-        ld a,b
-        cp 9
-        jr c,FTA
-        fln
-        jr FTS
-FTA:    fatn
-FTS:    push hl
-        ld hl,FBUF
-        fspm (hl)                       ; f(x), pops
-        ld hl,(FACC)
-        ld de,(FBUF)
-        call XORHD
-        ld de,(FBUF+2)
-        call XORHD
-        ld de,(FBUF+4)
-        call XORHD
-        ld de,(FBUF+6)
-        call XORHD
-        ld (FACC),hl
-        pop hl
-        ld de,8
-        add hl,de
-        pop bc
-        djnz FTL
-        ld hl,(FACC)
-        ret
-FACC:   dw 0
-FTRV:
-        include "FTRV.INC"
-
 ; the sieve in Z80 mode and in R800 mode (governed: the original instruction timing at 3.6 MHz)
 T_Z80:  ld a,20h                        ; Z80, DRAM
         call GOVERN
@@ -810,6 +759,4 @@ N_MEGA: db "MegaRAM code fetch  ",0
 N_Z80:  db "sieve (Z80 mode)    ",0
 N_R800: db "sieve (R800 mode)   ",0
 N_FPU:  db "BCD FPU sum 1/k x200",0
-N_FTR:  db "BCD FPU FLN/FATN x16",0
-S_NOTR: db " (not in this build)",0
         end

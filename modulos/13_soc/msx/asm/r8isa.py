@@ -172,5 +172,3 @@ X('FADD', 'st', 'E BC 00|1', 195); X('FADD', 'ST0,st', 'E BC 00|2', 195)
 for m, c, i in (('FXCH', 0x08, 196), ('FLD', 0x10, 197), ('FSTP', 0x18, 198), ('FCOM', 0x20, 199)): X(m, 'st', 'E BC %02X|1' % c, i)
 for m, c, i in (('FCHS', 0x40, 200), ('FABS', 0x41, 201), ('FLD1', 0x42, 202)): X(m, '', 'E BC %02X' % c, i)
 for m, c, i in (('FLDM', 0x50, 299), ('FSTM', 0x51, 300), ('FSPM', 0x52, 301)): X(m, '(HL)', 'E BC %02X' % c, i)
-# REV12r: FLN (R8064 ED 93) and FATN (R8064 ED BC 44): ST0 := ln ST0 / atan ST0
-X('FLN', '', 'E 93', 52); X('FLN', 'ST0', 'E 93', 52); X('FATN', '', 'E BC 44', 296); X('FATN', 'ST0', 'E BC 44', 296)

@@ -18,6 +18,7 @@ R8032: reserved ED-page instruction ids (they decode as undefined ED opcodes)
  48  FPU          FLDLG
  49  FPU          FLDLN
  50  FPU          FLDPI
+ 52  FPU          FLN ST0
  55  FPU          FREM
  56  FPU          FREM1
  57  FPU          FSIN ST0

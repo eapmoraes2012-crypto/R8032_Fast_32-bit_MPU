@@ -404,11 +404,6 @@ MN_FADD:
         dw 25
         db 030h,001h,012h,0FFh,002h,001h,0BCh,004h,000h,001h,000h,030h,002h,001h,02Eh,012h
         db 0FFh,002h,001h,0BCh,004h,000h,002h,000h,0FFh
-MN_FATN:
-        db "FAT","N"+80h
-        dw 19
-        db 030h,000h,002h,001h,0BCh,001h,044h,000h,030h,001h,001h,02Eh,002h,001h,0BCh,001h
-        db 044h,000h,0FFh
 MN_FCHS:
         db "FCH","S"+80h
         dw 9
@@ -451,10 +446,6 @@ MN_FLDZ:
         db "FLD","Z"+80h
         dw 7
         db 020h,000h,002h,001h,092h,000h,0FFh
-MN_FLN:
-        db "FL","N"+80h
-        dw 15
-        db 020h,000h,002h,001h,093h,000h,020h,001h,001h,02Eh,002h,001h,093h,000h,0FFh
 MN_FLUSH:
         db "FLUS","H"+80h
         dw 7

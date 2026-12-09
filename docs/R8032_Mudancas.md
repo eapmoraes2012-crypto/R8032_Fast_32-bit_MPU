@@ -416,3 +416,18 @@ mas isso é estimativa, não medida. Reproduzir: `cd 13_soc/sim/dhry && python3 
 - **Placa (09/12/2026, 19:37): `rev12s_st36b` a 36 MHz: 16/16 OK.** Sieve nativo 574.888 clocks = 16,0 ms (REV12p: 582.591); FPU (soma
   harmônica) 133.159; sieve Z80 28.478.923 (tempo Z80 exato); sieve R800 4.697.235; teste 16 "(not in this build)" OK (62.436 clocks: o
   tempo de enviar a nota pela UART); sieve nativo **49,53× o modo Z80 e 8,17× o modo R800**. A REV12s é a nova base estável.
+
+## REV12t (09/12/2026): mini-FPU só com as operações básicas
+
+- **Decisão:** a FPU do R8032 fica com as quatro operações, comparação, pilha e sinal, FLDM/FSTM/FSPM, FSTSW e FSAVE/FRSTR. FLN (ED 93) e FATN
+  (ED BC 44) voltam a ser opcodes ED indefinidos (NOP de 2 bytes; causa 7 com CR14.TE = 1, para emulação): 76 ids reservados, como na REV12q.
+- Revertidos os arquivos da REV12r no núcleo (ROMs de decodificação e microcódigo, vetores `sim_r32`), no montador (R8032AS / `r8isa.py`,
+  Apêndice C), no self-test (volta a 15 testes) e na unidade (`fpu_bcd_compact.v` e `fpu_bcd.v` da REV12p, modelo sem FLN/FATN);
+  `fpu_bcd_trans.v`, `bcd_trans.py`, `gen_trans_rom.py`, `gen_bvec_trans.py` e a opção `--trans` saíram (ficam no histórico do git, REV12r).
+  Fica da REV12s: `XB` = 0 no self-test.
+- **Tempos por instrução** (novo `13_soc/sim/fputime/gen.py`, SoC completo, modo nativo): FCHS / FABS / FINIT / FLD / FSTP / FLD1 / FLDZ 5,
+  FXCH 6, FSTSW 9, FCOM / FCOPP 13, FADD / FSUB ≈33 (≤65), FMUL ≈269 (≤674), FDIV ≈557 (≤987) clocks.
+- **Tabela completa das instruções de FPU do R8032 e do R8064** (flags IE…C3 e correspondência com C, P/V e Z, codificação, clocks):
+  `docs/R8032_R8064_FPU.xlsx`.
+- Verificação: regressão rápida OK; montador (`run_tests.sh`) OK; unidade compacta 20 mil comandos sem erro; self-test simulado (ID, ALU,
+  FPU) OK. As ROMs regeneradas pelos scripts são idênticas às revertidas.
