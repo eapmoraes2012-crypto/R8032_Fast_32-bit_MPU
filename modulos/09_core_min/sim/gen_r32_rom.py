@@ -20,7 +20,7 @@ def uop(**k):
     v = 0
     for n, x in k.items(): v |= x << POS[n]
     return v
-FPU_IDS = {41, 44, 45, 46, 47, 48, 49, 50, 52, 55, 56, 57, 58, 59, 60, 61, 64, 65, 66} | set(range(203, 211)) | {296, 297, 298}   # REV12h: FPU instructions the mini-FPU does not have: reserved (no uops)
+FPU_IDS = {41, 44, 45, 46, 47, 48, 49, 50, 55, 56, 57, 58, 59, 60, 61, 64, 65, 66} | set(range(203, 211)) | {297, 298}   # REV12h: FPU instructions the mini-FPU does not have: reserved (no uops); REV12r: FLN (52) and FATN (296) exist
 def aplica(uops, livre):
     """adds the R8032 integer instructions; 'livre' = 1st free chain entry; returns the new 1st free entry"""
     nextfree = [livre]; memo = {}

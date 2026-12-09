@@ -179,7 +179,6 @@ The Q-size (64-bit) ids, WAKE (removed in REV7b: the R8032 is single-core) and t
 | 48 | FPU | FLDLG |
 | 49 | FPU | FLDLN |
 | 50 | FPU | FLDPI |
-| 52 | FPU | FLN ST0 |
 | 55 | FPU | FREM |
 | 56 | FPU | FREM1 |
 | 57 | FPU | FSIN ST0 |

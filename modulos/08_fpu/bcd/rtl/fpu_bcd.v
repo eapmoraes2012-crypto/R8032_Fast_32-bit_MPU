@@ -117,7 +117,10 @@ module fpu_bcd(
         S_IDLE: if (go) begin
             r0 <= 64'd0; r1 <= 16'd0; popk <= 1'b0;
             case (kind)
-            2'd3: begin
+            2'd3: if (code[3:2] != 2'd0) begin   // FLN / FATN (REV12r) exist only in the compact unit: here ST0 := INDEF, IE (+ SF if empty)
+                done <= 1'b1; c1 <= 1'b0; exc[0] <= 1'b1; if (emp[top]) sf <= 1'b1;
+                we <= 1'b1; wi <= top; wd <= INDEF; emp[top] <= 1'b0;
+            end else begin
                 done <= 1'b1;
                 case (code[1:0])
                     2'd0: begin r0 <= {32'd0, 8'd0, emp, sw}; pidx <= 3'd0; end

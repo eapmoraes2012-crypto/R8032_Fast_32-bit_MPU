@@ -342,3 +342,23 @@ Tudo fica em `modulos/13_soc/tangnano/`; o guia passo a passo é o `LEIA-ME.md` 
 - **Simulação:** `tb_cart2_win` (MSX com ciclos de memória Z80 na janela + portas): HELLO 07h, MSX enche a janela, WPUT 256 bytes → SDRAM com
   CRC certo, WGET SDRAM → janela lida pelo MSX, leitura com o R8032 dono, barramento solto fora da janela: OK. Regressão rápida e
   `tb_cart_mon` (V9968, as duas partes) OK. O caminho com a MMU ligada (endereço traduzido para 800000h) ainda não tem teste próprio.
+
+## REV12r (09/12/2026): FLN e FATN na mini-FPU
+
+- **Instruções:** FLN (ST0 := ln ST0, ED 93, id 52) e FATN (ST0 := atan ST0, radianos, ED BC 44, id 296), as codificações do R8064. Só na
+  unidade compacta (padrão); a rápida (`R8032_FPU_FAST`) responde com o valor indefinido e IE. Montador R8032AS: `FLN`, `FLN ST0`, `FATN`,
+  `FATN ST0`; Apêndice C regenerado (FLN saiu da lista de ids reservados).
+- **Algoritmo** (`08_fpu/bcd/ref/bcd_trans.py`, modelo passo a passo do hardware): ln por pseudodivisão decimal (v × (1 ± 10^-k), v em [0,2; 2),
+  resíduo escalado por 10^j para manter a precisão perto de x = 1) + e'·ln 10 por tabela e o FADD da unidade; atan por vetorização ((X, Y)
+  girado por atan 10^-k; |x| ≥ 1: π/2 − atan(1/|x|), com Y = 1,0 representado como registrador 0 + marca quando 1 ≤ |x| < 5). Soma das
+  constantes por Horner (dígito de vai-um guardado). ROM de 56 constantes de 16 dígitos (`gen_trans_rom.py`).
+- **Precisão:** até 0,7 ulp, cerca de 98 % corretamente arredondados (referência de 60 dígitos, valores aleatórios e de borda).
+- **Latência (clocks, unidade):** FLN média ~680 (máx. ~1.560), FATN ~930 (máx. ~3.400).
+- **Hardware:** operando X = Q e destino Q no passo do somador, constante "1 no dígito p" (generaliza o arredondamento), cópias para B, deslocamento
+  com zeros e dígito de arredondamento, registrador D (16 dígitos de contagem). Yosys (unidade sozinha): ~3.740 LUT + 615 ALU (antes ~2.170 +
+  388).
+- **Verificação:** unidade contra o modelo bit a bit (~92 mil comandos FLN/FATN + sequências mistas + vetores antigos: 0 erros); núcleo com
+  programas aleatórios com FLN/FATN (`FPU_PESO=80`, 10 sementes, passo a passo e livre: OK); vetores `sim_r32/vec` regerados (ED 93 deixou de
+  ser opcode indefinido); regressão rápida OK; montador (`run_tests.sh`) OK.
+- **Autoteste:** 16º teste "BCD FPU FLN/FATN x16" (8 FLN + 8 FATN; HL = XOR das palavras dos resultados, esperado 2F39h).
+- **Gowin:** pacotes `gowin/rev12r_st36` e `gowin/rev12r_cart2_36` (ocupação e Fmax ainda não medidos).

@@ -8,3 +8,4 @@ EXP_MUL_LO   equ 0242D2080h
 EXP_DIV_Q    equ 01E1h
 EXP_DIV_R    equ 08888A8BBh
 EXP_FPU      equ 0622h
+EXP_FTR      equ 02F39h

@@ -1,10 +1,15 @@
 `timescale 1ns/1ps
-// FPU unit testbench (fpu_u32.v): command sequences with the expected r0 / r1 / status word / empties and registers from ../ref/fpu_model.py.
+// mini-FPU testbench: command sequences with the expected r0 / r1 / status word / empties and registers from ../ref/bcd_model.py.
+// Default: the compact unit (fpu_bcd_compact.v); -DFAST: the fast unit (fpu_bcd.v).
 module tb_bcd;
     reg clk = 0, rst = 1; always #5 clk = ~clk;
     reg go = 0; reg [5:0] fop = 0; reg [2:0] n = 0; reg [63:0] din = 0; reg [15:0] dhi = 0;
     wire done; wire [63:0] r0; wire [15:0] r1, sw; wire [7:0] empty;
+`ifdef FAST
     fpu_bcd dut(.clk(clk), .rst(rst), .go(go), .fop(fop), .n(n), .din(din), .dhi(dhi), .done(done), .r0(r0), .r1(r1), .sw(sw), .empty(empty));
+`else
+    fpu_bcd_c dut(.clk(clk), .rst(rst), .go(go), .fop(fop), .n(n), .din(din), .dhi(dhi), .done(done), .r0(r0), .r1(r1), .sw(sw), .empty(empty));
+`endif
     integer fd, errs = 0, tot = 0, lat, r, k, lsum [0:63], lcnt [0:63], lmax [0:63];
     reg [7:0] vfop, vemp; reg [3:0] vn; reg [63:0] vdin, vr0, cr0; reg [15:0] cr1; reg [15:0] vdhi, vr1, vsw; reg hr0, hr1; reg [79:0] vst [0:7];
     reg [1023:0] fname; reg bad;

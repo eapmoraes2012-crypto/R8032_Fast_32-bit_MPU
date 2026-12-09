@@ -281,7 +281,7 @@ def t_cr():
 # reserved opcodes that decode as 2-byte undefined ED opcodes whatever the next byte is (whole ED page row removed)
 REMOVED2 = [[0xED, 0x39], [0xED, 0x2B], [0xED, 0x34], [0xED, 0x05], [0xED, 0x23]]   # ED 23: WAKE, removed in REV7b          # (the FPU opcodes are implemented since the R8032 FPU)
 NOFPU = False                                   # REV12h: mini-FPU (BCD); the FPU opcodes it does not have are 2-byte undefined ED opcodes
-REMOVED2 += [[0xED, x] for x in (0x81, 0x83, 0x84, 0x85, 0x86, 0x87, 0x90, 0x91, 0x93, 0x95, 0x96, 0x97, 0x10, 0x11, 0x12, 0x13, 0x15, 0x16, 0x17)]
+REMOVED2 += [[0xED, x] for x in (0x81, 0x83, 0x84, 0x85, 0x86, 0x87, 0x90, 0x91, 0x95, 0x96, 0x97, 0x10, 0x11, 0x12, 0x13, 0x15, 0x16, 0x17)]   # REV12r: ED 93 = FLN
 nrem = [0]
 def t_nop2():                                   # FENCE, ISYNC, illegal ED, PGINV, ED 23 (was WAKE), FLUSH (no visible effect here), reserved opcodes (TE = 0: NOP), PROT 0
     if rnd.random() < .15: cr[14] &= ~1; seq([0xED, 0x00]); return
@@ -383,12 +383,15 @@ def fsave():
         fx(0, 0x32, 0, rdm(a, 32))
         for i in range(8): fx(0, 0x33, 0, rdm(a + 8 + 10 * i, 64), rdm(a + 16 + 10 * i, 16))
         fcnt('FRSTR'); seq([0xED, 0xAF, 0x48 | u])
+def ftr():                                      # REV12r: FLN (ED 93), FATN (ED BC 44) of ST0
+    if rnd.random() < .5: fx(0, 0x38); fcnt('FLN'); seq([0xED, 0x93])
+    else: fx(0, 0x3D); fcnt('FATN'); seq([0xED, 0xBC, 0x44])
 def t_fpu():
     d = fdepth(); k = rnd.random()
     if d < 2 and k < .7: rnd.choice([fld, fld, fconst])()
     elif d >= 6 and k < .6: fstore()
     elif k > .95: fsave()
-    else: rnd.choice([fld, fconst, farith, farith, farith, fstack, fstore, fstore])()
+    else: rnd.choice([fld, fconst, farith, farith, farith, fstack, fstore, fstore, ftr])()
 CTXR = ['AX', 'BC', 'DE', 'HL', 'IX', 'IY', 'SP']
 def t_ctx():                                    # SVCTX (uu) / LDCTX (uu): 16 words of 4 bytes: AX BC DE HL IX IY SP F N0..N7
     u = rnd.choice([0, 2, 4, 7]); ldl(u, rnd.randrange(0x8000, 0xFF80) & ~3 | hi16()); a = r[REG[u]]
