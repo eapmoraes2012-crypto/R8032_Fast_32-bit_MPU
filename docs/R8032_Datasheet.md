@@ -38,32 +38,14 @@ The R8032 is a 32-bit CPU binary compatible with the Z80 and the R800. It is imp
 
 The SoC has four parts:
 
-- **The core:** pipeline, 32-bit register file, multiplier and divider, timer and interrupt logic.
+- **The core:** pipeline, 32-bit register file, multiplier and divider, BCD mini-FPU, timer and interrupt logic.
 - **The MSX system:** mode registers, the timing governor, the MSX memory mapper and MegaRAM, the I/O ports and the FIFOs.
 - **The memory subsystem:** MMU (Sv32), caches, arbiter and SDRAM controller — all on 32-bit words.
 - **The MSX interface:** the slot interface and the 16 KB buffer, which also holds the boot image.
 
-```mermaid
-flowchart TB
-  CORE["R8032 core<br/>decoder A/B, 7-stage pipeline,<br/>register file 64 x 32, MUL/DIV 32, timer"]
-  SYS["MSX system<br/>mode registers, timing governor,<br/>mapper + MegaRAM, I/O, FIFOs"]
-  MMUI["MMU-I (Sv32)<br/>instruction TLB"]
-  MMUD["MMU-D (Sv32)<br/>data TLB"]
-  CI["I cache<br/>4 KB, 16 B lines"]
-  CD["D cache<br/>4 KB, write-through"]
-  ARB["mem_arb5 (32-bit)<br/>D cache > MMU-D > I cache > MMU-I > boot copier"]
-  SDR["SDRAM controller<br/>embedded 32-bit SDRAM, 8 MB, BL=1"]
-  XB["16 KB buffer (r8032_xbuf)<br/>4 lanes x 4 KB: boot image"]
-  BOOT["boot copier (r8032_boot)<br/>buffer -> SDRAM at reset"]
-  SLOT["Slot interface<br/>ports 0Bh-0Dh"]
-  CORE --- SYS
-  SYS --> MMUI --> CI --> ARB
-  SYS --> MMUD --> CD --> ARB
-  ARB --> SDR
-  XB --> BOOT --> ARB
-  SLOT --- SYS
-  SLOT --- XB
-```
+![R8032 SoC block diagram (REV12t)](img/R8032_blocos.svg)
+
+*Figure 2-1. SoC block diagram (REV12t). Groups: MSX interface (left), MSX system, 32-bit core (pipeline Fetch → A → B → X1 → X2 → X3 → M → W, with the X2 → X1 and M → X1 bypasses) and memory subsystem. Since REV12g a cache miss fills the 16-byte line in one SDRAM burst (one READ per clock); the XB path (REV12q) gives the core 32-bit access to the 16 KB buffer at physical 800000h (cartridge boards; off in the self-test). Source: `docs/img/gen_blocos.py` (PNG copy `docs/img/R8032_blocos.png`).*
 
 ### 2.1 Core pipeline
 
