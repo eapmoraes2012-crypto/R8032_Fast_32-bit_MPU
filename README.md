@@ -11,7 +11,20 @@ Appendix A instruction descriptions, Appendix D native timing) · complete list 
 [docs/R8032_Datasheet_Appendix_C.md](docs/R8032_Datasheet_Appendix_C.md) · MSX software: [docs/R8032_MSX_Software.md](docs/R8032_MSX_Software.md)
 · assembler for MSX: [docs/R8032_Assembler.md](docs/R8032_Assembler.md).
 
-## Status (R8032-REV7, 2026-11-29)
+**Speed-up techniques** (pipeline, front end, execution, memory, ISA extensions, clock, measured results):
+[docs/R8032_Tecnicas_Aceleracao.md](docs/R8032_Tecnicas_Aceleracao.md) · FPU instructions of the R8032 and the R8064 (flags, Z80 flag mapping,
+encodings, clocks): [docs/R8032_R8064_FPU.xlsx](docs/R8032_R8064_FPU.xlsx) · revision log (Portuguese): [docs/R8032_Mudancas.md](docs/R8032_Mudancas.md).
+
+## Current status (R8032-REV12t, 2026-12-10)
+
+- **Stable base on the board: REV12s, self-test 16/16 at 36 MHz** (Tang Nano 20K, Gowin: 87 % logic, 46/46 BSRAM, Fmax 36.52 MHz).
+  Native sieve 574,888 clocks = 16.0 ms, **49.5× the Z80 mode and 8.2× the R800 mode**.
+- **Dhrystone 2.1** (SDCC Z80 code, 36 MHz): native **6.42 DMIPS**, 72.9× the Z80 mode, 12.0× the R800 mode.
+- **REV12t:** the mini-FPU keeps the four operations, compare, stack/sign operations, FLDM/FSTM/FSPM, FSTSW and FSAVE/FRSTR; FLN/FATN
+  (tried in REV12r) did not fit the GW2AR-18 and are undefined ED opcodes again. Gowin packages: `rev12t_st36`, `rev12t_cart2_36`.
+- **Pending:** the REV12t self-test on the board (expected 15/15), the cartridge board test on an MSX.
+
+## Earlier status (R8032-REV7, 2026-11-29)
 
 - **REV7 — FPU compatible with the R8064** (`modulos/08_fpu/`, build macro `R8032_FPU`): IEEE doubles (53 bits) with the R8064 FPU
   instruction set, plus FATN, FEXP, FPOW and the MSX double conversions FLDM / FSTM / FSPM (also added to the R8064). The same binary
