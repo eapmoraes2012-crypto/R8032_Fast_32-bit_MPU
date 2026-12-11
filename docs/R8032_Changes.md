@@ -1,0 +1,433 @@
+# R8032 — revision summary
+
+## REV1 (2026-11-27): 32-bit CPU
+
+### No FPU and no 64 bits
+- **No FPU.**
+- **No 64-bit instructions** (size Q). The 92 reserved ids are **undefined ED opcodes** (2-byte NOP with TE = 0; cause 7 with TE = 1).
+- 4-byte absolute addresses (`LDW/LDL (nnnn)`, 7-byte instructions); 32-bit timer; 64-byte context block.
+
+### 32-bit internal bus
+- 64 × 32 register file, 32-bit ALU (2 × 16 in X2/X3), MUL 32×32→64, DIV 64/32.
+- 4-byte fetch, queue of 8 32-bit words; LSU in 4-byte words with 4 byte enables.
+- 4 KB caches with 16-byte lines (4 × 32 bits); 32-bit `mem_arb5` arbiter; SDRAM BL = 1.
+- **Sv32** MMU (2 levels, 32-bit PTE, 4 MB megapages).
+- DMA, exchange buffer (4 lanes × 4 KB) and boot (4,096 words) in 32 bits.
+- MLTxL/DIVxL in DE:AX; 64-byte SVCTX/LDCTX; ID of port 3DH = **32H**; HELLO signature "R8032".
+
+### Results
+| Item | R8032-REV1 |
+| --- | --- |
+| LUT (Yosys 0.71) | 9,167 |
+| Flip-flops | 5,817 |
+| BSRAM | 39 / 46 |
+| nextpnr, occupancy | 60 % LUT4, 46 % DFF |
+| nextpnr Fmax (setup) | 103.6 MHz |
+| Default cartridge clock | 42.95 MHz (option 57.27 MHz) |
+
+Full regression in simulation (`modules/rt_core.sh`): **all tests OK** — Z80 vs. reference model (36,000 instructions, ZEXDOC),
+100 random Z80 programs, random native 16/32-bit programs vs. the Python model (step by step and free-running), Z80/R800 timing of the
+governor, SoC with SDRAM, exceptions 1–14 in Sv32, DMA, window, boot, real monitor, cartridge top, R8032.COM and R8032AS.
+
+### Pending
+Test on the MSX (the self-test already passed on the Tang Nano 20K); run board benchmarks; review the assumptions of the extensions before freezing the ISA.
+
+## REV2 (2026-11-27): cycle optimization
+
+Instructions in native mode run in about half the clocks (benchmarks 1.92× faster; NOP 4.12 → 2.18; PUSH+POP 13.2 → 4.5;
+CALL+RET 15.2 → 6.9). Cost: 11,958 LUTs (73 % of the LUT4), Fmax 51.2 MHz in nextpnr (passes at 42.95 MHz). ISA and Z80/R800 timing unchanged.
+Details in R8032_Optimizations.md.
+
+## REV3 (2026-11-28): faster instruction fetch
+
+- **Pipelined fetch:** with the MMU off, one 4-byte word per clock (before one every 2).
+- **Restart after a branch:** the target is requested at once, and the in-flight word of the old path is discarded.
+- **Stage A:** loaded straight from the data coming from the cache.
+- **Gain:** the benchmarks became 1.17× faster than REV2 and 2.24× faster than REV1.
+- **Cost:** 12,269 LUTs, 75 % of the LUT4, Fmax 61.7–67.0 MHz in nextpnr.
+- **Inherited defect fixed:** code fetched from a MegaRAM bank always used bank 0.
+
+Details in R8032_Optimizations.md.
+
+## REV4 (2026-11-28): 1-clock floor
+
+- **Simple instructions** (main page, one micro-operation) now go out one per clock in native mode, dependent on the previous one or not.
+- **How:**
+  - Stage A reads the control ROM and the first micro-operation in the clock the window is loaded (lookahead read).
+  - Stage B receives the register indices already computed by A and issues in the first clock.
+  - A bypass in X1 hands a dependent instruction the value the previous one has just computed in X2.
+- **Gain:** benchmarks 1.22× faster than REV3 and 2.74× than REV1. Loops of NOP, LD A,B and dependent ADD HL,BC: 1.18 clock per instruction (before 2.12). Per clock, the R8032 is about 1.19× faster than the R800 on the sieve (before 0.94×).
+- **Cost:** 12,924 LUTs (+655), 79 % of the LUT4, Fmax 55.4 MHz in nextpnr (passes at 42.95 MHz).
+- **Still at 2 clocks or more:** micro-operations of a chain, ED instructions (3 clocks), load use (4 clocks).
+
+Details in R8032_Optimizations.md.
+
+## REV5 (2026-11-28): no DMA and 57.27 MHz
+
+- **DMA removed:** only the boot copier remains; CR19–CR30 free; 833 fewer LUTs.
+- **Cartridge clock:** from 42.95 to **57.27 MHz** (CPT 16), with the same clocks per instruction. Native code becomes 1.33× faster in time; the Z80 and R800 modes keep the original time.
+- **Timing:** stage A was reorganized without changing any clock (lookups in parallel and direct computation of the available bytes). Fmax of 62.0 MHz in nextpnr, with 8 % slack.
+- **Self-test:** at 57.375 MHz. The 42.95 MHz cartridge remains available as a fallback (`r8032_cart_43mhz.fs`).
+
+## Files for testing on the Tang Nano 20K (2026-11-28)
+
+Everything is in `modules/13_soc/tangnano/`; the step-by-step guide is the `README.md` of that folder.
+
+**Ready bitstreams**, generated with the open-source flow and with no hold violations:
+
+| File | Content | Fmax (nextpnr) |
+| --- | --- | --- |
+| `r8032_selftest.fs` | Self-test on the bare board | 80 MHz |
+| `r8032_sdtest.fs` | SDRAM phase test | 173 MHz |
+| `r8032_cart.fs` | MSX cartridge | 67 MHz |
+
+**New files:**
+- **Self-test top** `r8032_selftest_top`: UART over USB, LEDs, KEY1/KEY2 and a clock counter.
+- **Firmware** `fw/selftest.asm`: 14 tests, among them 7 MB of SDRAM, the benchmarks and the sieve in Z80 mode and in R800 mode. It was simulated on the full SoC, with 14/14 OK.
+- **Script** `pnr/build_bitstreams.sh`: full open-source flow, Yosys → nextpnr → gowin_pack.
+- **Gowin EDA packager**: now generates packages for the three tops (`--top=`).
+
+**New regression tests:**
+- `s_jrw_back`: backward `JRW`, a direction the random tests did not cover.
+- `s_selftest`: the full self-test, optional, enabled with `SELFTEST=1`.
+
+## REV5b (2026-11-28): default clock back to 43 MHz
+
+- **Board:** the self-test at 57.375 MHz fails (restarts in the first test); at 43.2 MHz it passes with 14/14 OK. The Gowin report gives 32.9 MHz worst case; nextpnr (62–66 MHz) was optimistic.
+- **Default:** cartridge 42.95 MHz and self-test 43.2 MHz (CPT 12). The 57 MHz option stays with `R8032_CLK57` / `R8032_ST57` and `make_gowin_pkg.py --clk57`; `R8032_CLK43` and `R8032_ST43` go away.
+- **Timing, without changing any clock:** the ED instruction length reaches stage A from a register (`edl_q`, an LUT copy of the length field of the control ROM); the next fetch address `fa + 4` is in a register (`fa4`). The quick regression gives results identical to REV5, clock by clock.
+
+## REV6 (2026-11-29): ALU + branch fusion and 1-clock chains
+
+- **Fusion:** a simple instruction followed by JR cc / JP cc goes out as a single micro-operation; the branch is resolved in M with the registered F.
+- **1-clock chains:** second port on the micro-operation ROM; PUSH, POP, CALL, RET, LDIR etc. issue one micro-operation per clock.
+- **Front end:** the window coming from the capture register also gets the lookahead read of the ROMs.
+- **Gain:** benchmarks 1.13× over REV4/REV5 (3.09× over REV1); sieve 1.44× the R800 per clock.
+- **Cost:** about +250 LUTs, +350 flip-flops, 40 BSRAM (39 before).
+
+## REV6b (2026-11-29): timing without changing clocks
+
+- Critical paths of stage A shortened by speculation (window base, load and control computed for the candidates and chosen later),
+  registered "fits in the queue" signal, next PC of the fusion delayed one clock; the `^dbg_pc` of the tops is gone.
+- **No clock count changes** (benchmarks and z80rand identical to REV6). Work stopped on request before the routed comparison.
+
+## REV7 (2026-11-29): 64-bit FPU compatible with the R8064's
+
+- **Optional FPU** (`modules/08_fpu/`, macro `R8032_FPU`): ST0–ST7 stack of IEEE doubles (53 bits), the same instructions, encodings,
+  status word, memory formats and FSAVE/FRSTR block as the R8064 FPU, and the same internal programs (`gen_fpu_prog2.py`).
+  **An R8032 binary that uses the FPU runs unmodified on the R8064** (on the R8064 with 64 bits: equal results or 1 ulp apart; `08_fpu/cross/`).
+- **New instructions on both CPUs:** FATN (ED BC 44), FEXP (ED BC 45), FPOW ST0,ST1 (ED BC 46: ST0 := ST0 ^ ST1),
+  FLDM (HL) (ED BC 50: loads an MSX double), FSTM / FSPM (HL) (ED BC 51 / 52: stores ST0 as an MSX double).
+  They cover the MSX math-pack: DECADD/DECSUB/DECMUL/DECDIV, DBLEXP, SIN, COS, TAN, ATN, LOG, SQR, EXP.
+- **Area:** the unit alone has 4,847 LUTs, 994 ALUs, 855 FF, 5 MULT18X18, 2 BSRAM. **It does not fit the Tang Nano 20K** together with the SoC
+  (the cartridge would reach 22,958 LUT4 of 20,736). So **the board build does not include the FPU**: the FPU opcodes decode as undefined
+  ED opcodes of the real size — cause 7 with CR14.TE = 1 (for software emulation), otherwise they are skipped. Board build: 16,806 LUT4 (81 %).
+- **Assemblers:** R8032AS / asmref accept all the FPU instructions; R8064AS also got the six new ones.
+- **R8064:** `fpu_unit.v` with a 1,024-word ROM, the new step types and the new commands; ids 296–301 in the decode; unit and core
+  tests (random programs with FPU) passing.
+- **Verification:** arithmetic core against an exact model (120,000 vectors); unit against the command model (over 55,000 commands on the R8032,
+  over 36,000 on the R8064); random programs on the core with FPU and without FPU; full regression (`rt_core.sh`) OK.
+
+## REV7b (2026-11-29): no multiprocessing
+
+- **WAKE (ED 23) removed:** the R8032 has a single core, and WAKE was a NOP reserved for a multicore version. ED 23 is now an undefined
+  ED opcode (2-byte NOP with TE = 0; cause 7 with TE = 1), like the Q ids; 49 reserved ids.
+- **Datasheet:** chapter 16 (multiprocessing) removed.
+- **Kept:** FENCE and ISYNC (NOPs, compatibility with the R8064), CASL and XCHGL (atomic, used in multitasking), STDBY.
+- R8032AS assembler without WAKE; assembler tests, ROM and full regression redone.
+
+## 32-bit multiply and divide (2026-12-03)
+
+- **Syntax:** `MLTSL/MLTUL LAX,rr` → DE:AX ← AX × rr (64-bit product); `DIVSL/DIVUL DE:AX,rr` → AX ← DE:AX / rr, DE ← remainder.
+  The implicit operand remains optional (`MLTUL BC`, `DIVUL BC`). DIVSL/DIVUL and MLTSL/MLTUL also accept the explicit spelling
+  `LDE:LAX,rr` (only in the L forms; `DIVUW LDE:LAX,rr` gives an error). Examples and self-test written as `DIVUL LDE:LAX,LBC` (same binary). On the R8032 only the written form changes: same encoding, same hardware
+  (the self-test binary comes out identical).
+- **R8064:** the same four instructions now use DE:AX as on the R8032 (before the whole result went to QA: 64-bit product in QA;
+  division of QA with {remainder, quotient} in QA). The 32-bit writes preserve the upper 32 bits of AX and DE, like every L write on the R8064.
+- R8032AS and R8064AS assemblers updated (R8064AS accepts `DE:AX` as a synonym of `DX:AX`); assembler tests, random R8064 programs
+  (10 seeds) and the R8064 core regression OK.
+- **Appendix C** without the FPU instructions: they are only in section 5.2 of the datasheet (and in the opcode table 5.1). The appendix lists 140 forms.
+
+## REV8 (2026-12-03): back to the REV5b core
+
+- **On the board, the REV6/REV6b core did not work.** The REV7 self-test hung before the header (Gowin builds) or gave ALU FAIL
+  (open-source flow). Diagnosis with the same SoC and the same ROMs: with the REV5b core, 14/14 OK; with the REV6 core, it hangs with no output.
+  REV6 variants: without the capture-window lookahead read, it prints only the characters in even positions (an instruction executed
+  twice); with 2-clock chains, it hangs; without fusion, it was not tested. Cause not found.
+- **REV8 = the REV5b core, no FPU:** the first REV8 (REV5b core + FPU wiring) gave garbage on the serial port; so the FPU left the
+  R8032 for good. The core is exactly REV5b's (that of diag A, 14/14 on the board). The 44 FPU ids become reserved ids (undefined ED opcodes:
+  2-byte NOP with TE = 0, cause 7 with TE = 1), like the Q ids and WAKE: 93 reserved ids. R8032AS no longer accepts the FPU
+  instructions; the datasheet loses the FPU section (5.2 says only that there is no FPU). WAKE stays removed and today's assembler changes stay.
+  The REV6 gains (1.13× in the benchmarks) go away; times = REV4/REV5. The R8064 keeps its FPU, with the six new instructions.
+- The REV6/6b/7b core is kept as a backup. Full quick regression and random programs (with and without FPU) OK.
+- **Board (2026-12-04):** REV8b passes the self-test **14/14 at 27 MHz** (`r8032_selftest_rev8b_27mhz.fs`, CPT 8; the sieve in Z80 mode takes
+  22,783,285 clocks = 2/3 of the CPT 12 count, exact Z80 time). The 43.2 MHz bitstream of the same REV8b gives garbage on the serial port, and diag A
+  (same core, another build) passes at 43.2 MHz: the logic is right and the failure is one of **timing** (paths at the limit at 43 MHz; nextpnr
+  is optimistic, Gowin already gave −7.65 ns of slack for REV5b). Programming: use `openFPGALoader --freq 1M` (at 6 MHz the USB failed).
+- **REV8 default clock (2026-12-04): 28.64 MHz on the cartridge** (14.318 MHz × 2, CPT 8, an exact multiple of 3.58 MHz) and **27 MHz in the self-test**
+  (28.64 MHz cannot be made from the 27 MHz crystal: PFD < 3 MHz; the self-test at 27 MHz passed 14/14 on the board). 42.95 / 43.2 MHz remain an option
+  (`R8032_CLK43` / `R8032_ST43`; `make_gowin_pkg.py --clk43`). Z80 mode with exact time; in R800 mode, at CPT 8 one R800 cycle = 4 clocks,
+  the core floor in the governed modes: the R800 sieve became about 7 % slower than a real R800 (983 thousand cycles against 919 thousand).
+  The self-test identifies the clock (port 21h bit 5) and prints "27 MHz"; header "R8032-REV8".
+- **Board (2026-12-04, 15:54): REV8 with the new default (`r8032_selftest_rev8_27mhz.fs`, 27 MHz, CPT 8): 14/14 OK.** Native sieve 789,499 clocks,
+  28.85× the Z80 mode and 4.98× the R800 mode. REV8 is the new stable base.
+
+## REV9 (2026-12-04): REV6 core with the REV8 ISA and clock
+
+- **Diag B (REV6 core) at 27 MHz: 14/14 OK on the board.** REV6 was logically correct; the failures were timing ones at 43 MHz.
+  Native sieve 639,649 clocks against REV8's 789,499 (1.23×); fib(16) 1.25×; CRC-16 and memory copy 1.09×.
+- **REV9 = the REV6 core** (ALU + branch fusion, 1-clock chains, capture-window lookahead read) **+ the REV8 ISA** (no FPU,
+  no WAKE) **+ the REV8 clock** (28.64 MHz on the cartridge, 27 MHz in the self-test, CPT 8). Random programs (5 seeds) and full quick
+  regression OK; `tb_wait` times equal to REV6's (PUSH+POP 2.49, CALL+RET 4.25 clocks). REV8 stays as a backup.
+- Bitstreams: `r8032_selftest_rev9_27mhz.fs` and `r8032_cart_rev9_28mhz.fs`, no hold violations.
+- **Board (2026-12-04, 17:15): REV9 self-test at 27 MHz: 14/14 OK.** Native sieve 640,013 clocks (35.59× the Z80 mode, 6.14× the R800 mode). REV9 is the new stable base.
+
+## REV10 (2026-12-04): more instructions per clock (REV9 + three improvements)
+
+- **ED page decoded ahead** (`R8032_NO_EDLA` turns it off): the ED decoder reads the bytes of the window in the clock it enters
+  stage A; the ED instruction goes to B in 2 clocks instead of 3. ADDL / LDL HL,(DE): 3.06 → 2.12 clocks; LDL imm32: 3.22 → 2.44.
+- **Forwarded flags** (`R8032_NO_FFWD`): ADC/SBC, RL/RR and DAA right after a flag-changing instruction receive the new flags from X3
+  (without waiting for F): 1 clock instead of 2. Conditional branches still read F.
+- **Load-use in 3 clocks** (`R8032_NO_LDF`): bypass from M to X1 (zm_*): the instruction that uses the value of a load / IN / MUL-DIV read
+  goes out 3 clocks after it (before 4).
+- Benchmarks (simulation, clocks): sieve 614,721, CRC-16 145,362, bubble 61,929, fib(16) 89,621, copy 129,403, multiply 62,551:
+  1.08× over REV9 and 1.21× over REV8 (geometric mean). CALL+RET 4.00 clocks, CALLL+RETL 4.17.
+- Verification: full quick regression, 30 random native programs, 200 random Z80 programs: all OK.
+- **Board (2026-12-04, 22:41): REV10 self-test at 27 MHz: 14/14 OK.** Over REV9 on the board: sieve 640,013 → 623,562 (1.03×), CRC-16 1.07×,
+  bubble 1.10×, fib 1.05×, copy 1.04×, multiply 1.14×, 7 MB SDRAM test (LDL code) 167.4 M → 131.8 M clocks (1.27×).
+  Native sieve 36.53× the Z80 mode and 6.30× the R800 mode. REV10 is the new stable base.
+
+## REV11 (2026-12-05): 35.8 MHz (CPT 10)
+
+- **Default clock:** cartridge **35.7955 MHz** = 14.31818 × 5/2 = 3.579545 × 10 (SRC 7, exact); self-test **36 MHz** = 27 × 4/3 = 3.6 × 10
+  (SRC 6). Options: `R8032_CLK28` / `R8032_ST27` (CPT 8), `R8032_CLK43` / `R8032_ST43` (CPT 12), `R8032_CLK57` / `R8032_ST57` (CPT 16).
+  `make_gowin_pkg.py --clk28 / --clk43 / --clk57`. SDRAM phase 13 at CPT 10. Port 21h bit 4 = 36 MHz; header "R8032-REV11".
+- **Timing cuts (without changing the architecture):** (1) the length field of the control ROM (`len1`, the stage A loop) became generated logic
+  (`r8032_clen_lut` in `r8032_decode_rom.v`; Gowin put it in a BSRAM, 2.3 ns clock-to-out); (2) a private copy of `flush_q` for the fetch
+  request (`flush_qf`); (3) the M to X1 bypass (REV10) no longer feeds the address / destination adders (`opa_ea`): operand A used
+  as an address or branch destination waits 4 clocks after a load again.
+- **Gowin EDA:** Fmax 34.96 MHz (REV10) → **36.003 MHz** (REV11), no negative paths at 36 MHz. Clocks: only fib(16) +3.5 % (92,812).
+- **Board (2026-12-05): self-test at 36 MHz (Gowin bitstream): 14/14 OK.** Native sieve 608,915 clocks = 16.9 ms (REV10 at 27 MHz:
+  23.1 ms; REV5b at 43.2 MHz: 18.3 ms); 46.77× the Z80 mode and 7.74× the R800 mode. Z80 sieve 28,478,966 clocks = 10/12 of the CPT 12 count
+  (exact Z80 time). Cartridge package at 35.8 MHz for Gowin: `gowin/rev11_cart36` (on the PC).
+
+## REV12 (2026-12-06): 43.2 MHz with the REV10/11 clocks
+
+- **ED decoder** always reads the candidate window (chosen by registers, with the same rules as the load); the late load decision
+  only marks `edp`. Results of the decoder of the instruction in A kept (idh, illh, edl_q, bkh, lenh). Prefixes (bank + DD/FD) added
+  once at the load (`pfxa`). Same clock counts.
+- **Gowin at 43.2 MHz: 37.17 MHz** (REV11: 36.00). Three families of paths remain at −3.6…−3.8 ns: (1) fetch address → MSX mapper
+  translation → comparison with the in-flight word (`i_match`) → `got` → stage A loads / instruction cache address; (2) forwarded
+  flags: high sum of X3 → carry of X2 → sum of X2 → X1 bypass → destination adder; (3) length loop → next position → aligner →
+  load decision → ROMs (the stage A loop).
+- **(2) fixed right after:** only C, H and N are forwarded, and only from 8/16-bit writers; C comes from the registered low half (`cf_nb`),
+  without going through the high sum. 32-bit writers wait 2 clocks again. Random tests OK; Gowin not yet run.
+- **Family (1) fixed** (`VMATCH`): the memory compares the in-flight word with the request by the core's UNTRANSLATED address (`ipv`
+  kept together with `ipa`); `ipv_ok` is cleared on every possible translation change (`i_vchg`: any I/O write, MegaRAM bank write,
+  native mode or MMU change), and then the word is requested again. Same clock counts.
+- **Family (3), first step — length predecode:** each queue byte receives, when the word arrives, the length of a main-page / CB / DD-FD
+  instruction that starts there (`plf`: 2 bytes are enough; the last byte of the word is completed when the next one arrives). Stage A reads
+  the length from a register indexed by `apos` (the loop start is no longer mainc_q + prefixes); ED pages still go through the decoder.
+  Simulation check: the predecoded length is compared with the decoded one at every instruction; quick regression, 50 random Z80 programs
+  and benchmarks: identical, same counts. Gowin package: `gowin/rev12c_st43`.
+- **REV12e — length and next position in registers:** the predecoded length of the instruction in A (`alen_q`) and the position of the next one
+  (`nq` = position + length) are loaded together with A: the length is looked up in parallel at the candidate positions (all coming from
+  registers: `cpos`, `alo`, `nq`; the fetch data is predecoded directly) and chosen at the end. The stage A loop starts at a
+  flip-flop, without the 32-input mux or the adder. After an ED instruction, the length is looked up at as = 0. Gowin: **41.06 MHz**
+  (TNS −1060 → −68.7; 757 → 133 paths).
+- **REV12f — the last three paths:** (1) ED: `apf` = registered position + prefixes; the next position of an ED instruction is `apf + edl_q`
+  (a single addition, without the `clen_rawa` mux); (2) the forwarded flags of X3 no longer wait for the mispredicted-branch test in M (`br_fm`; in that case
+  the younger instructions are discarded anyway); (3) the instruction cache address no longer waits for the invalidation comparison
+  of self-modifying code nor for the cache `ready` (if they block the request, the cache does not accept it). Verification: 4 R8032 seeds, 6 random
+  Z80 ones, full quick regression, benchmarks and CPI identical (one more simulation check: the new position is compared with
+  position + length at every instruction).
+- **Gowin REV12f: 43.202 MHz at 43.2 MHz, with no setup or hold violations** (worst-path slack 0.001 ns: ED length → micro-operation
+  ROM / window). Logic 72 %, BSRAM 46/46.
+- **Board (2026-12-06, 15:47): REV12f self-test at 43.2 MHz (`gowin/rev12f_st43/impl/impl/pnr/impl.fs`): 14/14 OK.** Native sieve
+  608,979 clocks = **14.1 ms** (REV11 at 36 MHz: 16.9 ms; 1.20×); CRC-16 166,165, bubble 61,952, fib(16) 92,871, copy 174,733,
+  multiply 65,129 clocks. Z80 sieve 34,174,700 clocks = 0.791 s (the same time as REV11: exact Z80 time); native sieve
+  **56.11× the Z80 mode and 9.05× the R800 mode**. REV12f is the new stable base.
+
+## REV12g (2026-12-06): memory system and stage A slack
+
+- **Burst line fill:** the cache requests the 4 words of the line in a single request; the SDRAM gets one READ per clock (same
+  open row). A cache miss dropped from ~28 to ~12 clocks.
+- **Speculative data-cache read:** the load in X3 offers the address of its word (translated by a copy of the mapper); in a clock in which
+  the cache read port is free, the word and the tag are read. In the first clock of the load in M, a hit is answered at once (without the
+  wait clock). Native mode only, MMU off, not crossing a word; cancelled if there is a mapper / mode write in the same clock.
+- **Stage A:** the next position of an ED instruction is a register too (added in the clock the decoder ROM output comes out).
+- **Default clock:** cartridge 42.95 MHz and self-test 43.2 MHz (CPT 12); 35.8 / 36 MHz stay in `--clk36` (`R8032_CLK36` / `R8032_ST36`).
+- Simulation: sieve 614,721 → 580,818 (−5.5 %), bubble −7 %, fib −5.3 %, copy −12.4 %, CRC −1.4 %; random programs with and without the
+  speculation give the same final state. Gowin: **43.47 MHz** (slack +0.141 ns), logic 75 %.
+- **Board (2026-12-06, 19:07): 14/14 at 43.2 MHz.** Native sieve 574,249 clocks = 13.3 ms (REV12f: 608,979); **59.51× the Z80 mode and 9.57× the
+  R800 mode**; memory copy −9 %, bubble −7 %, fib −5 %.
+
+## REV12h–REV12k (2026-12-06/07): BCD mini-FPU
+
+- **New unit** `modules/08_fpu/bcd/rtl/fpu_bcd.v`: ST0–ST7 stack of MSX doubles (BCD, 14 digits), the four operations with
+  correct rounding at the 14th digit (half to even), FCOM/FCOPP, FLD/FXCH/FSTP STn, FCHS, FABS, FLD1, FLDZ, FINIT, FLDM/FSTM/FSPM (HL),
+  FSTSW, FSAVE/FRSTR. **The same opcodes and commands as the R8064 FPU**: the program runs the same on the R8064 (there in binary, possibly differing in the last digit).
+- The other R8064 FPU instructions (square root, FRINT, transcendentals, constants other than 0 and 1, binary and integer loads/stores) are undefined
+  ED opcodes on the R8032: 2-byte NOP, or cause 7 with CR14.TE = 1 (software emulation). 76 reserved ids.
+- Special cases: a single zero; overflow → OE + PE and ±0.99999999999999E+63; underflow → UE + PE and 0; x/0 → ZE and ±max; 0/0 → IE and the indefinite
+  value FFFFFFFFFFFFFFFF.
+- Hardware: one 16-digit BCD adder (binary carry chain with +6), digit-by-digit control; FADD 4–25 clocks, FMUL average 23 / max. 146,
+  FDIV average 21 / max. 157. Yosys: ~2,950 LUT + 580 ALU.
+- Verification: unit against the model (`bcd_model.py`, exact rational arithmetic) in ~300 thousand commands (including ties, cancellation, limits);
+  core with random programs with FPU (`FPU_PESO=80`), full quick regression, R8032AS assembler (FPU forms back, all tests OK).
+- Self-test: 15th test, harmonic sum 1/1 + … + 1/200 in BCD (H(200) = 5.8780309481215).
+- **Fix (found by the self-test simulation):** the FPU commands were fired in X1, including on the speculative path after a branch
+  not yet resolved (the FLD1 at the top of the loop ran once more after the DJNZ). Since the FPU has state, now the FPU uops only act
+  when they ENTER M (in order; a branch resolved in M kills X3, an exception in M kills the instruction); the operands (A and n) travel along the
+  pipeline (fa_x2/x3, fn_x2/x3) and the FPU has result latches of its own (fpd, fp_q0, fp_q1), separate from MUL/DIV. Self-test simulated:
+  FPU OK, 28,881 clocks.
+- **Gowin with the FPU (REV12i, parallel unit):** it fits (logic 91 %), but Fmax **36.3 MHz** at 43.2 MHz (congestion: the core paths
+  got longer; and one FPU path, rounding → wd). **REV12j:** compact version with 4 digits per clock
+  (`fpu_bcd_compact.v`: 3 shift registers of 16 digits, 4-digit BCD adder; FMUL ~250 and FDIV ~500 clocks on average; Yosys
+  2,180 LUT + 390 ALU): logic 86 %, Fmax **39.9 MHz** — still does not close 43.2. Self-test simulated with it: FPU OK, 133,175 clocks.
+- **REV12k (choice: the fastest option in practice):** parallel (fast) FPU and default clock back to **35.8 MHz (cartridge) / 36 MHz
+  (self-test)**, CPT 10. 43 MHz: `--clk43` (`R8032_CLK43` / `R8032_ST43`) with `--nofpu` (`R8032_NO_FPU`) = REV12g. Gowin packages:
+  `gowin/rev12k_st36` and `gowin/rev12k_cart36`.
+
+## REV12l–REV12o (2026-12-07): attempt at 43 MHz with FPU and closure at 28.64 MHz
+
+- **REV12l (compact FPU at 43.2 MHz, Gowin options):** default 39.88 MHz; Place Option 1: 40.38 MHz (−1.6 ns on the worst path);
+  Place 2 + Route 1: 30.85 MHz (congested, 26 min of routing). The Gowin options do not close 43.2 MHz.
+- **REV12m (timing, same clock counts):** (1) the memory compares the in-flight word with the two candidates of the fetch
+  address (`fa` and the flush destination, `i_vx`) and chooses afterwards, instead of comparing the address already multiplexed by `flush_qf` (`VMATCH = 2`); the
+  `flush_qf` left the worst paths; (2) the forwarding selector of the X3 flags (`fw_x3`) and the carry source (`ck_x3`) are decoded
+  when the uop enters X3. Full regression OK, benchmarks identical to REV12g. Gowin (compact FPU, 43.2 MHz): **38.64 MHz** — the
+  remaining path is X3 → carry of X2 → ALU of X2 → bypass to the address/destination adder in X1 → `tgt_x2` (three adders in the same
+  clock), with the FPGA at 91 % of the CLS.
+- **Decision: safe clock of 28.64 MHz** (cartridge, CPT 8, 14.31818 × 2) and 27 MHz in the self-test (`--clk28`).
+- **Board (2026-12-07, 19:32): REV12n (fast FPU + REV12m) at 27 MHz: 15/15 OK.** Gowin: Fmax 33.61 MHz (24 % slack at 27 MHz and 17 %
+  at 28.64 MHz), logic 91 %. Native sieve 583,710 clocks = 21.6 ms; FPU (harmonic sum) 28,879 clocks; Z80 sieve 22,783,165 clocks (8/12 of the
+  CPT 12 count: exact Z80 time); native sieve **39.03× the Z80 mode and 6.70× the R800 mode**. The sieve in R800 mode (3,913,543 clocks) is
+  ~6.7 % above the time of a real R800 at CPT 8 (floor of 4 clocks per R800 cycle), as in REV8.
+- **Self-test:** the "native sieve speed" line read the old table positions after the FPU test entry (it printed 0.04× / 39.03×);
+  fixed (`TZ80` = test 13, `TR800` = test 14).
+- **Cartridge audit:** no large unused block (core ~9 thousand LUT, fast FPU ~3 thousand, caches ~1.3 thousand, MMU ~670, SDRAM + arbiter
+  ~800, divider ~560, mapper + MegaRAM ~440, governor ~310, FIFO ~200). Unused on the cartridge, but small: VDP pause in R800 mode
+  (~25 LUT); the slot window and the external `irq` are already removed by synthesis.
+- **REV12o: the compact FPU is the default** (`R8032_FPU_FAST` / `make_gowin_pkg.py --fpuf` chooses the fast one). Measured latencies (12 thousand commands,
+  0 errors): compact FADD/FSUB 28, FMUL 264 (max. 669), FDIV 552 (max. 982) clocks; fast 18 / 67 / 79. Even the compact one is ~10× faster
+  than the math-pack in software running on the R8032 itself. Gowin packages: `gowin/rev12o_st27` and `gowin/rev12o_cart28` (28.64 MHz).
+- **Board (2026-12-07, 20:24): REV12o (compact FPU) at 27 MHz: 15/15 OK.** Gowin: Fmax 32.79 MHz (logic 88 %, CLS 92 %). FPU (harmonic sum)
+  133,175 clocks = 4.9 ms (same as the simulation; fast FPU: 28,879); the other tests with the same clocks as REV12n; speed line
+  fixed: **39.03× the Z80 mode and 6.70× the R800 mode**.
+
+## REV12p (2026-12-07): 35.8 / 36 MHz with the compact FPU
+
+- Same RTL as REV12o (compact FPU, REV12m fixes, declaration of `ic_mbst`/`dc_mbst` before the caches), clock back to CPT 10:
+  cartridge **35.7955 MHz**, self-test **36 MHz** (the RTL default; packages `gowin/rev12p_cart36` and `gowin/rev12p_st36`).
+- **Gowin (self-test at 36 MHz): Fmax 37.95 MHz**, worst path +1.43 ns, logic 87 %, CLS 92 % (with the 27 MHz target the same logic gave 32.8 MHz:
+  Gowin only tries as far as the target).
+- **Board (2026-12-07, 21:10): 15/15 at 36 MHz.** Native sieve 582,591 clocks = **16.2 ms** (REV12o at 27 MHz: 21.6 ms; 1.33×); FPU 133,185 clocks
+  = 3.7 ms; Z80 sieve 28,478,895 clocks (10/12 of the CPT 12 count: exact Z80 time); R800 sieve 4,704,656 clocks; native sieve
+  **48.88× the Z80 mode and 8.07× the R800 mode**. REV12p is the new stable base.
+
+## REV12q (2026-12-08): 16 KB MSX window on the R8032's own board
+
+- **New top `r8032_cart2_top`** (R8032 cartridge board): the V9968 signals on the same pins, plus A8–A15 (pins 51–56, 25, 26), /SLTSL
+  (pin 20) and the activity LED (pin 79; lit ~60 ms on each MSX access to the ports or to the window). The converters' OE goes to ground on the board;
+  no observation pins. Pin file `tangnano20k_cart2.cst`; package `make_gowin_pkg.py --top=cart2` (`gowin/rev12q_cart2_36`).
+  Not pin-compatible with the V9968 (there pin 20 is the OE): one bitstream per board; the V9968 one works on the new board, without the window.
+- **MSX window** (`r8032_slot_win`): 8000h–BFFFh of the cartridge slot = the 16 KB exchange buffer, with no WAIT (read ~3 clocks after the
+  synchronized /RD, ~85 ns at 35.8 MHz). It only holds while the MSX owns the window (WINDOW = 1); with the R8032 as owner, reads give FFh and writes are
+  ignored. Outside page 2 or without /SLTSL the cartridge does not drive the bus. The direction line (and /BUSDIR) follows the window reads.
+- **The core sees the buffer** at physical 800000h–FFFFFFh (mirrored every 16 KB; `r8032_memsys` XB = 1): 32-bit data access with
+  byte enables, uncached, 1 access clock + ack (MMU off or translated address). Instruction fetch from there is not supported.
+- **Port EDh** reads 57h ('W') on the new board (0 on the others). The monitor detects it and answers HELLO with features 07h (b0 window); WPUT/WGET
+  copy between the window and the SDRAM with the CPU (32-bit LDL), with CRC.
+- **Simulation:** `tb_cart2_win` (MSX with Z80 memory cycles on the window + ports): HELLO 07h, MSX fills the window, WPUT of 256 bytes → SDRAM with
+  the right CRC, WGET SDRAM → window read by the MSX, read with the R8032 as owner, bus released outside the window: OK. Quick regression and
+  `tb_cart_mon` (V9968, both parts) OK. The path with the MMU on (address translated to 800000h) does not have its own test yet.
+
+## REV12r (2026-12-09): FLN and FATN in the mini-FPU
+
+- **Instructions:** FLN (ST0 := ln ST0, ED 93, id 52) and FATN (ST0 := atan ST0, radians, ED BC 44, id 296), the R8064 encodings. Only in
+  the compact unit (default); the fast one (`R8032_FPU_FAST`) answers with the indefinite value and IE. R8032AS assembler: `FLN`, `FLN ST0`, `FATN`,
+  `FATN ST0`; Appendix C regenerated (FLN left the list of reserved ids).
+- **Algorithm** (`08_fpu/bcd/ref/bcd_trans.py`, step-by-step model of the hardware): ln by decimal pseudo-division (v × (1 ± 10^-k), v in [0.2; 2),
+  residue scaled by 10^j to keep the precision near x = 1) + e'·ln 10 from a table and the unit's FADD; atan by vectoring ((X, Y)
+  rotated by atan 10^-k; |x| ≥ 1: π/2 − atan(1/|x|), with Y = 1.0 represented as register 0 + a mark when 1 ≤ |x| < 5). Sum of the
+  constants by Horner (carry digit kept). ROM of 56 constants of 16 digits (`gen_trans_rom.py`).
+- **Precision:** within 0.7 ulp, about 98 % correctly rounded (60-digit reference, random and edge values).
+- **Latency (clocks, unit):** FLN average ~680 (max. ~1,560), FATN ~930 (max. ~3,400).
+- **Hardware:** operand X = Q and destination Q in the adder step, constant "1 at digit p" (generalizes the rounding), copies to B, shift
+  with zeros and a rounding digit, register D (16 count digits). Yosys (unit alone): ~3,740 LUT + 615 ALU (before ~2,170 +
+  388).
+- **Verification:** unit against the model bit by bit (~92 thousand FLN/FATN commands + mixed sequences + old vectors: 0 errors); core with
+  random programs with FLN/FATN (`FPU_PESO=80`, 10 seeds, step by step and free-running: OK); `sim_r32/vec` vectors regenerated (ED 93 stopped
+  being an undefined opcode); quick regression OK; assembler (`run_tests.sh`) OK.
+- **Self-test:** 16th test "BCD FPU FLN/FATN x16" (8 FLN + 8 FATN; HL = XOR of the result words, expected 2F39h). Simulated on the full
+  SoC: OK, 18,635 clocks for the 16 operations (with the loads and stores).
+- **Gowin:** packages `gowin/rev12r_st36` and `gowin/rev12r_cart2_36`.
+
+## Measurement (2026-12-09): code written for the R8032 × the same algorithm in Z80 code
+
+The six benchmarks of `13_soc/sim/bench/bench.asm` rewritten with R8032 instructions (`bench/bench32_1..6.asm` → `b21..b26.hex`: 16/32-bit
+operations on any pair, 32-bit LDL, DJNZW, MLTUB/MLTUW), same work and same RESULT; full SoC, native mode, clocks (`tb_bench`):
+
+| Benchmark | Z80 code | R8032 code | Gain |
+| --- | --- | --- | --- |
+| Sieve (8,190) | 580,818 | 412,545 | 1.41× |
+| Bitwise CRC-16 (1 KB) | 143,356 | 126,728 | 1.13× |
+| Bubble sort 64 + weighted sum | 57,628 | 45,142 | 1.28× |
+| Recursive fib(16) | 87,900 | 87,900 | 1.00× |
+| 6 KB copy + sum | 113,361 | 68,653 | 1.65× |
+| 256 16×16 multiplies | 62,216 | 5,673 | 10.97× |
+
+Geometric mean 1.83× (1.28× without the multiply). ED instructions cost 2 clocks or more, so replacing several 1-clock Z80 instructions
+by one ED instruction yields little; the large gain comes from what the Z80 does not have (multiply, divide, FPU) and from moving 32 bits at a time.
+
+## Measurement (2026-12-09): Dhrystone 2.1
+
+Original Dhrystone 2.1 (`13_soc/sim/dhry/`: `dhry_1.c`/`dhry_2.c`/`dhry.h`; only the K&R definitions became ANSI, which SDCC 4.2 requires,
+and `main` was replaced by one that marks the start at 80h, runs N loops and checks the final values → RESULT=600Dh). Compiled with
+`sdcc -mz80 --opt-code-speed` — **pure Z80 code** (there is no C compiler with the R8032 extensions). The same binary runs in the three
+SoC modes (`build.py` only changes the mode-switch header); 36 MHz clocks measured in `tb_bench` between the start and the end:
+
+| Mode | Loops | Clocks | Clocks/loop | Dhrystones/s | DMIPS (÷1757) | Relative to Z80 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Z80 (equivalent to a 3.58 MHz Z80) | 10 | 2,327,949 | 232,795 | 155 | 0.088 | 1× |
+| R800 (equivalent to the turbo R's R800) | 50 | 1,914,719 | 38,294 | 940 | 0.535 | 6.1× |
+| Native, 36 MHz | 200 | 638,235 | 3,191 | 11,281 | **6.42** | **72.9×** |
+
+In native mode: 250,860 Z80 instructions, CPI 2.54 (12.0× the R800 mode). With code written for the R8032 the benchmarks above gained 1.28×
+(mean without the multiply); a compiler that used 32-bit pointers and arithmetic could take Dhrystone to something like 8 DMIPS,
+but that is an estimate, not a measurement. To reproduce: `cd 13_soc/sim/dhry && python3 build.py` and
+`vvp … tb_bench +hex=dhry/dn.hex +words=662 +exp=600d` (likewise `dr`, `dz`).
+
+## REV12s (2026-12-09): FLN / FATN become a build option
+
+- **Gowin REV12r (self-test 36 MHz): did not fit** — logic 20,511/20,736 (99 %), CLS 100 %, error PR0003 (99 LUTs unplaced). The unit with
+  FLN/FATN has ~1,600 more LUTs than the REV12p compact one.
+- **Default back to the REV12p compact FPU** (`fpu_bcd_compact.v`, the one that passed 15/15 on the board); in it FLN and FATN give ST0 := indefinite, IE
+  (+ SF with an empty stack), as in the fast unit. The unit with FLN/FATN became `fpu_bcd_trans.v` (module `fpu_bcd_t`), chosen with
+  `R8032_FPU_TRANS` (`make_gowin_pkg.py --trans`); it only fits by taking something else out of the SoC.
+- **Self-test:** test 16 tries ln 2 first; without FLN/FATN in the build it prints "(not in this build)" and counts as OK. Simulated (test 16 only)
+  in both builds: OK.
+- Quick regression (`rt_core.sh`, core vectors with `R8032_FPU_TRANS`) OK; default unit: 140 thousand commands with no error; unit with
+  FLN/FATN: mixed vectors with no error. Gowin packages: `gowin/rev12s_st36` and `gowin/rev12s_cart2_36` (paths with "/", fixed).
+- **Gowin `rev12s_st36` (with the XB path in the self-test):** logic 97 %, CLS 98 %, Fmax 36.02 MHz (slack +0.016 ns). Cause: the exchange buffer
+  became a RAM (8 BSRAM instead of 2) and pushed the register file and one way of each cache into SSRAM. **`rev12s_st36b` (XB = 0 in the
+  self-test, new `XB` parameter of `r8032_soc`): logic 87 %, CLS 91 %, BSRAM 46/46, Fmax 36.52 MHz**, with no negative paths.
+- **Board (2026-12-09, 19:37): `rev12s_st36b` at 36 MHz: 16/16 OK.** Native sieve 574,888 clocks = 16.0 ms (REV12p: 582,591); FPU (harmonic
+  sum) 133,159; Z80 sieve 28,478,923 (exact Z80 time); R800 sieve 4,697,235; test 16 "(not in this build)" OK (62,436 clocks: the
+  time to send the note over the UART); native sieve **49.53× the Z80 mode and 8.17× the R800 mode**. REV12s is the new stable base.
+
+## REV12t (2026-12-09): mini-FPU with the basic operations only
+
+- **Decision:** the R8032 FPU keeps the four operations, compare, stack and sign, FLDM/FSTM/FSPM, FSTSW and FSAVE/FRSTR. FLN (ED 93) and FATN
+  (ED BC 44) are undefined ED opcodes again (2-byte NOP; cause 7 with CR14.TE = 1, for emulation): 76 reserved ids, as in REV12q.
+- The REV12r files were reverted in the core (decode ROMs and microcode, `sim_r32` vectors), in the assembler (R8032AS / `r8isa.py`,
+  Appendix C), in the self-test (back to 15 tests) and in the unit (`fpu_bcd_compact.v` and `fpu_bcd.v` from REV12p, model without FLN/FATN);
+  `fpu_bcd_trans.v`, `bcd_trans.py`, `gen_trans_rom.py`, `gen_bvec_trans.py` and the `--trans` option are gone (they remain in the git history, REV12r).
+  Kept from REV12s: `XB` = 0 in the self-test.
+- **Per-instruction times** (new `13_soc/sim/fputime/gen.py`, full SoC, native mode): FCHS / FABS / FINIT / FLD / FSTP / FLD1 / FLDZ 5,
+  FXCH 6, FSTSW 9, FCOM / FCOPP 13, FADD / FSUB ≈33 (≤65), FMUL ≈269 (≤674), FDIV ≈557 (≤987) clocks.
+- **Complete table of the FPU instructions of the R8032 and the R8064** (flags IE…C3 and their mapping to C, P/V and Z, encoding, clocks):
+  `docs/R8032_R8064_FPU.xlsx`.
+- Verification: quick regression OK; assembler (`run_tests.sh`) OK; compact unit 20 thousand commands with no error; self-test simulated (ID, ALU,
+  FPU) OK. The ROMs regenerated by the scripts are identical to the reverted ones.

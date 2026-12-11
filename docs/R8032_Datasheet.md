@@ -43,9 +43,9 @@ The SoC has four parts:
 - **The memory subsystem:** MMU (Sv32), caches, arbiter and SDRAM controller — all on 32-bit words.
 - **The MSX interface:** the slot interface and the 16 KB buffer, which also holds the boot image.
 
-![R8032 SoC block diagram (REV12t)](img/R8032_blocos.svg)
+![R8032 SoC block diagram (REV12t)](img/R8032_block_diagram.svg)
 
-*Figure 2-1. SoC block diagram (REV12t). Groups: MSX interface (left), MSX system, 32-bit core (pipeline Fetch → A → B → X1 → X2 → X3 → M → W, with the X2 → X1 and M → X1 bypasses) and memory subsystem. Since REV12g a cache miss fills the 16-byte line in one SDRAM burst (one READ per clock); the XB path (REV12q) gives the core 32-bit access to the 16 KB buffer at physical 800000h (cartridge boards; off in the self-test). Source: `docs/img/gen_blocos.py` (PNG copy `docs/img/R8032_blocos.png`).*
+*Figure 2-1. SoC block diagram (REV12t). Groups: MSX interface (left), MSX system, 32-bit core (pipeline Fetch → A → B → X1 → X2 → X3 → M → W, with the X2 → X1 and M → X1 bypasses) and memory subsystem. Since REV12g a cache miss fills the 16-byte line in one SDRAM burst (one READ per clock); the XB path (REV12q) gives the core 32-bit access to the 16 KB buffer at physical 800000h (cartridge boards; off in the self-test). Source: `docs/img/gen_block_diagram.py` (PNG copy `docs/img/R8032_block_diagram.png`).*
 
 ### 2.1 Core pipeline
 
@@ -324,7 +324,7 @@ loads and stores (FLD32, FLD64, FLD80, FILD, FST32, FSP32, FST64, FSP64, FST80, 
 
 **Instruction clocks** (REV12s, full SoC simulation, native mode, compact unit, code and data in the caches; `13_soc/sim/fputime/gen.py`): FCHS, FABS, FINIT, FLD STn, FSTP STn, FLD1, FLDZ 5; FXCH 6; FSTSW 9; FCOM, FCOPP 13; FADD / FSUB about 33 on average (≤ 65; π + e: 18), FMUL about 269 (≤ 674), FDIV about 557 (≤ 987), that is the unit time below plus about 5 clocks; FLDM, FSTM, FSPM, FSAVE, FRSTR in the table at the end of this section. The complete table of the FPU instructions of both CPUs (flags, encodings, clocks) is the spreadsheet `docs/R8032_R8064_FPU.xlsx`.
 
-**Timing** (clocks of the unit, measured over 12,000 random commands; the instruction waits in M). REV12o default, the compact unit (`fpu_bcd_compact.v`, module `fpu_bcd_c`, 4 BCD digits per clock): FADD/FSUB average 28 (max. 60), FMUL average 264 (max. 669), FDIV average 552 (max. 982), FLDM 11. The fast unit (`R8032_FPU_FAST`, `fpu_bcd.v`, one 16-digit adder): FADD/FSUB 18, FMUL 67 (max. 148), FDIV 79 (max. 150), FLDM 7. FCOM 1–4 and stack / sign operations 1–2 clocks on both; FLDM / FSTM add their two 32-bit memory accesses. Either unit is about 10× or more faster than the MSX math-pack routines running on the R8032 itself. Builds: REV12o at 28.64 MHz (cartridge) / 27 MHz (self-test, 15/15 on the board); with the fast unit the design reached 36.3 MHz, with the compact one 39.9–40.4 MHz (43.2 MHz not met). Unit: `modulos/08_fpu/bcd/rtl/fpu_bcd.v` (model `ref/bcd_model.py`).
+**Timing** (clocks of the unit, measured over 12,000 random commands; the instruction waits in M). REV12o default, the compact unit (`fpu_bcd_compact.v`, module `fpu_bcd_c`, 4 BCD digits per clock): FADD/FSUB average 28 (max. 60), FMUL average 264 (max. 669), FDIV average 552 (max. 982), FLDM 11. The fast unit (`R8032_FPU_FAST`, `fpu_bcd.v`, one 16-digit adder): FADD/FSUB 18, FMUL 67 (max. 148), FDIV 79 (max. 150), FLDM 7. FCOM 1–4 and stack / sign operations 1–2 clocks on both; FLDM / FSTM add their two 32-bit memory accesses. Either unit is about 10× or more faster than the MSX math-pack routines running on the R8032 itself. Builds: REV12o at 28.64 MHz (cartridge) / 27 MHz (self-test, 15/15 on the board); with the fast unit the design reached 36.3 MHz, with the compact one 39.9–40.4 MHz (43.2 MHz not met). Unit: `modules/08_fpu/bcd/rtl/fpu_bcd.v` (model `ref/bcd_model.py`).
 
 **Memory and context instructions** (REV12q; R8032 clocks measured in simulation on the full SoC, native mode, compact unit; the Z80 / R800
 columns are the time the R8032 takes in its Z80 / R800 modes at 35.8 MHz (CPT 10), derived from those clocks; these instructions do not exist on a
@@ -377,7 +377,7 @@ The Z80 modes are exact at every CPT. The R800 timing is reproduced at CPT 12 an
 
 ### 6.2 Native-mode instruction timing
 
-Measured in simulation on the full SoC (MMU off, code and data in the caches; `modulos/13_soc/sim/tb_wait.v`), clocks per instruction:
+Measured in simulation on the full SoC (MMU off, code and data in the caches; `modules/13_soc/sim/tb_wait.v`), clocks per instruction:
 
 | Loop body | REV6 | REV4 | REV3 | REV2 | REV1 |
 | --- | --- | --- | --- | --- | --- |
@@ -396,7 +396,7 @@ The REV1 column is the REV1 tree measured with the same testbench (REV2 fixes th
 
 ### 6.3 Benchmark programs
 
-Six Z80 programs (`modulos/13_soc/sim/bench/bench.asm`, assembled with sjasmplus) run in native mode on the full SoC (`tb_bench.v`: MMU off, mapper RAM, caches on); the testbench counts the clocks from the program start to its end and checks the result against a Python computation. They are compiled Z80 code: the 32-bit extensions are not used.
+Six Z80 programs (`modules/13_soc/sim/bench/bench.asm`, assembled with sjasmplus) run in native mode on the full SoC (`tb_bench.v`: MMU off, mapper RAM, caches on); the testbench counts the clocks from the program start to its end and checks the result against a Python computation. They are compiled Z80 code: the 32-bit extensions are not used.
 
 | Program | REV1 clocks | REV2 clocks | REV3 clocks | REV4 clocks | REV6 clocks | REV6 vs REV4 | REV6 vs REV1 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -498,7 +498,7 @@ The cartridge top (`r8032_cart_top`) targets the **V9968\_Cartridge board** (Tan
 | oe\_n | 20 | out | converter enable (always 0 = enabled) |
 | dbg\_sig, dbg\_hb | 25, 26 | out | observation: core activity and heartbeat |
 
-The pin file is `modulos/13_soc/pnr/tangnano20k_cart.cst`.
+The pin file is `modules/13_soc/pnr/tangnano20k_cart.cst`.
 
 ### 8.2 Slot I/O cycles (`r8032_slot_if`)
 
@@ -562,10 +562,10 @@ In user mode every I/O instruction is privileged (cause 7).
 
 | Program | Where | Function |
 | --- | --- | --- |
-| Monitor | `modulos/13_soc/fw/monitor.asm` (`build_monitor.py` → `monitor_l0..3.hex`) | resident firmware, Z80 code: PING, HELLO, RESET, POKE, PEEK, CRC, WIN\_PUT, WIN\_GET, EXEC, events. Ported to the R8032: 32-bit DMA words, LDL instead of LDQ, 4-byte alignment |
-| R8032.COM | `modulos/13_soc/msx/` | MSX-DOS tool: detect, send and get files, dump, execute ([user guide](R8032_MSX_Software.md)) |
-| r8032io | `modulos/13_soc/msx/r8032io.asm` | Z80 driver for MSX programs |
-| R8032AS.COM | `modulos/13_soc/msx/asm/` | R8032 assembler that runs on the MSX: the R8032 instruction set (no Q; mini-FPU forms), listing, symbols, send and run ([guide](R8032_Assembler.md)); `asmref.py` is the same assembler for the PC |
+| Monitor | `modules/13_soc/fw/monitor.asm` (`build_monitor.py` → `monitor_l0..3.hex`) | resident firmware, Z80 code: PING, HELLO, RESET, POKE, PEEK, CRC, WIN\_PUT, WIN\_GET, EXEC, events. Ported to the R8032: 32-bit DMA words, LDL instead of LDQ, 4-byte alignment |
+| R8032.COM | `modules/13_soc/msx/` | MSX-DOS tool: detect, send and get files, dump, execute ([user guide](R8032_MSX_Software.md)) |
+| r8032io | `modules/13_soc/msx/r8032io.asm` | Z80 driver for MSX programs |
+| R8032AS.COM | `modules/13_soc/msx/asm/` | R8032 assembler that runs on the MSX: the R8032 instruction set (no Q; mini-FPU forms), listing, symbols, send and run ([guide](R8032_Assembler.md)); `asmref.py` is the same assembler for the PC |
 
 **Monitor without the DMA (REV5).** The monitor still checks at start whether a DMA exists (the IE port EFh keeps bit 0 only with the DMA); on the REV5 cartridge it does not, so POKE, PEEK and CRC copy with the CPU (native-mode 32-bit LDL loads and stores) and invalidate both caches, and WIN\_PUT/WIN\_GET answer ST = 04. HELLO reports the features EXEC and CRC. The monitor binary is the same as in REV4.
 
@@ -595,7 +595,7 @@ Priority on the same instruction: privileged, illegal, SCALL. **Return:** SYSRT 
 
 ### 10.1 Synthesis and place-and-route estimates
 
-Device GW2AR-LV18QN88C8/I7. Flow: Yosys 0.71 (`synth_gowin -nowidelut`) and nextpnr-himbaechel (Gowin); Gowin EDA packages are in `modulos/13_soc/gowin/`. Cartridge build (REV5, 57.27 MHz):
+Device GW2AR-LV18QN88C8/I7. Flow: Yosys 0.71 (`synth_gowin -nowidelut`) and nextpnr-himbaechel (Gowin); Gowin EDA packages are in `modules/13_soc/gowin/`. Cartridge build (REV5, 57.27 MHz):
 
 | Resource | R8032-REV6 (REV5) |
 | --- | --- |
@@ -639,7 +639,7 @@ REV4 runs compiled Z80 code in native mode in 2.4 to 3.0 times fewer clocks than
 
 ## 11. Verification and status
 
-All results below come from the R8032 regression (`modulos/rt_core.sh`, iverilog/vvp + Python), run on this revision:
+All results below come from the R8032 regression (`modules/rt_core.sh`, iverilog/vvp + Python), run on this revision:
 
 | Area | Test | Result |
 | --- | --- | --- |
@@ -663,25 +663,25 @@ All results below come from the R8032 regression (`modulos/rt_core.sh`, iverilog
 
 **Open items.**
 
-- MSX cartridge test: the self-test passed on the bare Tang Nano 20K (November 28, 2026); the cartridge bitstream and the test guide are in `modulos/13_soc/tangnano/`.
+- MSX cartridge test: the self-test passed on the bare Tang Nano 20K (November 28, 2026); the cartridge bitstream and the test guide are in `modules/13_soc/tangnano/`.
 - Board benchmarks beyond the self-test (Dhrystone) have not been run. Native timing is characterized in simulation (`tb_wait.v`, `tb_bench.v`) and by the self-test clock counts on the board.
 - Not characterized: cache-miss timing on the board, the MMU on hardware. 57 MHz: REV5b shortens the two worst Gowin paths (below); the 57.375 MHz self-test package `gowin/selftest57b` is to be measured in Gowin EDA and on the board.
 - **REV5b timing changes (same clock counts; quick regression identical to REV5, cycle for cycle):** (1) the ED-page instruction length now reaches stage A from a register: the decoder outputs a LUT-ROM copy of the control ROM's length field addressed by the +1 id, the core registers `ill ? 2 : len` (`edl_q`), which equals the +2 value, so the BSRAM → `ed_ill` → length → queue path is gone; (2) the next fetch address `fa + 4` is kept in a register (`fa4`), so the I-cache address no longer goes through a 30-bit adder before the mapper and the tag compare.
-- The semantics of the native extensions are the assumptions in `09_core_min/PREMISSAS_R8032.txt`; review them before freezing the ISA.
+- The semantics of the native extensions are the assumptions in `09_core_min/R8032_ASSUMPTIONS.txt`; review them before freezing the ISA.
 
 ## 12. Building and programming
 
-**Regression (Linux/WSL, iverilog, python3):** `bash modulos/rt_core.sh <out_dir> [quick]` → one `.txt` per test and `summary.txt`.
+**Regression (Linux/WSL, iverilog, python3):** `bash modules/rt_core.sh <out_dir> [quick]` → one `.txt` per test and `summary.txt`.
 
-**ROM generation** (`modulos/09_core_min/sim`): `python3 gen_r32_isa.py` (ED-page decode ROMs from the base tables in `ref_ed/`), `python3 gen_decode_rom.py` (`r8032_decode_rom.v`), `python3 gen_roms.py` (micro-operation ROM `uop.mem`, `mainctrl.mem` and the test programs); `rt_core.sh` copies the images to the other folders. Monitor: `python3 modulos/13_soc/fw/build_monitor.py`.
+**ROM generation** (`modules/09_core_min/sim`): `python3 gen_r32_isa.py` (ED-page decode ROMs from the base tables in `ref_ed/`), `python3 gen_decode_rom.py` (`r8032_decode_rom.v`), `python3 gen_roms.py` (micro-operation ROM `uop.mem`, `mainctrl.mem` and the test programs); `rt_core.sh` copies the images to the other folders. Monitor: `python3 modules/13_soc/fw/build_monitor.py`.
 
-**Ready-to-load bitstreams (REV5):** `modulos/13_soc/tangnano/` holds `r8032_selftest.fs` (self-test of the bare board at 43.2 MHz, below), `r8032_sdtest.fs` (SDRAM phase sweep at 57.375 MHz), `r8032_cart.fs` (the MSX cartridge at 42.95 MHz), built with the open-source flow, and `programar.sh`/`programar.bat` (openFPGALoader: `openFPGALoader -b tangnano20k <file>.fs`, add `-f` for the flash). Its `LEIA-ME.md` is the step-by-step board test guide (terminal, expected output, LEDs, troubleshooting).
+**Ready-to-load bitstreams (REV5):** `modules/13_soc/tangnano/` holds `r8032_selftest.fs` (self-test of the bare board at 43.2 MHz, below), `r8032_sdtest.fs` (SDRAM phase sweep at 57.375 MHz), `r8032_cart.fs` (the MSX cartridge at 42.95 MHz), built with the open-source flow, and `program.sh`/`program.bat` (openFPGALoader: `openFPGALoader -b tangnano20k <file>.fs`, add `-f` for the flash). Its `README.md` is the step-by-step board test guide (terminal, expected output, LEDs, troubleshooting).
 
 **Self-test of the bare Tang Nano 20K (REV5):** `r8032_selftest_top` = clkgen (27 MHz × 8/5 = 43.2 MHz, CPT 12, SDRAM phase 12; `R8032_ST57`: 57.375 MHz, CPT 16, phase 5; port 21h bit 6 tells the firmware which one) + SoC + `r8032_st_io` (UART TX on pin 69 through the board's USB serial at 115200 8N1, 6 LEDs, KEY1 restart, KEY2 re-run, 32-bit clock counter on port 24h). Its firmware (`fw/selftest.asm`, built with the R8032 assembler by `fw/build_selftest.py`) prints one line per test: the ID port, 32-bit ALU, MLTUL, DIVUL, a 7 MB SDRAM test, the six benchmark programs of section 6.3 (results checked, clocks counted), code fetched from a MegaRAM bank, and the sieve in Z80 and R800 mode, then the speed of the native mode against them and `RESULT: ALL OK (14 tests)`. Simulated with `sim/tb_selftest.v` (SoC + SDRAM model; `SELFTEST=1 bash rt_core.sh` runs it, about 50 minutes).
 
-**Gowin package:** `python3 modulos/13_soc/gowin/make_gowin_pkg.py [--top=cart|selftest|sdtest] [--clk43] <out_dir> [<absolute path of out_dir/src>]` writes `r8032_<top>_all.v` (all RTL with the build macros and absolute ROM paths), the ROM and boot image files, `tangnano20k_<top>.cst`, `r8032_<top>.sdc` and the Gowin scripts (generated for the top). Create a project for **GW2AR-LV18QN88C8/I7** (version C), add the files, set the top `r8032_cart_top`, SystemVerilog 2017, dual-purpose pins MSPI/SSPI/READY/DONE/RECONFIG\_N as regular I/O, Run All. Program with *SRAM Program* (temporary) or *exFlash Erase, Program* (permanent).
+**Gowin package:** `python3 modules/13_soc/gowin/make_gowin_pkg.py [--top=cart|selftest|sdtest] [--clk43] <out_dir> [<absolute path of out_dir/src>]` writes `r8032_<top>_all.v` (all RTL with the build macros and absolute ROM paths), the ROM and boot image files, `tangnano20k_<top>.cst`, `r8032_<top>.sdc` and the Gowin scripts (generated for the top). Create a project for **GW2AR-LV18QN88C8/I7** (version C), add the files, set the top `r8032_cart_top`, SystemVerilog 2017, dual-purpose pins MSPI/SSPI/READY/DONE/RECONFIG\_N as regular I/O, Run All. Program with *SRAM Program* (temporary) or *exFlash Erase, Program* (permanent).
 
-**Open-source flow:** `bash modulos/13_soc/pnr/gerar_bitstreams.sh [selftest] [sdtest] [cart]`: Yosys (`ys_<top>.ys`) → nextpnr-himbaechel → gowin_pack (apycula), repeating the place and route with other seeds until there is no hold violation; the bitstreams go to `modulos/13_soc/tangnano/`. The cartridge uses `tangnano20k_cart_oss.cst` (LVCMOS33 instead of LVTTL33, which apycula lacks). A seed is accepted only with no hold violation **and** the setup constraint met. REV5 results: cartridge 62.0 MHz at 57.27 MHz (seed 2), self-test 66.1 MHz at 57.375 MHz (seed 3), 42.95 MHz cartridge 57.9 MHz (seed 1), SDRAM test 172.7 MHz (unchanged), all without hold violations (REV4 at 42.95/43.2 MHz: cartridge 55.4 MHz, self-test 55.5 MHz).
+**Open-source flow:** `bash modules/13_soc/pnr/build_bitstreams.sh [selftest] [sdtest] [cart]`: Yosys (`ys_<top>.ys`) → nextpnr-himbaechel → gowin_pack (apycula), repeating the place and route with other seeds until there is no hold violation; the bitstreams go to `modules/13_soc/tangnano/`. The cartridge uses `tangnano20k_cart_oss.cst` (LVCMOS33 instead of LVTTL33, which apycula lacks). A seed is accepted only with no hold violation **and** the setup constraint met. REV5 results: cartridge 62.0 MHz at 57.27 MHz (seed 2), self-test 66.1 MHz at 57.375 MHz (seed 3), 42.95 MHz cartridge 57.9 MHz (seed 1), SDRAM test 172.7 MHz (unchanged), all without hold violations (REV4 at 42.95/43.2 MHz: cartridge 55.4 MHz, self-test 55.5 MHz).
 
 **SDRAM phase test:** `r8032_sdtest_top` (`-DR8032_SDT27` for 27 MHz) prints one line per phase on the UART (pin 69, 115200 8N1).
 
@@ -1705,8 +1705,8 @@ Bitwise exclusive OR of the source and the destination. Suffix: none = 8 bits, W
 
 The complete list of the 140 R8032 integer and system extension forms (encoding, length, instruction id) and of the 93 reserved ids is in
 [R8032_Datasheet_Appendix_C.md](R8032_Datasheet_Appendix_C.md), generated from the RTL decode ROMs by
-`modulos/13_soc/msx/asm/gen_appendix_c.py`.
+`modules/13_soc/msx/asm/gen_appendix_c.py`.
 
 ## Appendix D — Native-mode timing method
 
-`modulos/13_soc/sim/tb_wait.v` builds a loop of 16 copies of the body (8 for the 7-byte LDL immediate) closed by JR, writes it straight into the SDRAM model and runs it on the full SoC (real micro-operation and decoder ROMs, MMU bypassed, caches and arbiter active) in native mode. After 20,000 warm-up clocks, so that code and data are in the caches, it counts the instructions completed over 40,000 clocks: CPI = clocks / instructions (REV2; REV1 counted the passes of the PC through the loop start, which misses passes when the loop's branches are predicted). The benchmark programs of section 6.3 (`tb_bench.v`) count the clocks between the program's start (80h) and its end loop (40h). Cache misses and MMU walks are not included.
+`modules/13_soc/sim/tb_wait.v` builds a loop of 16 copies of the body (8 for the 7-byte LDL immediate) closed by JR, writes it straight into the SDRAM model and runs it on the full SoC (real micro-operation and decoder ROMs, MMU bypassed, caches and arbiter active) in native mode. After 20,000 warm-up clocks, so that code and data are in the caches, it counts the instructions completed over 40,000 clocks: CPI = clocks / instructions (REV2; REV1 counted the passes of the PC through the loop start, which misses passes when the loop's branches are predicted). The benchmark programs of section 6.3 (`tb_bench.v`) count the clocks between the program's start (80h) and its end loop (40h). Cache misses and MMU walks are not included.

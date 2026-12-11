@@ -9,11 +9,11 @@ and calls, multiply/divide, atomics, system and MMU; the mini-FPU of REV12h: FAD
 
 | File | Contents |
 | --- | --- |
-| [`modulos/13_soc/msx/asm/R8032AS.COM`](../modulos/13_soc/msx/asm/R8032AS.COM) | Ready-to-use binary (17 KB) |
-| [`r8032as.asm`](../modulos/13_soc/msx/asm/r8032as.asm) | Source (Z80 assembly) |
-| [`r8tab.asm`](../modulos/13_soc/msx/asm/r8tab.asm) | Instruction table (166 mnemonics, 389 operand forms), generated |
-| [`r8isa.py`](../modulos/13_soc/msx/asm/r8isa.py) | The instruction set definition the table is generated from |
-| [`asmref.py`](../modulos/13_soc/msx/asm/asmref.py) | The same assembler in Python (PC cross-assembler and test reference) |
+| [`modules/13_soc/msx/asm/R8032AS.COM`](../modules/13_soc/msx/asm/R8032AS.COM) | Ready-to-use binary (17 KB) |
+| [`r8032as.asm`](../modules/13_soc/msx/asm/r8032as.asm) | Source (Z80 assembly) |
+| [`r8tab.asm`](../modules/13_soc/msx/asm/r8tab.asm) | Instruction table (166 mnemonics, 389 operand forms), generated |
+| [`r8isa.py`](../modules/13_soc/msx/asm/r8isa.py) | The instruction set definition the table is generated from |
+| [`asmref.py`](../modules/13_soc/msx/asm/asmref.py) | The same assembler in Python (PC cross-assembler and test reference) |
 
 > Status: verified in simulation (section 9). Not yet tested on real hardware.
 
@@ -216,7 +216,7 @@ done.
   every error message and include nesting. All identical.
 - **`/G`:** `HELLO.ASM` assembled, sent to the cartridge model and executed; exit code 13BAh (5050) as expected.
 
-To rerun everything: `cd modulos/13_soc/msx/asm && sh run_tests.sh` (needs python3, gcc and sjasmplus).
+To rerun everything: `cd modules/13_soc/msx/asm && sh run_tests.sh` (needs python3, gcc and sjasmplus).
 
 ## 10. Building and cross-assembling on the PC
 

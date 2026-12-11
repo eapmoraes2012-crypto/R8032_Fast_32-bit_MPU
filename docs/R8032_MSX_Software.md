@@ -6,9 +6,9 @@ This guide covers the two MSX-side programs that send and read data and programs
 
 | Program | File | What it is |
 | --- | --- | --- |
-| **R8032.COM** | [`modulos/13_soc/msx/R8032.COM`](../modulos/13_soc/msx/R8032.COM) (source [`r8032.asm`](../modulos/13_soc/msx/r8032.asm)) | Ready-to-use MSX-DOS command-line tool |
-| **r8032io driver** | [`modulos/13_soc/msx/r8032io.asm`](../modulos/13_soc/msx/r8032io.asm) | Z80 assembly routines to include in your own MSX programs |
-| **R8032AS.COM** | [`modulos/13_soc/msx/asm`](../modulos/13_soc/msx/asm/README.md) | R8032 assembler that runs on the MSX — see the [assembler guide](R8032_Assembler.md) |
+| **R8032.COM** | [`modules/13_soc/msx/R8032.COM`](../modules/13_soc/msx/R8032.COM) (source [`r8032.asm`](../modules/13_soc/msx/r8032.asm)) | Ready-to-use MSX-DOS command-line tool |
+| **r8032io driver** | [`modules/13_soc/msx/r8032io.asm`](../modules/13_soc/msx/r8032io.asm) | Z80 assembly routines to include in your own MSX programs |
+| **R8032AS.COM** | [`modules/13_soc/msx/asm`](../modules/13_soc/msx/asm/README.md) | R8032 assembler that runs on the MSX — see the [assembler guide](R8032_Assembler.md) |
 
 Both use the MSX ↔ R8032 message protocol (REV46, chapter 8 of the [datasheet](R8032_Datasheet.md)) through I/O ports
 **0Bh, 0Ch and 0Dh only**. That is all the V9968_Cartridge board provides (A0–A7, D0–D7, /IORQ, /RD, /WR); the
@@ -214,12 +214,12 @@ processing time (well below 1 ms). Sending 5,000 bytes, including the local CRC,
 
 ## 5. Testing without hardware
 
-[`modulos/13_soc/msx/sim`](../modulos/13_soc/msx/sim) contains a test bench that runs `R8032.COM` on the Z80
+[`modules/13_soc/msx/sim`](../modules/13_soc/msx/sim) contains a test bench that runs `R8032.COM` on the Z80
 reference model of module 12, with an MSX-DOS 1 emulation and a model of the cartridge (ports and STATUS bits as in
 `r8032_fifo_if.v` / `r8032_slot_dec.v`, message checks as in `fw/monitor.asm`; EXEC runs the program on a second Z80):
 
 ```
-cd modulos/13_soc/msx/sim
+cd modules/13_soc/msx/sim
 sh run_tests.sh            # set SJASM=/path/to/sjasmplus if it is not on the PATH
 ```
 

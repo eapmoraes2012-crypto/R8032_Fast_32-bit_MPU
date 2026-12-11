@@ -6,9 +6,9 @@
 *.log
 *.pyc
 __pycache__/
-modulos/13_soc/pnr_*/
-modulos/13_soc/gl_*/
-modulos/13_soc/sim/estudo/
+modules/13_soc/pnr_*/
+modules/13_soc/gl_*/
+modules/13_soc/sim/estudo/
 *.config
 *.asc
 *.bit

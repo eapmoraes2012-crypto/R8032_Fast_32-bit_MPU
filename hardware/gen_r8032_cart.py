@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # gen_r8032_cart.py - generates the KiCad 7 project of the R8032 cartridge board (Tang Nano 20K soldered on a standard MSX cartridge PCB):
 # schematic (r8032_cart.kicad_sch, connections by net labels), the project symbol / footprint library (R8032.kicad_sym, R8032.pretty) and the
-# netlist used by gen_r8032_pcb.py (placement sketch, unrouted). FPGA pins are read from modulos/13_soc/pnr/tangnano20k_cart2.cst, so the
+# netlist used by gen_r8032_pcb.py (placement sketch, unrouted). FPGA pins are read from modules/13_soc/pnr/tangnano20k_cart2.cst, so the
 # board and the bitstream always agree. Usage: python3 gen_r8032_cart.py   (then gen_r8032_pcb.py)
 import re, os, uuid, subprocess
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'r8032_cart')
-CST = os.path.join(HERE, '..', 'modulos', '13_soc', 'pnr', 'tangnano20k_cart2.cst')
+CST = os.path.join(HERE, '..', 'modules', '13_soc', 'pnr', 'tangnano20k_cart2.cst')
 KSYM = '/usr/share/kicad/symbols'
 PRJ = 'r8032_cart'
 os.makedirs(OUT, exist_ok=True)
