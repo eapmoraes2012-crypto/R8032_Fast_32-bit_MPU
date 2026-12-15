@@ -497,4 +497,7 @@ but that is an estimate, not a measurement. To reproduce: `cd 13_soc/sim/dhry &&
 - **Gowin `rev12x_st36` (self-test 36 MHz, XB = 0; 2026-12-15):** logic 18,138/20,736 (88 %: 13,635 LUT + 1,953 ALU + 425 SSRAM), CLS 9,574/10,368
   (93 %), registers 6,035 (38 %), BSRAM 46/46; **Fmax 36.09 MHz**, worst slack +0.069 ns, no negative endpoint. The worst path is not in the FPU:
   core `fa` → address compare in `u_mem` → `got` → microcode address (`uaddr`) → uop ROM. REV12s (`rev12s_st36b`): 87 %, CLS 91 %, 36.52 MHz.
+- **Board (2026-12-15, 20:56): `rev12x_st36` at 36 MHz: 15/15 OK.** BCD FPU sum 1/k ×200 **91,405 clocks** (REV12s: 133,159; 1.46× faster, from the
+  Booth FMUL and the new FDIV); native sieve 582,591 (= REV12p), Z80 sieve 28,478,893, R800 sieve 4,705,318; native sieve 48.88× the Z80 mode and
+  8.07× the R800 mode. REV12x is the new stable base.
 
