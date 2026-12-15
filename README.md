@@ -15,16 +15,14 @@ Appendix A instruction descriptions, Appendix D native timing) · complete list 
 [docs/R8032_Speedup_Techniques.md](docs/R8032_Speedup_Techniques.md) · FPU instructions of the R8032 and the R8064 (flags, Z80 flag mapping,
 encodings, clocks): [docs/R8032_R8064_FPU.xlsx](docs/R8032_R8064_FPU.xlsx) · revision log: [docs/R8032_Changes.md](docs/R8032_Changes.md).
 
-## Current status (R8032-REV13, 2026-12-14)
+## Current status (R8032-REV12t, 2026-12-10)
 
 - **Stable base on the board: REV12s, self-test 16/16 at 36 MHz** (Tang Nano 20K, Gowin: 87 % logic, 46/46 BSRAM, Fmax 36.52 MHz).
   Native sieve 574,888 clocks = 16.0 ms, **49.5× the Z80 mode and 8.2× the R800 mode**.
 - **Dhrystone 2.1** (SDCC Z80 code, 36 MHz): native **6.42 DMIPS**, 72.9× the Z80 mode, 12.0× the R800 mode.
 - **REV12t:** the mini-FPU keeps the four operations, compare, stack/sign operations, FLDM/FSTM/FSPM, FSTSW and FSAVE/FRSTR; FLN/FATN
   (tried in REV12r) did not fit the GW2AR-18 and are undefined ED opcodes again. Gowin packages: `rev12t_st36`, `rev12t_cart2_36`.
-- **REV13 (area):** the bank prefixes (ED 0B/0D/0E) and DJNZW, SARB/SHLB/SHRB, INW/INL/OUTW/OUTL, XCHGL, CASL, SVCTX/LDCTX are removed
-  (undefined ED opcodes), with the debug residue of the RTL: Yosys −509 LUTs, −38 ALUs, −54 FF. Gowin packages: `rev13_st36`, `rev13_cart2_36`.
-- **Pending:** the REV13 Gowin build and self-test on the board (expected 15/15), the cartridge board test on an MSX.
+- **Pending:** the REV12t self-test on the board (expected 15/15), the cartridge board test on an MSX.
 
 ## Earlier status (R8032-REV7, 2026-11-29)
 

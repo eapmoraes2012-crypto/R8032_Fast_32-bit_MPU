@@ -38,7 +38,7 @@ def ext_lines():
             if c == C_BIT: return [str(i) for i in range(a + 1)]
             if c == C_VAL: return [str(a)]
             raise KeyError(c)
-        banks = [0]   # REV13: no bank prefixes
+        banks = [0] + ([1, 2, 3] if f.bank and any(p[0] in (C_RR, C_INDRR) for p in f.pats) else [])
         for b in banks:
             vs = [vals(c, a, b) for c, a in f.pats]
             combos = list(itertools.product(*vs))

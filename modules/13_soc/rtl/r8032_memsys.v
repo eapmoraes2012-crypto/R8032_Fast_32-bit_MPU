@@ -94,14 +94,14 @@ module r8032_memsys #(parameter INIT_CYC = 20000, parameter REF_INT = 400, param
     end
     assign c_i_ack = (i_hitv && i_match) || i_ack_r;
     assign c_i_rd  = i_ack_r ? 32'd0 : ic_rdata;
-    mmu #(.NENT(2)) u_mmu_i(.clk(clk), .rst(rst), .en(mmu_en), .user(mmu_user), .asid(mmu_asid), .root_ppn(mmu_root),
+    mmu #(.NENT(2), .STATS(0)) u_mmu_i(.clk(clk), .rst(rst), .en(mmu_en), .user(mmu_user), .asid(mmu_asid), .root_ppn(mmu_root),
         .fl_all(fl_all), .fl_va_en(fl_va_en), .fl_asid_en(fl_asid_en), .fl_va(fl_va), .fl_asid(fl_asid),
         .v_req(iv_req), .v_addr(c_i_pa), .v_acc(2'd2), .ready(iv_ready), .fl_busy(fl_busy_i), .p_valid(iv_pvalid), .p_addr(iv_paddr), .p_fault(iv_pfault), .p_cause(iv_pcause),
-        .m_req(iw_req), .m_addr(iw_addr), .m_accept(iw_accept), .m_done(iw_done), .m_rdata(arbI_rdata));
+        .m_req(iw_req), .m_addr(iw_addr), .m_accept(iw_accept), .m_done(iw_done), .m_rdata(arbI_rdata), .st_hit(), .st_miss(), .st_walk(), .st_fault());
     wire ic_mbst, dc_mbst;   // line-fill burst requests of the caches (declared before the cache instances)
-    cache_dm #(.WR(0), .IDX(8), .B2B(1)) u_ic(.s_req(1'b0), .s_addr(21'd0), .s_ok(),.clk(clk), .rst(rst), .inv(cache_inv | ic_inv_all), .inv_ln(ic_inv_ln), .inv_set(smc_set), .inv_tag(smc_tag), .wb_idle(), .lk_set(lk_set), .lk_tag(lk_tag), .lk_hit(ic_lk_hit), .req(ic_req), .we(1'b0), .addr(ic_addr), .wdata(32'd0), .be(4'd0),
+    cache_dm #(.WR(0), .IDX(8), .STATS(0), .B2B(1)) u_ic(.s_req(1'b0), .s_addr(21'd0), .s_ok(),.clk(clk), .rst(rst), .inv(cache_inv | ic_inv_all), .inv_ln(ic_inv_ln), .inv_set(smc_set), .inv_tag(smc_tag), .wb_idle(), .lk_set(lk_set), .lk_tag(lk_tag), .lk_hit(ic_lk_hit), .req(ic_req), .we(1'b0), .addr(ic_addr), .wdata(32'd0), .be(4'd0),
         .ready(ic_ready), .rvalid(ic_rvalid), .rdata(ic_rdata), .m_req(ic_mreq), .m_we(ic_mwe), .m_burst(ic_mbst), .m_addr(ic_maddr), .m_wdata(ic_mwd), .m_be(ic_mbe),
-        .m_accept(ic_maccept), .m_done(ic_mdone), .m_rdata(arbI_rdata));
+        .m_accept(ic_maccept), .m_done(ic_mdone), .m_rdata(arbI_rdata), .st_rd_hit(), .st_rd_miss(), .st_wr(), .st_wr_hit());
 
     // ---------------- data side ----------------
     wire dv_ready, dv_pvalid, dv_pfault; wire [31:0] dv_paddr; wire [2:0] dv_pcause;
@@ -193,13 +193,13 @@ module r8032_memsys #(parameter INIT_CYC = 20000, parameter REF_INT = 400, param
         if (rst) begin c_d_ack_q <= 1'b0; d_fault <= 1'b0; d_cause <= 3'd0; end
         else begin c_d_ack_q <= d_ack_r && !d_wfast; d_fault <= d_fault_w; d_cause <= d_cause_w; end   // registered: fault acks only
     end
-    mmu #(.NENT(2)) u_mmu_d(.clk(clk), .rst(rst), .en(mmu_en), .user(mmu_user), .asid(mmu_asid), .root_ppn(mmu_root),
+    mmu #(.NENT(2), .STATS(0)) u_mmu_d(.clk(clk), .rst(rst), .en(mmu_en), .user(mmu_user), .asid(mmu_asid), .root_ppn(mmu_root),
         .fl_all(fl_all), .fl_va_en(fl_va_en), .fl_asid_en(fl_asid_en), .fl_va(fl_va), .fl_asid(fl_asid),
         .v_req(dv_req), .v_addr(c_d_pa), .v_acc(c_d_we ? 2'd1 : 2'd0), .ready(dv_ready), .fl_busy(fl_busy_d), .p_valid(dv_pvalid), .p_addr(dv_paddr), .p_fault(dv_pfault), .p_cause(dv_pcause),
-        .m_req(dw_req), .m_addr(dw_addr), .m_accept(dw_accept), .m_done(dw_done), .m_rdata(arbD_rdata));
-    cache_dm #(.WR(1), .IDX(8), .B2B(0), .SPEC(SPEC)) u_dc(.s_req(c_s_req && !mmu_en && !c_i_vchg && !((XB != 0) && c_s_pa[23])), .s_addr(c_s_pa[22:2]), .s_ok(ds_ok),.clk(clk), .rst(rst), .inv(cache_inv), .inv_ln(1'b0), .inv_set(8'd0), .inv_tag(11'd0), .wb_idle(dc_wb_idle), .lk_set(8'd0), .lk_tag(11'd0), .lk_hit(), .req(dc_req), .we(c_d_we), .addr(dc_addr), .wdata(c_d_wd), .be(c_d_be),
+        .m_req(dw_req), .m_addr(dw_addr), .m_accept(dw_accept), .m_done(dw_done), .m_rdata(arbD_rdata), .st_hit(), .st_miss(), .st_walk(), .st_fault());
+    cache_dm #(.WR(1), .IDX(8), .STATS(0), .B2B(0), .SPEC(SPEC)) u_dc(.s_req(c_s_req && !mmu_en && !c_i_vchg && !((XB != 0) && c_s_pa[23])), .s_addr(c_s_pa[22:2]), .s_ok(ds_ok),.clk(clk), .rst(rst), .inv(cache_inv), .inv_ln(1'b0), .inv_set(8'd0), .inv_tag(11'd0), .wb_idle(dc_wb_idle), .lk_set(8'd0), .lk_tag(11'd0), .lk_hit(), .req(dc_req), .we(c_d_we), .addr(dc_addr), .wdata(c_d_wd), .be(c_d_be),
         .ready(dc_ready), .rvalid(dc_rvalid), .rdata(dc_rdata), .m_req(dc_mreq), .m_we(dc_mwe), .m_burst(dc_mbst), .m_addr(dc_maddr), .m_wdata(dc_mwd), .m_be(dc_mbe),
-        .m_accept(dc_maccept), .m_done(dc_mdone), .m_rdata(arbD_rdata));
+        .m_accept(dc_maccept), .m_done(dc_mdone), .m_rdata(arbD_rdata), .st_rd_hit(), .st_rd_miss(), .st_wr(), .st_wr_hit());
 
     // ---------------- 5-master arbiter (registered request) -> SDRAM ----------------
 // m0 = D cache, m1 = MMU-D walker, m2 = I cache, m3 = MMU-I walker, m4 = DMA

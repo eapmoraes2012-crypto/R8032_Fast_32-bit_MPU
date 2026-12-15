@@ -61,7 +61,7 @@ module r8032_cart2_top #(parameter SRC = (`R8032_CART_CPT == 10) ? 7 : 3, parame
     assign slot_d = d_oe ? d_o : w_oe ? w_o : 8'bz;
     assign slot_data_dir = d_oe | w_oe;       // converter direction (and /BUSDIR on the board): the cartridge drives the bus
 
-    wire io_oe, iox_we, iox_re, nat, cs, z8, ro, mb, gcv, fbi, fbd, mmu_en, mmu_user, i_fault, d_fault, init_done;
+    wire io_oe, iox_we, iox_re, nat, cs, z8, ro, mb, dbg_s, gcv, fbi, fbd, mmu_en, mmu_user, i_fault, d_fault, init_done;
     wire [7:0] io_rd, iox_a, iox_wd, dbg_f; wire [31:0] dbg_pc; wire [2:0] ic, dc;
     wire s_cke, s_cs_n, s_ras_n, s_cas_n, s_we_n, s_dq_oe; wire [3:0] s_dqm; wire [1:0] s_ba; wire [10:0] s_a; wire [31:0] s_dq_o;
     r8032_soc #(.BOOT_WORDS(BOOT ? 4096 : 0), .INIT_IMG(BOOT), .CPT(CPT), .REF_INT(25 * CPT), .WIN_ID(8'h57)) u_soc(.clk(clk), .rst(rst), .irq(1'b0),   // REF_INT: 400 (57.27 MHz) / 300 (42.95 MHz) = 6.98 us
@@ -70,7 +70,7 @@ module r8032_cart2_top #(parameter SRC = (`R8032_CART_CPT == 10) ? 7 : 3, parame
         .fm_we(fm_we), .fm_re(fm_re), .fm_a(fm_a), .fm_wd(fm_wd), .fm_rd(fm_rd),
         .sb_we(sb_we), .sb_re(sb_re), .sb_a(sb_a), .sb_wd(sb_wd), .sb_rd(sb_rd),
         .fifo_irq(fifo_irq), .fifo_rst(fifo_rst), .native32(nat), .clk_sel(cs), .is_z80(z8), .is_rom(ro), .mode_busy(mb),
-        .dbg_pc(dbg_pc), .dbg_f(dbg_f), .gov_cv(gcv), .fl_busy_i(fbi), .fl_busy_d(fbd),
+        .dbg_pc(dbg_pc), .dbg_f(dbg_f), .dbg_sig(dbg_s), .gov_cv(gcv), .fl_busy_i(fbi), .fl_busy_d(fbd),
         .mmu_en(mmu_en), .mmu_user(mmu_user), .i_fault(i_fault), .d_fault(d_fault), .i_cause(ic), .d_cause(dc),
         .init_done(init_done), .s_cke(s_cke), .s_cs_n(s_cs_n), .s_ras_n(s_ras_n), .s_cas_n(s_cas_n), .s_we_n(s_we_n),
         .s_dqm(s_dqm), .s_ba(s_ba), .s_a(s_a), .s_dq_o(s_dq_o), .s_dq_oe(s_dq_oe), .s_dq_i(IO_sdram_dq));

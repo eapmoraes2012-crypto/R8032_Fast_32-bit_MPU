@@ -8,7 +8,7 @@
 #   u4     BC DE HL AX (code 0-3, JP USER)
 #   r      8-bit register B C D E H L A (code 0-5,7)    r-hl  same without H and L     xh  IXH IXL IYH IYL (prefix + code 4/5)
 #   ss     BC DE HL SP (Z80 code 0-3)                    qq    BC DE HL AF (code 0-3)  xy  IX or IY (prefix)
-#   rr     R8032 32-bit register BC DE IY HL IX AX (code 0,2,3,4,5,7; the set is taken
+#   rr     R8032 32-bit register BC DE IY HL IX AX (code 0,2,3,4,5,7; also N0-N7, BC' DE' HL' AX'; the set is taken
 #          from the decode ROM)                          (rr)  the same, indirect
 #   cc     NZ Z NC C PO PE P M                           jcc   NZ Z NC C (JR)
 #   n nn n32   immediate of 1/2/4 bytes                  e ee  relative 8/16 bits     (n) (nn) (a32)  absolute address 1/2/4 bytes
@@ -16,8 +16,8 @@
 #   b3 b4 b5  bit number 0-7 / 0-15 / 0-31               k5   control register 0-31   rst  RST vector
 # R8032: no Q-size (64-bit) forms; REV12h: mini-FPU (BCD) subset of the FPU forms; absolute ED addresses are 32 bits.
 #   =N     constant expression equal to N (IM 0, PROT 1...)
-# Template items:  XX literal byte | B|1<<3|2  byte B with operand codes shifted in | E  ED
-#   | P1 P2 DD/FD prefix of an operand | I1:n immediate | R1:n relative | D1:n displacement
+# Template items:  XX literal byte | B|1<<3|2  byte B with operand codes shifted in | E  ED (+ bank prefix when banked
+#   registers are used) | P1 P2 DD/FD prefix of an operand | I1:n immediate | R1:n relative | D1:n displacement
 KW = {}           # name -> attributes
 def kw(names, **a):
     names = names.split()
@@ -31,11 +31,13 @@ kw('IXH', xh=(0xDD, 4)); kw('IXL', xh=(0xDD, 5)); kw('IYH', xh=(0xFD, 4)); kw('I
 kw('BC LBC', rr=0, z16=0, qq=0, u4=0); kw('DE LDE', rr=2, z16=1, qq=1, u4=1); kw('HL LHL', rr=4, z16=2, qq=2, u4=2)
 kw('SP LSP', z16=3); kw('AF', qq=3); kw("AF'")
 kw('IX LIX', rr=5, xy=0xDD); kw('IY LIY', rr=3, xy=0xFD); kw('AX LAX', rr=7, u4=3)
-# REV13: no bank prefixes, so no N0-N7 / BC' DE' HL' AX' operands (BANKPFX stays empty: no keyword carries a bank)
+for i, (c, z) in enumerate(((0, 0), (2, 1), (4, 2), (7, None))):
+    kw('N%d' % i, rr=c, z16=z, bank=1); kw('N%d' % (i + 4), rr=c, z16=z, bank=2)
+kw("BC'", rr=0, z16=0, bank=3); kw("DE'", rr=2, z16=1, bank=3); kw("HL'", rr=4, z16=2, bank=3); kw("AX'", rr=7, bank=3)
 for n, c in dict(NZ=0, Z=1, NC=2, PO=4, PE=5, P=6, M=7).items(): kw(n, cc=c)
 kw('DE:AX DX:AX'); kw('LDE:LAX'); kw('USER'); kw('AL'); kw('ON'); kw('OFF')
 for i in range(8): kw('ST%d' % i, st=i)       # REV12h: mini-FPU stack registers
-BANKPFX = {}
+BANKPFX = {1: 0x0E, 2: 0x0D, 3: 0x0B}
 
 FORMS = []        # (mnemonic, [patterns], [template items], options)
 def F(mn, ops, tpl, **o):
@@ -130,7 +132,7 @@ X('CPLB', 'rr', 'E 26 08|1', 294); X('NEGB', 'rr', 'E 26 01|1<<3', 295)
 for (s, L), (ic, ineg) in zip(SZ, ((169, 172), (170, 173))):
     X('CPL' + L, 'rr', 'E 26 %02X|1' % ((s + 1) << 6 | 8), ic); X('NEG' + L, 'rr', 'E 26 %02X|1<<3' % ((s + 1) << 6 | 1), ineg)
 # shifts and rotations (1 bit)
-# (REV13: the B forms SARB / SHLB / SHRB are removed)
+X('SARB', 'r', 'E 29 30|1', 143); X('SLAB SHLB', 'r', 'E 29 06|1<<3', 147); X('SRLB SHRB', 'r', 'E 28 06|1<<3', 151)
 for (s, L), (sar, sla, srl, rlc, rrc) in zip(SZ, ((144, 148, 152, 156, 160), (145, 149, 153, 157, 161))):
     c = (s + 1) << 6
     X('SAR' + L, 'rr', 'E 29 %02X|1' % (c | 0x30), sar); X('SLA%s SHL%s' % (L, L), 'rr', 'E 29 %02X|1<<3' % (c | 6), sla)
@@ -140,19 +142,24 @@ for (s, L), (sar, sla, srl, rlc, rrc) in zip(SZ, ((144, 148, 152, 156, 160), (14
 X('BITW', 'b4,rr', 'E 30 00|1<<3|2', 126); X('RESW', 'b4,rr', 'E 30 80|1<<3|2', 128); X('SETW', 'b4,rr', 'E 2F 00|1<<3|2', 130)
 X('BITL', 'b5,rr', 'E 33 00|1<<3|2', 127); X('RESL', 'b5,rr', 'E 32 00|1<<3|2', 129); X('SETL', 'b5,rr', 'E 31 00|1<<3|2', 131)
 # jumps, calls, returns
-X('JRW', 'ee', 'E 2D R1:2', 134); X('JRW', 'cc,ee', 'E 2A 01|1<<3 R2:2', 133)   # (REV13: DJNZW removed)
+X('JRW', 'ee', 'E 2D R1:2', 134); X('JRW', 'cc,ee', 'E 2A 01|1<<3 R2:2', 133); X('DJNZW', 'ee', 'E 2E R1:2', 132)
 X('JPL', 'n32', 'E 2C I1:4', 138); X('JPL', 'cc,n32', 'E 2A 81|1<<3 I2:4', 137); X('JPL', '(rr)', 'E 2A 41|1<<3', 135); X('JPL', 'cc,(rr)', 'E 2A 00|1<<3|2', 136)
 X('CALLL', 'n32', 'E 35 I1:4', 118); X('CALLL', '(rr)', 'E 37 08|1', 116); X('CALLL', 'cc,(rr)', 'E 37 C0|1<<3|2', 117)
 X('RETL', '', 'E 04', 124); X('RETL', 'cc', 'E 03 40|1<<3', 122)
 X('JP', 'USER,(u4)', 'E B4|2', 175)
-# (REV13: INW/INL/OUTW/OUTL and the atomics XCHGL / CASL are removed)
+# I/O by size on port (C)
+for (s, L), (i_, o_) in zip(SZ, ((163, 166), (164, 167))):
+    X('IN' + L, 'rr,(C)', 'E 27 %02X|1<<3' % (s << 6 | 1), i_); X('OUT' + L, '(C),rr', 'E 27 %02X|2<<3' % (s << 6 | 6), o_)
+# atomics
+X('XCHGL', 'rr,(rr)', 'E AC 00|1<<3|2', 187)
+X('CASL', '(rr),rr', 'E AD 00|1<<3|2', 189)
 # system
 X('EXINI', '', 'E 09', 291); X('MFCR', 'k5', 'E 0A I1:1', 292); X('MTCR', 'k5', 'E 0C I1:1', 293)
 X('LDCR', 'k5,rr', 'E 20 00|1<<3|2', 180); X('STCR', 'rr,k5', 'E 21 00|2<<3|1', 181)
 X('SCALL', 'n', 'E 22 I1:1', 182); X('SYSRT', '', 'E A4', 183); X('FENCE', '', 'E A5', 184); X('ISYNC', '', 'E A6', 185)
 X('PGINV', '(rr)', 'E C4|1<<3', 186); X('PROT', '=0', 'E 00', 176); X('PROT', '=1', 'E 01', 176); X('PROT', 'OFF', 'E 00', 176); X('PROT', 'ON', 'E 01', 176)
 X('RESET', '', 'E 25', 177); X('STDBY', '', 'E 24', 178); X('FLUSH', '', 'E 94', 53)   # (WAKE removed in REV7b)
-# (REV13: SVCTX / LDCTX removed)
+X('SVCTX', '(rr)', 'E AE 08|1', 191); X('LDCTX', '(rr)', 'E AE 48|1', 192)
 # REV12h: mini-FPU (MSX BCD doubles, 14 digits; same encodings as the R8064: such a program runs unchanged there). Only the instructions the
 # mini-FPU has; the other FPU opcodes are undefined ED opcodes in the R8032 (the R8064 assembler has them)
 X('FSAVE', '(rr)', 'E AF 08|1', 193); X('FRSTR', '(rr)', 'E AF 48|1', 194)

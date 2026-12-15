@@ -20,7 +20,7 @@ module r8032_soc #(parameter FIFO_BASE = 8'hE8, parameter INIT_CYC = 20000, para
     input  wire        sb_we, sb_re, input wire [13:0] sb_a, input wire [7:0] sb_wd, output wire [7:0] sb_rd,
     output wire        fifo_irq, fifo_rst,
     output wire        native32, clk_sel, is_z80, is_rom, mode_busy,
-    output wire [31:0] dbg_pc, output wire [7:0] dbg_f, output wire gov_cv,
+    output wire [31:0] dbg_pc, output wire [7:0] dbg_f, output wire dbg_sig, output wire gov_cv,
     output wire        fl_busy_i, fl_busy_d,     // TLB flush sweep in progress (informational)
     output wire        mmu_en, mmu_user, output wire i_fault, d_fault, output wire [2:0] i_cause, d_cause,   // MMU state / fault pulses (observation)
     // SDRAM
@@ -30,7 +30,7 @@ module r8032_soc #(parameter FIFO_BASE = 8'hE8, parameter INIT_CYC = 20000, para
 );
     // ---------------- REV5: no DMA. The boot copier (r8032_boot) is the 5th SDRAM master; CR19..CR30 are free CRs, ports EDh/EEh/EFh are
     // not answered by the SoC (they go out on io_x like any other port), the FIFO device port and the window path of the buffer are unused.
-    wire dma_a_avail, dma_b_space; wire [7:0] dma_a_q;   // (msx_sys outputs, unused)
+    wire dma_cr_we; wire [3:0] dma_cr_idx; wire [31:0] dma_cr_wd; wire dma_a_avail, dma_b_space; wire [7:0] dma_a_q;   // (msx_sys outputs, unused)
     wire dma_pop = 1'b0, dma_push = 1'b0; wire [7:0] dma_wd = 8'h00;
     wire dma_irq = 1'b0, dma_io_sel = 1'b0; wire dma_inv; wire [7:0] dma_io_rd = 8'h00;
     wire fifo_win, xb_re, xb_we; wire [11:0] xb_a; wire [31:0] xb_wd, xb_q;
@@ -77,11 +77,12 @@ module r8032_soc #(parameter FIFO_BASE = 8'hE8, parameter INIT_CYC = 20000, para
         .i_flt(i_fault), .d_flt(d_fault), .i_cs(i_cause), .d_cs(d_cause), .cr_mmu_en(mmu_en), .cr_mmu_user(mmu_user), .cr_asid(mmu_asid), .cr_root(mmu_root),
         .cr_fl_all(fl_all), .cr_fl_va_en(fl_va_en), .cr_fl_asid_en(fl_asid_en), .cr_fl_va(fl_va), .cr_fl_asid(fl_asid), .cr_cinv(cache_inv),
         .io_we(io_we), .io_re(io_re), .io_a(io_a), .io_wd(io_wd), .io_rd(io_rd), .io_oe(io_oe),
-        .io_x_we(sx_we), .io_x_re(sx_re), .io_x_a(sx_a), .io_x_wd(sx_wd), .io_x_rd((sx_a == 8'hED) ? WIN_ID : io_x_rd), .port_c(port_c), .dma_pop(dma_pop), .dma_push(dma_push), .dma_wd(dma_wd),
+        .io_x_we(sx_we), .io_x_re(sx_re), .io_x_a(sx_a), .io_x_wd(sx_wd), .io_x_rd((sx_a == 8'hED) ? WIN_ID : io_x_rd), .port_c(port_c),
+        .dma_cr_we(dma_cr_we), .dma_cr_idx(dma_cr_idx), .dma_cr_wd(dma_cr_wd), .dma_pop(dma_pop), .dma_push(dma_push), .dma_wd(dma_wd),
         .dma_a_avail(dma_a_avail), .dma_a_q(dma_a_q), .dma_b_space(dma_b_space),
         .fm_we(fm_we), .fm_re(fm_re), .fm_a(fm_a), .fm_wd(fm_wd), .fm_rd(fm_rd), .fifo_irq(fifo_irq), .fifo_rst(fifo_rst), .fifo_win(fifo_win),
         .native32(native32), .clk_sel(clk_sel), .is_z80(is_z80), .is_rom(is_rom), .mode_busy(mode_busy),
-        .dbg_pc(dbg_pc), .dbg_f(dbg_f), .gov_cv(gov_cv));
+        .dbg_pc(dbg_pc), .dbg_f(dbg_f), .dbg_sig(dbg_sig), .gov_cv(gov_cv));
 
     // ---------------- memory subsystem ----------------
     r8032_memsys #(.INIT_CYC(INIT_CYC), .REF_INT(REF_INT), .VMATCH(2), .SPEC(1), .XB(XB)) u_mem(.xb_go(mxb_go), .xb_we(mxb_we), .xb_a(mxb_a), .xb_wd(mxb_wd), .xb_be(mxb_be), .xb_q(xb_q), .c_i_vx(c_i_vx), .c_s_req(c_s_req), .c_s_m(c_s_m), .c_s_pa(c_s_pa), .c_i_va(c_i_va), .c_i_van(c_i_van), .c_i_vchg(c_i_vchg),.clk(clk), .rst(rst), .smc_en(!native32), .smc_done(smc_done), .smc_miss(smc_miss),

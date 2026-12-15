@@ -48,8 +48,10 @@ module r8032_core_min #(
     input  wire        i_flt, d_flt, input wire [2:0] i_cs, d_cs,
     output wire        cr_mmu_en, cr_mmu_user, output wire [7:0] cr_asid, output wire [19:0] cr_root,
     output wire        cr_fl_all, cr_fl_va_en, cr_fl_asid_en, output wire [31:0] cr_fl_va, output wire [7:0] cr_fl_asid, output wire cr_cinv,
+    output wire        dma_cr_we, output wire [3:0] dma_cr_idx, output wire [31:0] dma_cr_wd,   // writes (MTCR/LDCR) to CR19..CR30 (bank indices 51..62) -> DMA
     output wire [31:0] dbg_pc,
     output wire [7:0]  dbg_f,
+    output wire        dbg_sig,
     // timing governor (Z80/R800 modes): gov_go holds the issue; gov_* describe the candidate instruction
     input  wire        gov_go,
     input  wire        gov_wait,        // 1 = governed modes (Z80/R800): an extra decode phase for the timing table
@@ -225,20 +227,24 @@ module r8032_core_min #(
     reg [103:0] win_q; reg wq_v;  // window snapshot (cuts the queue -> aligner -> decoder ROM path); wq_v: captured, waiting for dwa
     reg [4:0]   apos, cpos;       // queue offsets of A's instruction and of the captured one
     reg [31:0]  pca, cpc, npca;   // PCs: A's instruction, captured instruction, next one to capture
-    reg [1:0]   xya; reg is_eda, is_cba, irq_enta;
+    reg [1:0]   xya, banka; reg is_eda, is_cba, irq_enta;
     reg         dv;               // stage B valid (candidate instruction)
     reg [2:0]   bs;               // clocks since B was loaded (saturates at 7)
     reg [103:0] dwin;             // B window
     reg [31:0]  dpc;              // address of the instruction in B
     reg [106:0] uB;               // first uop of the instruction in B
-    reg         edb_ill;          // ED decoder: B's instruction is an undefined ED opcode
+    reg         edb_ill, edb_bk, edb_l12;   // ED decoder fields of B's instruction
     reg         pred_b; reg [31:0] ptgt_b;
     reg [3:0] rs_b, rs_xr, rs_x1, rs_x2; reg [4:0] rc_b, rc_xr, rc_x1, rc_x2; reg rt_b, rt_xr, rt_x1, rt_x2;   // OPT15: RAS checkpoint with the branch           // REV51: B's instruction was predicted taken to ptgt_b (fetch already redirected)
-    // REV13: no bank prefixes (ED 0B / 0D / 0E are undefined ED opcodes: 2-byte NOP, or cause 7 with TE = 1)
+    // bank prefix: ED 0B (shadow) / ED 0E (N0-N3) / ED 0D (N4-N7) before an instruction of the ED page
+    reg [1:0]   bank;             // 0 none, 1 shadow, 2 N0-N3, 3 N4-N7 (B)
+    wire pfx_w = (win_q[7:0] == 8'hED) && (win_q[15:8] == 8'h0B || win_q[15:8] == 8'h0E || win_q[15:8] == 8'h0D);
+    wire bank_on = (bank != 2'd0);
+    wire banka_on = (banka != 2'd0);
     wire [7:0] b1 = dwin[7:0], b2 = dwin[15:8], b3 = dwin[23:16];          // B
     wire [7:0] a1 = dwa[7:0],  a2 = dwa[15:8],  a3 = dwa[23:16];           // A
     reg is_cb;                    // CB prefix: the uop comes from region 768 + second byte (B)
-    // DD / FD prefix (IX / IY): removed from the window on capture. The instruction uses the SAME uop as the main page:
+    // DD / FD prefix (IX / IY): removed from the window on capture, like the bank prefix. The instruction uses the SAME uop as the main page:
     // the HL index (3) becomes IX/IY (9/10), except in the marked operands (u[90]: D and B; u[91]: A), and the uops with u[92] add the displacement d to the address.
     // DD/FD followed by DD, FD or ED is not treated as a prefix (executes as a 1-byte NOP and the next byte starts another instruction).
     reg [1:0]   xy;               // 0 none, 1 IX, 2 IY (B)
@@ -246,13 +252,14 @@ module r8032_core_min #(
     wire xya_on = (xya != 2'd0);
     wire pfx_xy = (win_q[7:0] == 8'hDD || win_q[7:0] == 8'hFD) && !(win_q[15:8] == 8'hDD || win_q[15:8] == 8'hFD || win_q[15:8] == 8'hED);
     // OPT8: the same prefix removal as a function, for the windows loaded straight into stage A (without win_q)
-    function [109:0] pfx(input [103:0] w);   // {window without prefix, xy, 2'b00 (REV13: was the bank), is_ed, is_cb}
-        reg px_;
+    function [109:0] pfx(input [103:0] w);   // {window without prefix, xy, bank, is_ed, is_cb}
+        reg pw_, px_;
         begin
+            pw_ = (w[7:0] == 8'hED) && (w[15:8] == 8'h0B || w[15:8] == 8'h0E || w[15:8] == 8'h0D);
             px_ = (w[7:0] == 8'hDD || w[7:0] == 8'hFD) && !(w[15:8] == 8'hDD || w[15:8] == 8'hFD || w[15:8] == 8'hED);
-            pfx[109:6] = px_ ? {8'h00, w[103:8]} : w;
+            pfx[109:6] = pw_ ? {8'h00, w[103:16], 8'hED} : px_ ? {8'h00, w[103:8]} : w;
             pfx[5:4] = !px_ ? 2'd0 : (w[7:0] == 8'hDD) ? 2'd1 : 2'd2;
-            pfx[3:2] = 2'd0;
+            pfx[3:2] = pw_ ? ((w[15:8] == 8'h0B) ? 2'd1 : (w[15:8] == 8'h0E) ? 2'd2 : 2'd3) : 2'd0;
             pfx[1] = (w[7:0] == 8'hED);
             pfx[0] = px_ ? (w[15:8] == 8'hCB) : (w[7:0] == 8'hCB);
         end
@@ -278,25 +285,25 @@ module r8032_core_min #(
         endcase
     endfunction
     // END mainlen
-    // OPT12: bytes a window needs before stage A takes it directly: the whole instruction (main page, CB), 3 (ED: page + modifier byte), 4 (DD/FD)
+    // OPT12: bytes a window needs before stage A takes it directly: the whole instruction (main page, CB), 3 (ED: page + modifier byte), 4 (DD/FD, bank prefix)
     function [3:0] opn(input [15:0] w);
         opn = (w[7:0] == 8'hDD || w[7:0] == 8'hFD) ? 4'd4 :
-              (w[7:0] == 8'hED) ? 4'd3 :
+              (w[7:0] == 8'hED) ? ((w[15:8] == 8'h0B || w[15:8] == 8'h0E || w[15:8] == 8'h0D) ? 4'd4 : 4'd3) :
               mlen(w[7:0]);   // main page and CB: the whole instruction (so it can go to B at once)
     endfunction
-    wire [103:0] dwin_n = pfx_xy ? {8'h00, win_q[103:8]} : win_q;
+    wire [103:0] dwin_n = pfx_w ? {8'h00, win_q[103:16], 8'hED} : pfx_xy ? {8'h00, win_q[103:8]} : win_q;
     reg is_ed;                    // B
-    wire [9:0] ed_id; wire ed_ill; wire [3:0] ed_len; wire [4:0] ed_nr, ed_nw; wire [1:0] ed_nio; wire [7:0] ed_ex; wire [1:0] ed_pen; wire ed_hc, ed_z80;
+    wire [9:0] ed_id; wire ed_ill; wire [3:0] ed_len; wire [4:0] ed_nr, ed_nw; wire [1:0] ed_nio; wire [7:0] ed_ex; wire [1:0] ed_pen; wire ed_hc, ed_z80, ed_bk;
     wire [3:0] ed_len1;
     // REV10: the ED decoder reads the bytes of the window being loaded into A (ED lookahead, edla) in the load clock, so the ED id is valid
     // at as = 0 and the instruction goes to B one clock earlier (2 clocks per ED-page instruction instead of 3). -DR8032_NO_EDLA disables it.
     wire [7:0] dec_b2, dec_b3; wire edla;
-    r8032_decode u_dec(.clk(clk), .b2(dec_b2), .b3(dec_b3), .id(ed_id), .illegal(ed_ill), .len(ed_len), .nr(ed_nr), .nw(ed_nw), .nio(ed_nio), .ex(ed_ex), .pen_code(ed_pen), .has_cond(ed_hc), .is_z80(ed_z80), .len1(ed_len1));
+    r8032_decode u_dec(.clk(clk), .b2(dec_b2), .b3(dec_b3), .id(ed_id), .illegal(ed_ill), .len(ed_len), .nr(ed_nr), .nw(ed_nw), .nio(ed_nio), .ex(ed_ex), .pen_code(ed_pen), .has_cond(ed_hc), .is_z80(ed_z80), .bankable(ed_bk), .len1(ed_len1));
     // REV5b (timing): ED-page effective length (2 if illegal) registered from the +1 decoder outputs: equals (ed_ill ? 2 : ed_len) of the
     // next clock, so it is the same value in every clock, but its path to stage A starts at a flip-flop
     // REV12: ehold = A holds a lookahead-decoded ED instruction past its first clock: the decoder is already decoding the next candidate
     wire ehold;
-    reg [9:0] idh; reg illh;
+    reg [9:0] idh; reg illh, bkh; reg [3:0] lenh;
     reg [3:0] edl_q; always @(posedge clk) if (!ehold) begin edl_q <= ed_ill ? 4'd2 : ed_len1; idh <= ed_id; illh <= ed_ill; end
     wire [9:0] ed_id_e = ehold ? idh : ed_id;
     wire ed_ill_e = ehold ? illh : ed_ill;
@@ -331,7 +338,7 @@ module r8032_core_min #(
     wire [10:0] a2addr = (xfer && !fuse) ? uop_q[62:52] : (issue && u[49]) ? c2_q[62:52] : a2_r;
     always @(posedge clk) begin c2_q <= uopm[a2addr]; a2_r <= a2addr; if (issue && u[49]) cur_q <= c2_q; end
     // A length: main page valid 1 clock after dwa (mainc_q), ED page 2 clocks after (control ROM); registered for B (clen)
-    // REV12 (timing): the prefix byte of A (DD/FD: 1) is added from a register loaded with A (pfxa = xya_on)
+    // REV12 (timing): the prefix bytes of A (bank prefix 1, DD/FD 1) are added from a 2-bit register loaded with A (pfxa = banka_on + xya_on)
     reg [1:0] pfxa;
     // REV12b: A's main-page length (alen_q) and the position of the instruction after it (nq = apos + alen_q) are REGISTERS, loaded
     // together with A: the predecoded length is looked up at the candidate positions, all of them registers (cpos for win_q, alo for the
@@ -352,6 +359,9 @@ module r8032_core_min #(
     reg [3:0] a_nb;
     reg  edp;
     assign ehold = av && edp && (as != 3'd0);
+    always @(posedge clk) if (av && edp && as == 3'd1) begin bkh <= ed_bk; lenh <= ed_len; end   // c_q is A's in its 2nd clock
+    wire ed_bk_e = (edp && as >= 3'd2) ? bkh : ed_bk;
+    wire [3:0] ed_len_e = (edp && as >= 3'd2) ? lenh : ed_len;
     // REV10: A's ED-page instruction was loaded with the ED lookahead (its id is valid at as = 0)
     reg  pre;                     // REV4: A was loaded with the lookahead read (mainc_q / uop_q already hold its control word / first uop at as = 0)
     wire len_ok = av && (irq_enta || (is_eda ? ((as >= 3'd2) || (edp && as >= 3'd1)) : ((as >= 3'd1) || (pre && alen_v))));
@@ -505,7 +515,7 @@ module r8032_core_min #(
     // (the queue is rebased; the bytes of the instructions still in A/B stay counted as 'virtual' bytes before the target, consumed as usual).
     // The branch uop carries the prediction; X2 compares: taken to the same target = no flush, otherwise the normal flush (to the computed
     // target, or to the next instruction when a predicted branch is not taken). A wrong prediction therefore only costs the old penalty.
-    wire        pfx_none = !is_eda && !is_cba && !xya_on && !irq_enta;
+    wire        pfx_none = !is_eda && !is_cba && !xya_on && !banka_on && !irq_enta;
     wire [31:0] a_nx = (pca + {28'd0, clen_rawa});                         // next sequential address of A's instruction
     wire [31:0] a_jr = (a_nx + {{24{a2[7]}}, a2});                         // relative target
     wire [31:0] a_jp = {pca[31:16], a3, a2};                               // absolute 16-bit target (upper bits of the PC kept)
@@ -519,7 +529,7 @@ module r8032_core_min #(
     wire p_jpc = pfx_none && (a1[7:6] == 2'b11) && (a1[2:0] == 3'b010) && ({a3, a2} <= pca[15:0]);
     // OPT6: repeated block instructions (ED B0-B3, B8-BB: LDIR CPIR INIR OTIR LDDR CPDR INDR OTDR) predicted as repeating (target = own PC):
     // the iterations no longer flush the front end; only the last one (BC = 0 / B = 0 / match) is a misprediction
-    wire p_blk = is_eda && !is_cba && !xya_on && !irq_enta && (a2[7:4] == 4'hB) && !a2[2];
+    wire p_blk = is_eda && !is_cba && !xya_on && !banka_on && !irq_enta && (a2[7:4] == 4'hB) && !a2[2];
     assign p_any = p_jp || p_jr || p_cl || p_rt || p_jrc || p_jpc || p_blk;
     assign p_tgt = p_blk ? pca : (p_jr || p_jrc) ? a_jr : p_rt ? ras_top : a_jp;
     assign redir = look_set && p_any && !ifp && !(irq_take && irq_new);                                          // (a pending fetch fault keeps the sequential path)
@@ -594,12 +604,12 @@ module r8032_core_min #(
 `endif
     always @(posedge clk) begin
         if (rst || flush) begin
-            av <= 1'b0; alen_v <= 1'b0; nqv <= 1'b0; wq_v <= 1'b0; look <= 1'b0; acq <= 1'b0; irq_enta <= 1'b0; pre <= 1'b0; edp <= 1'b0; xya <= 2'd0; pfxa <= 2'd0; is_eda <= 1'b0; is_cba <= 1'b0;
+            av <= 1'b0; alen_v <= 1'b0; nqv <= 1'b0; wq_v <= 1'b0; look <= 1'b0; acq <= 1'b0; irq_enta <= 1'b0; pre <= 1'b0; edp <= 1'b0; xya <= 2'd0; banka <= 2'd0; pfxa <= 2'd0; is_eda <= 1'b0; is_cba <= 1'b0;
             alo <= rst ? 5'd0 : {3'b000, flush_tgt[1:0]}; npca <= rst ? 32'd0 : flush_tgt;
         end else if (irq_take && irq_new) begin
             // interrupt entry: pseudo-instruction (opcode FF for the governor) that pushes the PC and jumps (IM0/1: 0038h; IM2: [I:FF]).
             // The candidate in B (not issued) is discarded; A restarts at the queue head (B's instruction, PC = npc).
-            irq_enta <= 1'b1; alen_v <= 1'b0; nqv <= 1'b0; av <= 1'b1; as <= 3'd0; wq_v <= 1'b0; pre <= 1'b0; edp <= 1'b0; look <= 1'b0; acq <= 1'b1; pca <= npc; npca <= npc; pred_a <= 1'b0; is_eda <= 1'b0; is_cba <= 1'b0; xya <= 2'd0; pfxa <= 2'd0;
+            irq_enta <= 1'b1; alen_v <= 1'b0; nqv <= 1'b0; av <= 1'b1; as <= 3'd0; wq_v <= 1'b0; pre <= 1'b0; edp <= 1'b0; look <= 1'b0; acq <= 1'b1; pca <= npc; npca <= npc; pred_a <= 1'b0; is_eda <= 1'b0; is_cba <= 1'b0; banka <= 2'd0; xya <= 2'd0; pfxa <= 2'd0;
             apos <= qoff; alo <= qoff;
             dwa <= (im == 2'd2) ? {72'd0, ireg, 8'hFF, 8'hFF} : {80'd0, 16'h0038, 8'hFF};   // IM2: bytes 1..2 = [I:FF]
         end else begin
@@ -614,9 +624,10 @@ module r8032_core_min #(
             else if (look_set) begin alo <= apos + {1'b0, clen_rawa}; npca <= a_nx; look <= 1'b1; end
             acq <= av && (acq || a_cmpl_now);
             if (wq_v && (!av || xfer)) begin
-                dwa <= dwin_n;   // removes the DD/FD
+                dwa <= dwin_n;   // removes the bank prefix (ED <pfx> op ... -> ED op ...) or the DD/FD
                 xya <= !pfx_xy ? 2'd0 : (win_q[7:0] == 8'hDD) ? 2'd1 : 2'd2;
-                pfxa <= {1'b0, pfx_xy};
+                banka <= pfx_w ? ((win_q[15:8] == 8'h0B) ? 2'd1 : (win_q[15:8] == 8'h0E) ? 2'd2 : 2'd3) : 2'd0;
+                pfxa <= {1'b0, pfx_w} + {1'b0, pfx_xy};
                 is_eda <= (win_q[7:0] == 8'hED);
                 is_cba <= pfx_xy ? (win_q[15:8] == 8'hCB) : (win_q[7:0] == 8'hCB);
                 alen_q <= la_w; alen_v <= 1'b1; nq <= cpos + {1'b0, la_w}; nqv <= (win_q[7:0] != 8'hED);
@@ -626,8 +637,8 @@ module r8032_core_min #(
                 nq <= apos + {3'd0, pfxa} + {1'b0, (ed_ill ? 4'd2 : ed_len1)}; nqv <= 1'b1; end
             else if (av && as == 3'd0 && !alen_v && !irq_enta) begin alen_q <= plook(plv, apos); alen_v <= 1'b1; nq <= apos + {1'b0, plook(plv, apos)}; nqv <= !is_eda; end
             if (dl_a || dl_b || dl_r) begin
-                dwa <= dl_p[109:6]; xya <= dl_p[5:4]; is_eda <= dl_p[1]; is_cba <= dl_p[0];
-                pfxa <= {1'b0, dl_p[5:4] != 2'd0};
+                dwa <= dl_p[109:6]; xya <= dl_p[5:4]; banka <= dl_p[3:2]; is_eda <= dl_p[1]; is_cba <= dl_p[0];
+                pfxa <= {1'b0, dl_p[3:2] != 2'd0} + {1'b0, dl_p[5:4] != 2'd0};
                 alen_q <= dl_r ? la_r : dl_b ? la_b : la_a; alen_v <= dl_r || !dl_b || nqv;
                 nq <= dl_r ? (alo + {1'b0, la_r}) : dl_b ? (nq + {1'b0, la_b}) : (alo + {1'b0, la_a}); nqv <= !dl_p[1] && (dl_r || !dl_b || nqv);
                 irq_enta <= 1'b0; av <= 1'b1; as <= 3'd0; look <= 1'b0; acq <= 1'b0; pred_a <= 1'b0; pre <= pre_ld; edp <= edla;
@@ -642,8 +653,8 @@ module r8032_core_min #(
         else if (xfer && !fuse) begin
             rs_b <= rsp; rc_b <= rcnt; rt_b <= pfx_none && (a1[7:6] == 2'b11) && (a1[2:0] == 3'b000);   // RET cc
             dv <= 1'b1; bs <= 3'd0; dwin <= dwa; uB <= uop_q; dpc <= pca; clen_r <= clen_rawa; pred_b <= pred_a; ptgt_b <= ptgt_a;
-            is_ed <= is_eda; is_cb <= is_cba; xy <= xya; irq_ent <= irq_enta;
-            edb_ill <= ed_ill_e;
+            is_ed <= is_eda; is_cb <= is_cba; xy <= xya; bank <= banka; irq_ent <= irq_enta;
+            edb_ill <= ed_ill_e; edb_bk <= ed_bk_e; edb_l12 <= (ed_len_e > 4'd12);
         end else begin
             if (dv && bs != 3'd7) bs <= bs + 3'd1;
             if (consume) begin dv <= 1'b0; irq_ent <= 1'b0; end
@@ -665,11 +676,14 @@ module r8032_core_min #(
     wire [2:0] rrA = f_pos ? fb[2:0] : fb[5:3];
     wire [2:0] rrB = u[100] ? b2[5:3] : is_ed ? b3[2:0] : b2[2:0];   // u[100]: field in the 2nd byte (MLTUB A,r do R800: ED C1..F9; PGINV)
     wire [5:0] mD, mA, mB; wire vD, vA, vB;
-    regmap_b u_md(.rr(rrD), .swap_main(sw_main), .swap_af(sw_af), .idx(mD), .valid(vD));
-    regmap_b u_ma(.rr(rrA), .swap_main(sw_main), .swap_af(sw_af), .idx(mA), .valid(vA));
-    regmap_b u_mb(.rr(rrB), .swap_main(sw_main), .swap_af(sw_af), .idx(mB), .valid(vB));
+    regmap_b u_md(.rr(rrD), .swap_main(sw_main), .swap_af(sw_af), .bank(bank), .idx(mD), .valid(vD));
+    regmap_b u_ma(.rr(rrA), .swap_main(sw_main), .swap_af(sw_af), .bank(bank), .idx(mA), .valid(vA));
+    regmap_b u_mb(.rr(rrB), .swap_main(sw_main), .swap_af(sw_af), .bank(bank), .idx(mB), .valid(vB));
+    // illegal banked instruction: illegal id, no bankable operand, 8-bit operand in bank N, IX/IY in bank, or prefix + 13 bytes
+    wire bank_ill = bank_on && (edb_ill || !edb_bk || (bank[1] && u[6:5] == 2'd0) || edb_l12 ||
+                                (u[17] && !vD) || (u[18] && !vA) || (u[19] && !vB));
     // R8032: the reserved instructions are id 0 in the R8032 decode ROMs, so they arrive here as edb_ill
-    wire en_ill = is_ed && edb_ill;   // illegal (exception: in this skeleton it becomes a NOP without write)
+    wire en_ill = is_ed && (edb_ill || bank_ill);   // illegal (exception: in this skeleton it becomes a NOP without write)
     wire [5:0] crn = u[101] ? {1'b1, b3[7:3]} : {1'b1, b3[4:0]};   // u[101]: LDCR/STCR (CR in b3[7:3], register in b3[2:0])
     //         // MTCR/MFCR: CR n = register-file index 32+n (ED 0A n = MFCR, ED 0C n = MTCR)
     // EXPLICIT uop indices (0 AX, 1 BC, 2 DE, 3 HL) also obey EXX / EX AF,AF' (before only the rr fields obeyed: LDIR after EXX used the wrong group)
@@ -678,8 +692,10 @@ module r8032_core_min #(
               (i == 6'd0) ? (sa ? 6'd5 : 6'd0) : (i >= 6'd1 && i <= 6'd3 && sm) ? (i + 6'd5) : i;
     endfunction
     wire [1:0] xy_db = u[90] ? 2'd0 : xy, xy_a = u[91] ? 2'd0 : xy;
-    // (REV13: u[95], an 8-bit destination register with the Z80 r code, was only used by SARB/SHLB/SHRB, now removed)
-    wire [5:0] iD = u[77] ? crn : u[17] ? mD : xsw(u[26:21], sw_main, sw_af, xy_db);
+    // u[95]: the destination field is an 8-bit register with the Z80 r code (B C D E H L - A): pair BC/DE/HL/AX + high byte for B, D, H (SARB/SHLB/SHRB u)
+    wire [5:0] r8i = (rrD == 3'd7) ? 6'd0 : {4'd0, rrD[2:1]} + 6'd1;
+    wire       r8h = u[95] && (rrD != 3'd7) && !rrD[0];
+    wire [5:0] iD = u[77] ? crn : u[95] ? xsw(r8i, sw_main, sw_af, 2'd0) : u[17] ? mD : xsw(u[26:21], sw_main, sw_af, xy_db);
     wire [5:0] jui = (b2[1:0] == 2'd3) ? 6'd0 : {4'd0, b2[1:0]} + 6'd1;      // u[105]: JP USER,(uu): ED B4 BC, B5 DE, B6 HL, B7 AX
     wire [5:0] iA = u[47] ? iD : u[78] ? crn : u[105] ? xsw(jui, sw_main, sw_af, 2'd0) : (u[18] ? mA : xsw(u[32:27], sw_main, sw_af, xy_a));   // u[47]: source A = destination (2 operands)
     // u[99]: source B is an 8-bit register with the Z80 r code (MLTxB, DIVxB)
@@ -695,39 +711,43 @@ module r8032_core_min #(
     always @* begin
         u_iss = u;
         if (u[96]) begin u_iss[14:12] = ccm[2:0]; u_iss[81] = ccm[3]; end
+        if (r8h)   begin u_iss[48] = 1'b1; u_iss[72] = 1'b1; end
         if (r8bh)  u_iss[80] = 1'b1;
     end
     // REV4: the same indices computed from stage A (its first uop in uop_q, window dwa), registered in the A -> B transfer clock
-    function [6:0] rmapf(input [2:0] rr, input sm0, input sa0);   // = regmap_b: {valid, idx}
+    function [6:0] rmapf(input [2:0] rr, input sm0, input sa0, input [1:0] bk);   // = regmap_b: {valid, idx}
+        reg sm_, sa_;
         begin
+            sm_ = (bk == 2'b01) ? ~sm0 : sm0; sa_ = (bk == 2'b01) ? ~sa0 : sa0;
             case (rr)
-                3'b000: rmapf = {1'b1, sm0 ? 6'd6 : 6'd1};
-                3'b010: rmapf = {1'b1, sm0 ? 6'd7 : 6'd2};
-                3'b100: rmapf = {1'b1, sm0 ? 6'd8 : 6'd3};
-                3'b111: rmapf = {1'b1, sa0 ? 6'd5 : 6'd0};
-                3'b011: rmapf = {1'b1, 6'd10};
-                3'b101: rmapf = {1'b1, 6'd9};
+                3'b000: rmapf = {1'b1, bk[1] ? {3'b010, bk[0], 2'd0} : (sm_ ? 6'd6 : 6'd1)};
+                3'b010: rmapf = {1'b1, bk[1] ? {3'b010, bk[0], 2'd1} : (sm_ ? 6'd7 : 6'd2)};
+                3'b100: rmapf = {1'b1, bk[1] ? {3'b010, bk[0], 2'd2} : (sm_ ? 6'd8 : 6'd3)};
+                3'b111: rmapf = {1'b1, bk[1] ? {3'b010, bk[0], 2'd3} : (sa_ ? 6'd5 : 6'd0)};
+                3'b011: rmapf = {(bk == 2'b00), 6'd10};
+                3'b101: rmapf = {(bk == 2'b00), 6'd9};
                 default: rmapf = 7'd0;
             endcase
         end
     endfunction
-    function [17:0] idxf(input [106:0] uu, input [7:0] w1, input [7:0] w2, input [7:0] w3, input ised, input [1:0] xyv, input sm0, input sa0);   // {iD, iA, iB}
-        reg [7:0] fbx; reg [2:0] rd, ra, rb; reg [5:0] md, ma, mb, cr, r8b, ju, xd; reg [1:0] xdb, xa_;
+    function [17:0] idxf(input [106:0] uu, input [7:0] w1, input [7:0] w2, input [7:0] w3, input ised, input [1:0] xyv, input [1:0] bk, input sm0, input sa0);   // {iD, iA, iB}
+        reg [7:0] fbx; reg [2:0] rd, ra, rb; reg [5:0] md, ma, mb, cr, r8, r8b, ju, xd; reg [1:0] xdb, xa_;
         begin
             fbx = ised ? w3 : w1;
             rd = uu[20] ? fbx[5:3] : fbx[2:0]; ra = uu[20] ? fbx[2:0] : fbx[5:3]; rb = uu[100] ? w2[5:3] : ised ? w3[2:0] : w2[2:0];
-            md = rmapf(rd, sm0, sa0); ma = rmapf(ra, sm0, sa0); mb = rmapf(rb, sm0, sa0);
+            md = rmapf(rd, sm0, sa0, bk); ma = rmapf(ra, sm0, sa0, bk); mb = rmapf(rb, sm0, sa0, bk);
             cr = uu[101] ? {1'b1, w3[7:3]} : {1'b1, w3[4:0]};
             xdb = uu[90] ? 2'd0 : xyv; xa_ = uu[91] ? 2'd0 : xyv;
+            r8 = (rd == 3'd7) ? 6'd0 : {4'd0, rd[2:1]} + 6'd1;
             r8b = (rb == 3'd7) ? 6'd0 : {4'd0, rb[2:1]} + 6'd1;
             ju = (w2[1:0] == 2'd3) ? 6'd0 : {4'd0, w2[1:0]} + 6'd1;
-            xd = uu[77] ? cr : uu[17] ? md : xsw(uu[26:21], sm0, sa0, xdb);
+            xd = uu[77] ? cr : uu[95] ? xsw(r8, sm0, sa0, 2'd0) : uu[17] ? md : xsw(uu[26:21], sm0, sa0, xdb);
             idxf[17:12] = xd;
             idxf[11:6]  = uu[47] ? xd : uu[78] ? cr : uu[105] ? xsw(ju, sm0, sa0, 2'd0) : (uu[18] ? ma : xsw(uu[32:27], sm0, sa0, xa_));
             idxf[5:0]   = uu[99] ? xsw(r8b, sm0, sa0, 2'd0) : uu[19] ? mb : xsw(uu[38:33], sm0, sa0, xdb);
         end
     endfunction
-    wire [17:0] idx_a = idxf(uop_q, a1, a2, a3, is_eda, xya, sw_main, sw_af);
+    wire [17:0] idx_a = idxf(uop_q, a1, a2, a3, is_eda, xya, banka, sw_main, sw_af);
 `ifdef R8032_CHAIN2
     wire cfast_ld = 1'b0;
 `else
@@ -735,7 +755,7 @@ module r8032_core_min #(
     //  uop issued 1 clock after it would still be in X1 in the detection clock, forwarding its value to the next instruction)
     wire cfast_ld = issue && u[49] && !u[11] && !gov_wait && !irq_ent && !u[45] && !u[46];   // REV6: indices of the next chain uop (port 2)
 `endif
-    wire [17:0] idx_c = idxf(c2_q, b1, b2, b3, is_ed, xy, sw_main, sw_af);
+    wire [17:0] idx_c = idxf(c2_q, b1, b2, b3, is_ed, xy, bank, sw_main, sw_af);
     wire fidx_ld = xfer && !irq_enta && !(issue && (u[45] || u[46]));   // EXX / EX AF change the map at their issue: B recomputes (bs = 1)
     always @(posedge clk) begin
         if (fidx_ld) begin iD_q <= idx_a[17:12]; iA_q <= idx_a[11:6]; iB_q <= idx_a[5:0]; end
@@ -1138,7 +1158,8 @@ module r8032_core_min #(
     assign io_we = v_m && u_m[51] && !hold;
     assign io_re = v_m && u_m[50] && !hold;
     assign io_a  = addr_m[7:0];
-    assign io_wd = st_m[7:0];                                          // REV13: 8-bit I/O only (INW/INL/OUTW/OUTL removed)
+    wire [1:0] iolane = u_m[63] ? u_m[40:39] : 2'd0;                  // byte lane (INW/OUTW/INL/OUTL: successive bytes on the same port)
+    assign io_wd = (st_m >> {iolane, 3'b000});
     // ---- multiplication and division (u[98]): mul_unit / div_unit of module 03 (R8032: 32-bit datapath, sz 0/1/2 = 8/16/32 bits).
     //      uop alu field: [4] = keeps the high part of the dividend (operand A: AH for B, DE for W and L);
     //      [3] = reads an already-ready result ([1:0]: 0 low product / quotient, 1 high product / remainder, 2 product[31:16]);
@@ -1200,7 +1221,7 @@ module r8032_core_min #(
     assign ex_take_m = md_q && mdu_done && mdu_err && c_te && !u_m[106];      // divide error with the exception enabled (CR14 bit 2): the instruction is aborted, cause 6
     wire [31:0] mdu_out = u_m[106] ? ((u_m[1:0] == 2'd0) ? fp_q0[31:0] : (u_m[1:0] == 2'd1) ? fp_q0[63:32] : {16'd0, fp_q1}) :
                           (u_m[1:0] == 2'd0) ? mdu_r0 : (u_m[1:0] == 2'd1) ? mdu_r1 : {16'd0, mdu_r0[31:16]};
-    assign ldval = u_m[8] ? ldval_r : u_m[50] ? {24'd0, io_rdata} : u_m[98] ? mdu_out : res_m;
+    assign ldval = u_m[8] ? ldval_r : u_m[50] ? ({24'd0, io_rdata} << {iolane, 3'b000}) : u_m[98] ? mdu_out : res_m;
     assign hold = (m_mem && !(d_ack && (!xing || beat))) || (md_q && !(u_m[106] ? fpd : mdu_done));
     // REV6: fused branch resolved in M with F (registered): wrong prediction -> flush; the younger uop in X3 does not enter M nor write F
     reg fz_tk_m;
@@ -1323,6 +1344,8 @@ module r8032_core_min #(
     // combinational pulses in the clock in which the write is in W (res_w valid in that clock)
     assign cr_fl_va_en = cw && d_w == 6'd48; assign cr_fl_va = res_w;
     assign cr_fl_all = cw && d_w == 6'd49 && res_w[0]; assign cr_fl_asid_en = cw && d_w == 6'd49 && res_w[1]; assign cr_fl_asid = res_w[15:8]; assign cr_cinv = cw && d_w == 6'd49 && res_w[2];
+    wire [5:0] dma_dm = d_w - 6'd51;
+    assign dma_cr_we = cw && d_w >= 6'd51 && d_w <= 6'd62; assign dma_cr_idx = dma_dm[3:0]; assign dma_cr_wd = res_w;
 
     // ============ 32-bit timer + interrupt ============
     always @(posedge clk) begin
@@ -1365,4 +1388,12 @@ module r8032_core_min #(
     assign gov_dev = m_mem && d_ack; assign gov_daddr = addr_m[15:0]; assign gov_dsize = u_m[6:5]; assign gov_dwe = u_m[9];
     assign dbg_pc  = dpc_q;
     assign dbg_f   = fl;
+    // observation signal (keeps the logic alive in synthesis): parity tree in 2 registered stages, so it does not become an artificial critical path
+    reg [15:0] dbg_p; reg dbg_s;
+    always @(posedge clk) begin
+        dbg_p <= {^w_data[31:24], ^w_data[23:16], ^w_data[15:8], ^w_data[7:0], ^d_wdata[31:24], ^d_wdata[23:16], ^d_wdata[15:8], ^d_wdata[7:0],
+                  ^d_addr[31:16], ^d_addr[15:0], ^i_addr[31:16], ^i_addr[15:0], ^{w_addr, w_we, i_req, d_req, d_we, d_size}, ^{tmr[31], ld_dep_q, merged[0]}, 2'b00};
+        dbg_s <= ^dbg_p;
+    end
+    assign dbg_sig = dbg_s;
 endmodule

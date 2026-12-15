@@ -13,7 +13,7 @@ The gains come from four fronts, none of which changes the ISA or the exact timi
 - **Memory:** 4 KB caches with burst line fill and speculative data-cache read.
 - **Clock:** critical paths cut without changing any clock count, up to 36 MHz (default) and 43.2 MHz (without FPU).
 
-In addition, code written for the R8032's 32-bit extensions gains another 1.92× (geometric mean of six programs) over the same algorithm in Z80 code.
+In addition, code written for the R8032's 32-bit extensions gains another 1.83× (geometric mean of six programs) over the same algorithm in Z80 code.
 
 ## Base: 32-bit pipeline
 
@@ -77,7 +77,7 @@ The speculative read only applies in native mode, with the MMU off and not cross
 
 ## ISA extensions: code written for the R8032
 
-Rewritten with the 32-bit extensions, six programs become on average **1.92×** faster than the same algorithm in Z80 code, on the same R8032 (SoC simulation, REV13). The gain comes from doing in one instruction what the Z80 does in several:
+Rewritten with the 32-bit extensions, six programs become on average **1.83×** faster than the same algorithm in Z80 code, on the same R8032 (SoC simulation, REV12r). The gain comes from doing in one instruction what the Z80 does in several:
 
 - **32-bit registers and operations** (L forms: ADDL, LDL, 32-bit immediate LDL): a 32-bit counter or pointer in one instruction, instead of 16-bit pairs with carry.
 - **(rr) addressing with the whole 32-bit register** and 4-byte absolute addresses: data beyond 64 KB without page switching.
@@ -88,13 +88,13 @@ Rewritten with the 32-bit extensions, six programs become on average **1.92×** 
 | Program | Z80 code (clocks) | R8032 code (clocks) | Gain |
 | --- | --- | --- | --- |
 | 16×16 multiply ×256 | 62,216 | 5,673 | 10.97× |
-| Memory copy | 113,361 | 52,334 | 2.17× |
-| Sieve | 580,818 | 406,843 | 1.43× |
+| Memory copy | 113,361 | 68,653 | 1.65× |
+| Sieve | 580,818 | 412,545 | 1.41× |
 | Bubble sort | 57,628 | 45,142 | 1.28× |
-| CRC-16 | 143,356 | 122,625 | 1.17× |
+| CRC-16 | 143,356 | 126,728 | 1.13× |
 | fib(16) | 87,900 | 87,900 | 1.00× |
 
-Without the multiply, the geometric mean is 1.36×. There is no C compiler that generates the extensions: Dhrystone (Results section) was measured with SDCC Z80 code.
+Without the multiply, the geometric mean is 1.28×. There is no C compiler that generates the extensions: Dhrystone (Results section) was measured with SDCC Z80 code.
 
 ## Clock: shorter paths without changing the clocks
 

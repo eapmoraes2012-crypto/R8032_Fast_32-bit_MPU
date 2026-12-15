@@ -8,7 +8,7 @@ module tb_cpu_gov;
     r8032_cpu_gov dut(.smc_miss(1'b0), .i_flt(1'b0), .d_flt(1'b0), .i_cs(3'd0), .d_cs(3'd0), .clk(clk), .rst(rst), .irq(irq), .i_req(i_req), .i_ack(i_ack), .i_addr(i_addr), .i_rdata(i_rdata),
         .d_req(d_req), .d_we(d_we), .d_addr(d_addr), .d_size(d_size), .d_wdata(d_wdata), .d_be(d_be), .d_ack(d_ack), .d_rdata(d_rdata),
         .io_we(io_we), .io_re(1'b0), .io_a(io_a), .io_wd(io_wd), .io_rd(io_rd), .io_oe(io_oe), .port_c(8'd0), .cio_we(), .cio_re(), .cio_a(), .cio_wd(), .cio_rd(8'hFF), .a8(8'd0), .map_we(map_we), .map_idx(map_idx), .map_val(map_val),
-        .native32(nat), .clk_sel(csel), .is_z80(z80), .is_rom(rom), .mode_busy(mbusy), .dbg_pc(dbg_pc), .dbg_f(dbg_f), .gov_cv(cv));
+        .native32(nat), .clk_sel(csel), .is_z80(z80), .is_rom(rom), .mode_busy(mbusy), .dbg_pc(dbg_pc), .dbg_f(dbg_f), .dbg_sig(dbg_sig), .gov_cv(cv));
     integer ic = 0, errs = 0, n_iss = 0, tfin = 0, now = 0, tlast = 0, min_sp = 1000000;
     initial $readmemh("prog.mem", mem);
     always @(posedge clk) begin

@@ -69,7 +69,7 @@ module r8032_selftest #(parameter BAUD_DIV = 375, parameter CPT = 12, parameter 
     output wire        s_cke, s_cs_n, s_ras_n, s_cas_n, s_we_n, output wire [3:0] s_dqm, output wire [1:0] s_ba, output wire [10:0] s_a,
     output wire [31:0] s_dq_o, output wire s_dq_oe, input wire [31:0] s_dq_i
 );
-    wire io_oe, iox_we, iox_re, nat, cs, z8, ro, mb, gcv, fifo_irq, fifo_rst, fbi, fbd, mmu_en, mmu_user, i_fault, d_fault;
+    wire io_oe, iox_we, iox_re, nat, cs, z8, ro, mb, dbg_s, gcv, fifo_irq, fifo_rst, fbi, fbd, mmu_en, mmu_user, i_fault, d_fault;
     wire [7:0] io_rd, iox_a, iox_wd, iox_rd, fm_rd, sb_rd, dbg_f; wire [31:0] dbg_pc; wire [2:0] ic, dc;
     r8032_soc #(.BOOT_WORDS(4096), .INIT_IMG(1), .INIT_PFX(INIT_PFX), .XB(0), .CPT(CPT), .REF_INT(25 * CPT), .INIT_CYC(INIT_CYC)) u_soc(.clk(clk), .rst(rst), .irq(1'b0),
         .io_we(1'b0), .io_re(1'b0), .io_a(8'd0), .io_wd(8'd0), .io_rd(io_rd), .io_oe(io_oe),
@@ -77,7 +77,7 @@ module r8032_selftest #(parameter BAUD_DIV = 375, parameter CPT = 12, parameter 
         .fm_we(1'b0), .fm_re(1'b0), .fm_a(2'd0), .fm_wd(8'd0), .fm_rd(fm_rd),
         .sb_we(1'b0), .sb_re(1'b0), .sb_a(14'd0), .sb_wd(8'd0), .sb_rd(sb_rd),
         .fifo_irq(fifo_irq), .fifo_rst(fifo_rst), .native32(nat), .clk_sel(cs), .is_z80(z8), .is_rom(ro), .mode_busy(mb),
-        .dbg_pc(dbg_pc), .dbg_f(dbg_f), .gov_cv(gcv), .fl_busy_i(fbi), .fl_busy_d(fbd),
+        .dbg_pc(dbg_pc), .dbg_f(dbg_f), .dbg_sig(dbg_s), .gov_cv(gcv), .fl_busy_i(fbi), .fl_busy_d(fbd),
         .mmu_en(mmu_en), .mmu_user(mmu_user), .i_fault(i_fault), .d_fault(d_fault), .i_cause(ic), .d_cause(dc),
         .init_done(init_done), .s_cke(s_cke), .s_cs_n(s_cs_n), .s_ras_n(s_ras_n), .s_cas_n(s_cas_n), .s_we_n(s_we_n),
         .s_dqm(s_dqm), .s_ba(s_ba), .s_a(s_a), .s_dq_o(s_dq_o), .s_dq_oe(s_dq_oe), .s_dq_i(s_dq_i));

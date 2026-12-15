@@ -58,7 +58,7 @@ module r8032_cart_top #(parameter SRC = (`R8032_CART_CPT == 10) ? 7 : 3, paramet
         .fm_we(fm_we), .fm_re(fm_re), .fm_a(fm_a), .fm_wd(fm_wd), .fm_rd(fm_rd), .irq(fifo_irq));
     assign slot_d = d_oe ? d_o : 8'bz;
 
-    wire io_oe, iox_we, iox_re, nat, cs, z8, ro, mb, gcv, fbi, fbd, mmu_en, mmu_user, i_fault, d_fault, init_done;
+    wire io_oe, iox_we, iox_re, nat, cs, z8, ro, mb, dbg_s, gcv, fbi, fbd, mmu_en, mmu_user, i_fault, d_fault, init_done;
     wire [7:0] io_rd, iox_a, iox_wd, sb_rd, dbg_f; wire [31:0] dbg_pc; wire [2:0] ic, dc;
     wire s_cke, s_cs_n, s_ras_n, s_cas_n, s_we_n, s_dq_oe; wire [3:0] s_dqm; wire [1:0] s_ba; wire [10:0] s_a; wire [31:0] s_dq_o;
     r8032_soc #(.BOOT_WORDS(BOOT ? 4096 : 0), .INIT_IMG(BOOT), .CPT(CPT), .REF_INT(25 * CPT)) u_soc(.clk(clk), .rst(rst), .irq(1'b0),   // REF_INT: 400 (57.27 MHz) / 300 (42.95 MHz) = 6.98 us
@@ -67,7 +67,7 @@ module r8032_cart_top #(parameter SRC = (`R8032_CART_CPT == 10) ? 7 : 3, paramet
         .fm_we(fm_we), .fm_re(fm_re), .fm_a(fm_a), .fm_wd(fm_wd), .fm_rd(fm_rd),
         .sb_we(1'b0), .sb_re(1'b0), .sb_a(14'd0), .sb_wd(8'd0), .sb_rd(sb_rd),
         .fifo_irq(fifo_irq), .fifo_rst(fifo_rst), .native32(nat), .clk_sel(cs), .is_z80(z8), .is_rom(ro), .mode_busy(mb),
-        .dbg_pc(dbg_pc), .dbg_f(dbg_f), .gov_cv(gcv), .fl_busy_i(fbi), .fl_busy_d(fbd),
+        .dbg_pc(dbg_pc), .dbg_f(dbg_f), .dbg_sig(dbg_s), .gov_cv(gcv), .fl_busy_i(fbi), .fl_busy_d(fbd),
         .mmu_en(mmu_en), .mmu_user(mmu_user), .i_fault(i_fault), .d_fault(d_fault), .i_cause(ic), .d_cause(dc),
         .init_done(init_done), .s_cke(s_cke), .s_cs_n(s_cs_n), .s_ras_n(s_ras_n), .s_cas_n(s_cas_n), .s_we_n(s_we_n),
         .s_dqm(s_dqm), .s_ba(s_ba), .s_a(s_a), .s_dq_o(s_dq_o), .s_dq_oe(s_dq_oe), .s_dq_i(IO_sdram_dq));
@@ -79,7 +79,7 @@ module r8032_cart_top #(parameter SRC = (`R8032_CART_CPT == 10) ? 7 : 3, paramet
 
     reg [24:0] hb = 25'd0; always @(posedge clk) hb <= hb + 25'd1;
     reg sig_r = 1'b0;
-    always @(posedge clk) sig_r <= iox_we | iox_re;   // activity: a core I/O access (REV13: was a parity tree of internal signals, kept only for observation)
+    always @(posedge clk) sig_r <= dbg_s ^ i_fault ^ d_fault ^ (^dbg_f) ^ io_oe ^ iox_we ^ iox_re ^ nat ^ cs ^ z8 ^ ro ^ mb ^ gcv ^ fbi ^ fbd ^ mmu_en ^ mmu_user ^ (^io_rd) ^ (^sb_rd) ^ (^iox_a) ^ (^iox_wd) ^ (^ic) ^ (^dc) ^ init_done ^ locked;
     assign dbg_sig = sig_r;
     assign dbg_hb  = hb[24];
 endmodule

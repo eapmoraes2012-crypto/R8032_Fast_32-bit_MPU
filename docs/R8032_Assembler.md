@@ -4,14 +4,14 @@ Version 0.0 Alpha · November 19, 2026
 
 `R8032AS.COM` is an assembler that runs **on the MSX** (MSX-DOS 1 or 2, Z80 or R800) and turns R8032 assembly source
 into a binary for the R8032. It knows the **whole R8032 instruction set**: the Z80 set (including the undocumented
-instructions), the R800 multiplications and every R8032 extension (16/32-bit arithmetic and loads, jumps
+instructions), the R800 multiplications and every R8032 extension (16/32-bit arithmetic and loads, banks, jumps
 and calls, multiply/divide, atomics, system and MMU; the mini-FPU of REV12h: FADD/FSUB/FMUL/FDIV ST0,STn, FCOM, FCOPP, FLD/FXCH/FSTP STn, FCHS, FABS, FLD1, FLDZ, FINIT, FLDM/FSTM/FSPM (HL), FSTSW, FSAVE/FRSTR; the R8032 has no 64-bit instructions). It can also send the program to the R8032 cartridge and run it.
 
 | File | Contents |
 | --- | --- |
-| [`modules/13_soc/msx/asm/R8032AS.COM`](../modules/13_soc/msx/asm/R8032AS.COM) | Ready-to-use binary (16 KB) |
+| [`modules/13_soc/msx/asm/R8032AS.COM`](../modules/13_soc/msx/asm/R8032AS.COM) | Ready-to-use binary (17 KB) |
 | [`r8032as.asm`](../modules/13_soc/msx/asm/r8032as.asm) | Source (Z80 assembly) |
-| [`r8tab.asm`](../modules/13_soc/msx/asm/r8tab.asm) | Instruction table (172 mnemonics, 400 operand forms), generated |
+| [`r8tab.asm`](../modules/13_soc/msx/asm/r8tab.asm) | Instruction table (166 mnemonics, 389 operand forms), generated |
 | [`r8isa.py`](../modules/13_soc/msx/asm/r8isa.py) | The instruction set definition the table is generated from |
 | [`asmref.py`](../modules/13_soc/msx/asm/asmref.py) | The same assembler in Python (PC cross-assembler and test reference) |
 
@@ -144,14 +144,17 @@ Appendix A of the [datasheet](R8032_Datasheet.md). There are no 64-bit (Q) forms
         bitl 31,ax
         mltul lde:lax,lbc           ; LDE:LAX = LAX * LBC (64-bit product); also MLTUL LAX,LBC or MLTUL LBC
         divsl lde:lax,lbc           ; LAX = LDE:LAX / LBC, LDE = remainder; also DIVSL DE:AX,BC or DIVSL BC
+        casl (hl),de
         mtcr 17
         prot on                     ; or PROT 1
 ```
 
 
-**No banks (REV13).** The R8032 no longer has bank prefixes, so `N0`–`N7` and `BC'`, `DE'`, `HL'`, `AX'` are not
-operands; the shadow registers are reached with `EXX` and `EX AF,AF'`. DJNZW, the B shifts (SARB/SHLB/SHRB), INW/INL/OUTW/OUTL, XCHGL,
-CASL and SVCTX/LDCTX were removed in the same revision and give *unknown instruction*.
+**Banks.** The bank registers are written by name and the assembler adds the bank prefix (ED 0Eh, ED 0Dh,
+ED 0Bh) itself: `N0`–`N3` and `N4`–`N7` (in place of BC, DE, HL, AX) and the shadow registers `BC'`, `DE'`, `HL'`,
+`AX'`. Example: `ADDL N2,N3` → `ED 0E 3E 67`. All banked registers of one instruction must be in the same bank, and
+cannot be mixed with the unbanked BC, DE, HL or AX (IX and IY are never banked); otherwise the error is
+*bank registers mixed*. Only instructions that accept the prefix (datasheet) can use banked registers.
 
 
 ## 6. Listing (`/L`)
@@ -188,6 +191,7 @@ done.
 | `ORG backwards` | `ORG` below the current address after code was generated |
 | `IF/ELSE/ENDIF mismatch` | `ELSE`/`ENDIF` without `IF`, or more than 16 levels |
 | `value must be known in pass 1` | Forward reference in `ORG`, `DS`, `ALIGN`, `IF` |
+| `bank registers mixed` | See *Banks* |
 | `include file not found` / `include nesting too deep` | `INCLUDE` problems |
 | `name too long` | Name longer than 32 characters |
 
@@ -202,13 +206,13 @@ done.
 - **R8032 extensions against the RTL.** `verify_rom.py` encodes every accepted operand combination of every R8032
   extension and decodes it with the decode ROMs of the core (`rom_ed_a/amb_idx/rom_ed_b/ctrl_b.mem`): each one must
   give the expected instruction id and length, and every encoding the ROM accepts must be producible. Result: of the
-  130 extension ids in the ROM (REV13, mini-FPU included), 126 are produced by extension forms and 2 (MULUW HL,BC / HL,SP) by the
+  122 extension ids in the ROM, 118 are produced by extension forms and 2 (MULUW HL,BC / HL,SP) by the
   R800 forms; the other 2 (155, 159) are duplicates of RLC r / RRC r removed from the core. 0 errors. The register masks of each form are taken from the ROM itself.
 - **Z80 set against sjasmplus.** `verify_z80.py` assembles 1,527 Z80 instruction/operand combinations with the
   table and with sjasmplus: identical bytes.
 - **The MSX program against the reference.** `crosstest.py` runs `R8032AS.COM` (the real Z80 code, in an MSX-DOS
   model) and `asmref.py` on the same sources and compares the BIN files and the error lists line by line: the full Z80
-  set, source lines with every R8032 extension (all registers, conditions, bit numbers), expressions, directives,
+  set, source lines with every R8032 extension (all registers, banks, conditions, bit numbers), expressions, directives,
   every error message and include nesting. All identical.
 - **`/G`:** `HELLO.ASM` assembled, sent to the cartridge model and executed; exit code 13BAh (5050) as expected.
 

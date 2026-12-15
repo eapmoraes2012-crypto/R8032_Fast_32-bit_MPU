@@ -19,12 +19,13 @@ module r8032_msx_sys #(parameter ROM_FILE = "gov_rom.mem", parameter FIFO_BASE =
     output wire        cr_mmu_en, cr_mmu_user, output wire [7:0] cr_asid, output wire [19:0] cr_root,
     output wire        cr_fl_all, cr_fl_va_en, cr_fl_asid_en, output wire [31:0] cr_fl_va, output wire [7:0] cr_fl_asid, output wire cr_cinv,
     // DMA: writes to CR19..CR30 and FIFO device port (DMA modes 1 and 2); fifo_win = ownership of the 16 KB window (1 = MSX)
+    output wire        dma_cr_we, output wire [3:0] dma_cr_idx, output wire [31:0] dma_cr_wd,
     input  wire        dma_pop, dma_push, input wire [7:0] dma_wd, output wire dma_a_avail, output wire [7:0] dma_a_q, output wire dma_b_space, output wire fifo_win,
     // MSX side of the FIFOs (slot I/O, already synchronized to clk)
     input  wire        fm_we, fm_re, input wire [1:0] fm_a, input wire [7:0] fm_wd, output wire [7:0] fm_rd,
     output wire        fifo_irq, fifo_rst,
     output wire        native32, clk_sel, is_z80, is_rom, mode_busy,
-    output wire [31:0] dbg_pc, output wire [7:0] dbg_f, output wire gov_cv,
+    output wire [31:0] dbg_pc, output wire [7:0] dbg_f, output wire dbg_sig, output wire gov_cv,
     input  wire        smc_miss, output wire smc_done,  // REV56 (see r8032_core_min)
     // REV12: the core's (untranslated) fetch addresses, and a pulse when the fetch translation may change (any I/O write: mapper, A8h,
     // MegaRAM mode, mode ports; a MegaRAM bank-register write; native32 / MMU-enable change). Used by the memory system to match the
@@ -55,11 +56,12 @@ module r8032_msx_sys #(parameter ROM_FILE = "gov_rom.mem", parameter FIFO_BASE =
         .d_req(d_req), .d_we(d_we), .d_addr(d_addr), .d_size(d_size), .d_wdata(d_wdata), .d_be(d_be_c), .d_ack(d_ack), .d_rdata(d_rdata), .ds_req(ds_req), .ds_addr(ds_addr), .ds_m(ds_m),
         .i_flt(i_flt), .d_flt(d_flt), .i_cs(i_cs), .d_cs(d_cs), .cr_mmu_en(cr_mmu_en), .cr_mmu_user(cr_mmu_user), .cr_asid(cr_asid), .cr_root(cr_root),
         .cr_fl_all(cr_fl_all), .cr_fl_va_en(cr_fl_va_en), .cr_fl_asid_en(cr_fl_asid_en), .cr_fl_va(cr_fl_va), .cr_fl_asid(cr_fl_asid), .cr_cinv(cr_cinv),
+        .dma_cr_we(dma_cr_we), .dma_cr_idx(dma_cr_idx), .dma_cr_wd(dma_cr_wd),
         .io_we(b_we && mode_port), .io_re(b_re && mode_port), .io_a(b_a), .io_wd(b_wd), .io_rd(md_rd), .io_oe(md_oe), .port_c(port_c),
         .cio_we(cio_we), .cio_re(cio_re), .cio_a(cio_a), .cio_wd(cio_wd), .cio_rd(io_rd),
         .a8(a8), .map_we(1'b0), .map_idx(4'd0), .map_val(2'd0),
         .native32(native32), .clk_sel(clk_sel), .is_z80(is_z80), .is_rom(is_rom), .mode_busy(mode_busy),
-        .dbg_pc(dbg_pc), .dbg_f(dbg_f), .gov_cv(gov_cv));
+        .dbg_pc(dbg_pc), .dbg_f(dbg_f), .dbg_sig(dbg_sig), .gov_cv(gov_cv));
     // Mapper and MegaRAM work in ALL modes. Registers (A8h, FCh-FFh, 8Eh) and ports always active. The 64 KB window (translation of the
     // 16-bit address) applies in Z80/R800 modes and, in native mode, with the MMU off and address < 64 KB; with the MMU on, the MMU rules.
     wire en_mm = 1'b1;

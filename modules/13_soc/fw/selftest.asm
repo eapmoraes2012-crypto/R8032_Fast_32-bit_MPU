@@ -2,7 +2,7 @@
 ; Runs after the boot copy in Z80-in-ROM mode at address 0, sets up the MSX mapper (segments 0..3 = physical 0..FFFFh, all pages in slot 3),
 ; enters native 32-bit mode and runs the tests. One line per test on the UART (115200 8N1): name, OK/FAIL, 16-bit result, clocks (43.2 MHz, or 57.375 MHz in the R8032_ST57 build).
 ; I/O (r8032_st_io): 20h UART TX, 21h status (b0 TX full, b1 TX idle, b2 KEY2, b7 simulation), 22h LEDs (b0 running, b1 OK, b2 fail),
-; 24h clock counter (four IN r,(C) with C = 24h return bytes 0..3; OUT (24h) first restarts the byte sequence).
+; 24h clock counter (INL rr,(C) with C = 24h; OUT (24h) first restarts the byte sequence).
 ; Note on native mode: Z80 instructions keep the upper 16 bits of the registers, and addresses are 32 bits, so the 32-bit registers are
 ; cleared (CLR32) before Z80 code runs after 32-bit code.
         include "SELFTEST.INC"            ; expected values, written by build_selftest.py
@@ -140,28 +140,14 @@ P2B:    push af
         jp PUTC
 
 ; ---- clock counter
-TSTART: out (UCNT),a                ; REV13: no INL; the four bytes of the counter are read with IN r,(C) (the first read latches it)
+TSTART: out (UCNT),a
         ld c,UCNT
-        in a,(c)
-        ld (T0),a
-        in a,(c)
-        ld (T0+1),a
-        in a,(c)
-        ld (T0+2),a
-        in a,(c)
-        ld (T0+3),a
+        inl de,(c)
+        ldl (T0),de
         jp CLR32
 TSTOP:  out (UCNT),a
         ld c,UCNT
-        in a,(c)
-        ld (TEL),a
-        in a,(c)
-        ld (TEL+1),a
-        in a,(c)
-        ld (TEL+2),a
-        in a,(c)
-        ld (TEL+3),a
-        ldl de,(TEL)
+        inl de,(c)
         ldl bc,(T0)
         subl de,bc
         ldl (TEL),de
@@ -741,7 +727,7 @@ T_R800: ld a,00h                        ; R800, DRAM
         ret
 
 ; ---- strings
-S_BAN:  db 13,10,"R8032 self-test (R8032-REV13) - Tang Nano 20K, ",0
+S_BAN:  db 13,10,"R8032 self-test (R8032-REV12) - Tang Nano 20K, ",0
 S_F27:  db "27 MHz",13,10,0
 S_F36:  db "36 MHz",13,10,0
 S_F43:  db "43.2 MHz",13,10,0

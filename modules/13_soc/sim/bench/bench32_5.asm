@@ -31,8 +31,7 @@ m1:     ldl ax,(hl)
         ldl (de),ax
         addl hl,iy
         addl de,iy
-        decw bc                 ; REV13: DJNZW removed -> DECW BC + JR NZ
-        jr nz,m1
+        djnzw m1
         ldl hl,1000h            ; 2048 bytes as 512 x 32 bits
         ldl de,1000h+4096
         ldl bc,512
@@ -40,8 +39,7 @@ m2:     ldl ax,(hl)
         ldl (de),ax
         addl hl,iy
         addl de,iy
-        decw bc                 ; REV13: DJNZW removed -> DECW BC + JR NZ
-        jr nz,m2
+        djnzw m2
         ldl hl,1000h+4096       ; 16-bit sum of the 2048 bytes
         ldl bc,2048
         ldl de,0
@@ -49,7 +47,6 @@ m2:     ldl ax,(hl)
 m_sum:  ld e,(hl)
         addw iy,de
         incl hl
-        decw bc                 ; REV13: DJNZW removed -> DECW BC + JR NZ
-        jr nz,m_sum
+        djnzw m_sum
         ld (RESULT),iy
         jp DONE

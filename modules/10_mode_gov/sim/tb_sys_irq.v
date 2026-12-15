@@ -10,7 +10,7 @@ module tb_sys_irq;
     r8032_msx_sys dut(.smc_miss(1'b0), .i_flt(1'b0), .d_flt(1'b0), .i_cs(3'd0), .d_cs(3'd0), .clk(clk), .rst(rst), .irq(irq), .i_req(i_req), .i_ack(i_ack), .i_paddr(i_paddr), .i_rdata(i_rdata),
         .d_req(d_req), .d_we(d_we), .d_paddr(d_paddr), .d_size(d_size), .d_wdata(d_wdata), .d_be(d_be), .d_ack(d_ack), .d_rdata(d_rdata), .i_hit(i_hit), .d_hit(d_hit), .d_wr_ok(d_wr_ok),
         .io_we(io_we), .io_re(io_re), .io_a(io_a), .io_wd(io_wd), .io_rd(io_rd), .io_oe(io_oe), .io_x_we(iox_we), .io_x_re(iox_re), .io_x_a(iox_a), .io_x_wd(iox_wd), .io_x_rd(8'h5A), .port_c(8'd0), .fm_we(1'b0), .fm_re(1'b0), .fm_a(2'd0), .fm_wd(8'd0), .fm_rd(), .fifo_irq(), .fifo_rst(),
-        .native32(nat), .clk_sel(csel), .is_z80(z80), .is_rom(rom), .mode_busy(mbusy), .dbg_pc(dbg_pc), .dbg_f(dbg_f), .gov_cv(cv));
+        .native32(nat), .clk_sel(csel), .is_z80(z80), .is_rom(rom), .mode_busy(mbusy), .dbg_pc(dbg_pc), .dbg_f(dbg_f), .dbg_sig(dbg_sig), .gov_cv(cv));
     integer tc [0:63]; reg ie_c [0:63]; integer ki, kx = -1; integer ncv = 0; integer ic = 0, errs = 0, k, n_ow = 0, n_ir = 0, now = 0, tw = 0; reg [7:0] lw_a = 0, lw_d = 0;
     initial begin $readmemh("prog_irq3.mem", pm); for (k = 0; k < 4096; k = k + 1) mem[16'h4000 + k] = pm[k/4] >> (8*(k%4)); end
     always @(posedge clk) begin

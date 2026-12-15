@@ -102,8 +102,8 @@ def t_incdec():
     wr_reg(REG[d], res, n); st['f'] = f; seq([0xED, 0x3E if inc else 0x3C, TT[s] << 6 | d << 3 | 1])
 LDB2 = {'W': 0x3B, 'L': 0x3A}
 R8 = {0: ('BC', 8), 1: ('BC', 0), 2: ('DE', 8), 3: ('DE', 0), 4: ('HL', 8), 5: ('HL', 0), 7: ('AX', 0)}
-def t_shift():                                  # REV13: no B forms (SARB/SHLB/SHRB removed)
-    op = rnd.choice(['SHL', 'SHR', 'SAR', 'RLC', 'RRC']); s = rnd.choice('WL'); n = BITS[s]; tt = 'BWL'.index(s)
+def t_shift():
+    op = rnd.choice(['SHL', 'SHR', 'SAR', 'RLC', 'RRC']); s = rnd.choice('BWL' if op in ('SHL', 'SHR', 'SAR') else 'WL'); n = BITS[s]; tt = 'BWL'.index(s)
     if s == 'B':
         u = rnd.choice(list(R8)); name, sh = R8[u]; res, f = shift(op, r[name] >> sh, 8)
         r[name] = (r[name] & ~(0xFF << sh) & M32) | (res << sh); fld = u
@@ -156,7 +156,7 @@ def branch(bs, taken, k, target=None):          # forward branch over k bytes; n
     if taken: filler(k); done(code[0] if target is None else target)
     else: done(code[0]); nops(k)
 def t_jr():
-    k = rnd.randrange(0, 5); kind = rnd.randrange(2)   # REV13: DJNZW removed
+    k = rnd.randrange(0, 5); kind = rnd.randrange(3)
     if kind == 0: branch([0xED, 0x2D] + le(k, 2), True, k)                                                   # JRW nn
     elif kind == 1: cc = rnd.randrange(8); branch([0xED, 0x2A, cc << 3 | 1] + le(k, 2), cond(cc), k)         # JRW cc,nn
     else:                                                                                                    # DJNZW nn: counter = BC (16 bits)
@@ -279,9 +279,7 @@ def t_cr():
     elif j == 2: cr[k] = r['AX']; seq([0xED, 0x0C, k])                                                       # MTCR n
     else: r['AX'] = cr[k]; seq([0xED, 0x0A, k])                                                              # MFCR n
 # reserved opcodes that decode as 2-byte undefined ED opcodes whatever the next byte is (whole ED page row removed)
-REMOVED2 = [[0xED, 0x39], [0xED, 0x2B], [0xED, 0x34], [0xED, 0x05], [0xED, 0x23]]   # ED 23: WAKE, removed in REV7b
-# REV13: bank prefixes (ED 0B/0D/0E), DJNZW (ED 2E), INW/INL/OUTW/OUTL (ED 27), XCHGL (ED AC), CASL (ED AD), SVCTX/LDCTX (ED AE): whole rows removed
-REMOVED2 += [[0xED, 0x0B], [0xED, 0x0D], [0xED, 0x0E], [0xED, 0x2E], [0xED, 0x27], [0xED, 0xAC], [0xED, 0xAD], [0xED, 0xAE]]          # (the FPU opcodes are implemented since the R8032 FPU)
+REMOVED2 = [[0xED, 0x39], [0xED, 0x2B], [0xED, 0x34], [0xED, 0x05], [0xED, 0x23]]   # ED 23: WAKE, removed in REV7b          # (the FPU opcodes are implemented since the R8032 FPU)
 NOFPU = True                                    # REV8: the R8032 has no FPU: the FPU opcodes are reserved ids = 2-byte undefined ED opcodes
 REMOVED2 += [[0xED, 0x80], [0xED, 0x85], [0xED, 0x88 | rnd.randrange(8)], [0xED, 0x91], [0xED, 0x97], [0xED, 0x10], [0xED, 0x14], [0xED, 0x18 | rnd.randrange(8)],
              [0xED, 0xAF], [0xED, 0xBC], [0xED, 0x83], [0xED, 0x12], [0xED, 0x98 | rnd.randrange(8)], [0xED, 0x95]]
@@ -473,7 +471,7 @@ def t_io():                                      # INW/INL rr,(C) and OUTW/OUTL 
         v = r[REG[rr]] & msk(z)
         for k in range(z // 8): io_wr8((v >> (8 * k)) & 0xFF)
         seq([0xED, 0x27, t << 6 | rr << 3 | 6])
-TESTS = [(t_fpu, 0 if NOFPU else int(os.environ.get('FPU_PESO', '14'))), (t_trap, 3), (t_user, 3), (t_mul, 10), (t_div, 8), (t_cr, 3), (t_nop2, 3), (t_alu, 22), (t_incdec, 6), (t_shift, 10), (t_bit, 8), (t_ldrr, 5), (t_ldimm, 8), (t_ldmem, 48), (t_ldabs, 36), (t_ldidx, 48), (t_stack, 36),
+TESTS = [(t_io, 0), (t_fpu, 0 if NOFPU else int(os.environ.get('FPU_PESO', '14'))), (t_trap, 3), (t_user, 3), (t_ctx, 2), (t_mul, 10), (t_div, 8), (t_xchg, 3), (t_cas, 4), (t_cr, 3), (t_nop2, 3), (t_alu, 22), (t_incdec, 6), (t_shift, 10), (t_bit, 8), (t_ldrr, 5), (t_ldimm, 8), (t_ldmem, 48), (t_ldabs, 36), (t_ldidx, 48), (t_stack, 36),
          (t_jr, 5), (t_jpimm, 4), (t_jpreg, 4), (t_call, 4), (t_ret, 4)]
 pool = [t for t, w in TESTS for _ in range(w)]
 ld_sp(0xF000)

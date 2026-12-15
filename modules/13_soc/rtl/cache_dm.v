@@ -5,7 +5,7 @@
 //   write: posted into the buffer (WBD entries), 1 bubble after each write. Read miss: fills the line (4 32-bit reads) and repeats the access.
 // Memory interface (via arbiter): m_req held until m_accept; then waits for m_done (rvalid or wdone).
 // Address: 32-bit word index (21 bits = 8 MB): tag [20:IDX+2], set [IDX+1:2], word in line [1:0].
-module cache_dm #(parameter WR = 1, parameter WBD = 4, parameter IDX = 8, parameter B2B = 1, parameter SPEC = 0)(
+module cache_dm #(parameter WR = 1, parameter WBD = 4, parameter IDX = 8, parameter STATS = 1, parameter B2B = 1, parameter SPEC = 0)(
     input  wire        clk, rst, inv,
     input  wire        req, we,
     input  wire [20:0] addr,
@@ -20,6 +20,7 @@ module cache_dm #(parameter WR = 1, parameter WBD = 4, parameter IDX = 8, parame
     output reg  [3:0]  m_be,
     input  wire        m_accept, m_done,
     input  wire [31:0] m_rdata,
+    output reg  [31:0] st_rd_hit, st_rd_miss, st_wr, st_wr_hit,
     // REV56: invalidation of ONE line (inv_ln pulse, set inv_set; I cache, self-modifying code) and 'write buffer empty' (D cache)
     input  wire        inv_ln, input wire [IDX-1:0] inv_set, input wire [18-IDX:0] inv_tag,
     output wire        wb_idle,
@@ -106,18 +107,19 @@ module cache_dm #(parameter WR = 1, parameter WBD = 4, parameter IDX = 8, parame
         m_req <= m_req & ~m_accept;
         if (rst) begin
             s1_valid <= 0; s1_ok <= 0; fs <= F_NORMAL; ds <= 0; ds_acc <= 0; m_burst <= 0; wb_cnt <= 0; wb_rp <= 0; wb_wp <= 0; inv_pend <= 1; sweeping <= 0; sw <= 0; m_req <= 0; m_we <= 0; ln_pend <= 0; fill_poison <= 0;
-            fk <= 0;
+            st_rd_hit <= 0; st_rd_miss <= 0; st_wr <= 0; st_wr_hit <= 0; fk <= 0;
         end else begin
             // ---- stage 1
             if (accept) begin s1_valid <= 1; s1_ok <= 1; s1_we <= we; s1_addr <= addr; s1_wd <= wdata; s1_be <= be; end
             else if (rd_hit || wr_done) s1_valid <= 0;
+            if (rd_hit && STATS) st_rd_hit <= st_rd_hit + 1;
             if (wr_done) begin
-
+                if (STATS) begin st_wr <= st_wr + 1; if (hit) st_wr_hit <= st_wr_hit + 1; end
                 wb_a[wb_wp] <= s1_addr; wb_d[wb_wp] <= s1_wd; wb_b[wb_wp] <= s1_be; wb_wp <= wb_wp + 1;
             end
             // ---- read miss: fill
             case (fs)
-                F_NORMAL: if (rd_miss) begin s1_ok <= 0; fs <= F_WAIT; fk <= 0; end
+                F_NORMAL: if (rd_miss) begin if (STATS) st_rd_miss <= st_rd_miss + 1; s1_ok <= 0; fs <= F_WAIT; fk <= 0; end
                 F_WAIT: if (wb_cnt == 0 && ds == 0 && !m_req) begin
                     m_req <= 1; m_we <= 0; m_burst <= 1; m_addr <= {s1_addr[20:2], 2'b00}; fs <= F_RD;
                 end
