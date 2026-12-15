@@ -21,4 +21,4 @@ Results (REV12u, compact unit, warm caches, clocks per call without the harness;
 
 REV12w (FMUL with decimal Booth recoding), same programs: sin 1,791 (before 3,019), cos 1,797 (3,025), tan 2,806 (4,200), atp 1,712 (2,056),
 lnp 2,222 (2,744), lnk 2,902 (2,967) clocks per call. VVP=<other dump.vvp> selects another build of the testbench.
-
+REV12x (FDIV with fewer trials): tan 2,545, atp 1,482, lnp 1,996, sin 1,791, cos 1,797 clocks per call.

@@ -24,7 +24,9 @@
 //   FMUL: product accumulated in C by repeated passes C += B (B right-aligned); C shifts out one digit per multiplier digit (2 guard digits +
 //         sticky). REV12w: decimal Booth recoding: a multiplier digit d (+ carry c from the digit below) with e = d + c > 5 is done as 10 - e
 //         passes C -= B and a carry into the next digit (at the end one more C += B); C is then a 10's complement value (|C| < 6 B < 10^15: top
-//         digit 0 or 9) and shifts right with sign fill. 2.5 passes per digit instead of 4.5. FDIV: restoring, one trial pass per clock group, remainder ping-pong between A and C.
+//         digit 0 or 9) and shifts right with sign fill. 2.5 passes per digit instead of 4.5. FDIV: restoring, remainder ping-pong between A and C. REV12x: 2B and 5B are
+//         computed first (registers B2, B5, read by chunk); each quotient digit tries 5B, 2B, 2B, B (at most 4 trials, about 3.5), and a
+//         trial whose top 4 digits already show remainder < multiple (compare registered in S_DQ) is rejected without a pass.
 // Latency (clocks): FADD/FSUB about 15-40, FMUL about 80-560 (avg ~270), FDIV about 200-750 (avg ~470), FCOM 4-10, others 1-2.
 module fpu_bcd_c(
     input  wire        clk, rst, go,
@@ -74,7 +76,8 @@ module fpu_bcd_c(
     // ---- state ----
     localparam S_IDLE = 5'd0, S_X2 = 5'd1, S_NA = 5'd2, S_NB = 5'd3, S_DISP = 5'd4, S_ROT = 5'd5, S_PASS = 5'd6,
                S_SWP = 5'd8, S_AL = 5'd9, S_ADD1 = 5'd10, S_NRM = 5'd11, S_RND = 5'd12, S_RND1 = 5'd13, S_PACK = 5'd14, S_CMP1 = 5'd15,
-               S_MUL = 5'd16, S_MF1 = 5'd18, S_DIV = 5'd19, S_DIV1 = 5'd20, S_DFIN = 5'd21, S_N1 = 5'd23, S_MC = 5'd27;
+               S_MUL = 5'd16, S_MF1 = 5'd18, S_DIV = 5'd19, S_DIV1 = 5'd20, S_DFIN = 5'd21, S_N1 = 5'd23, S_MC = 5'd27,
+               S_M0 = 5'd28, S_M1 = 5'd29, S_M2 = 5'd30, S_M3 = 5'd31, S_M4 = 5'd17, S_DQ = 5'd22;   // FDIV: C = B, 2B (-> B2), 4B, 5B (-> B5)
     reg [4:0] st, ret;
     reg [3:0] op; reg popk;
     reg sa, sb, za, zb; reg signed [9:0] xa, xb, re; reg rs;
@@ -85,6 +88,8 @@ module fpu_bcd_c(
     reg stkb, cy, zr, rr, up, rinx; // sticky, pass carry, pass result zero, remainder in C (divide), round up, inexact
     reg [3:0] nzp;                // highest non-zero digit of the pass result
     reg msub, bc;                 // FMUL (Booth): passes of the current digit subtract; carry into the next digit
+    reg [63:0] B2, B5;            // FDIV: 2B and 5B (REV12x)
+    reg [1:0] ym, ms;             // pass Y from B2 (1) / B5 (2); FDIV trial: 0 5B, 1 2B, 2 2B again, 3 B
     function [5:0] rec(input [3:0] d, input c);   // {sub, carry, passes}
         reg [4:0] e; begin e = {1'b0, d} + {4'd0, c}; rec = (e > 5'd5) ? {1'b1, 1'b1, 4'd10 - e[3:0]} : {1'b0, 1'b0, e[3:0]}; end
     endfunction
@@ -93,7 +98,8 @@ module fpu_bcd_c(
 
     // ---- the 4-digit adder ----
     wire [15:0] xs = (px == 2'd0) ? A[15:0] : (px == 2'd1) ? C[15:0] : 16'd0;
-    wire [15:0] yraw = (py == 2'd0) ? B[15:0] : (py == 2'd2) ? Q[15:0] : (py == 2'd3 && pc == 2'd0) ? 16'h0100 : 16'd0;
+    wire [15:0] yraw = (ym == 2'd1) ? B2[16*pc +: 16] : (ym == 2'd2) ? B5[16*pc +: 16] :
+                       (py == 2'd0) ? B[15:0] : (py == 2'd2) ? Q[15:0] : (py == 2'd3 && pc == 2'd0) ? 16'h0100 : 16'd0;
     wire [15:0] y6 = psub ? ~yraw : p6(yraw);
     wire [16:0] at = {1'b0, xs} + {1'b0, y6} + {16'd0, cy};
     wire [16:0] cv = {1'b0, xs ^ y6} ^ at;
@@ -103,6 +109,15 @@ module fpu_bcd_c(
 
     wire signed [9:0] dx = xa - xb;
     wire [63:0] rmd = rr ? C : A;          // divide remainder
+    // FDIV trial (REV12x): multiple 5B / 2B / B, quick reject on the top 4 digits, digit decision and the new quotient digit
+    wire [63:0] dvm = (ms == 2'd0) ? B5 : (ms == 2'd3) ? B : B2;
+    wire [3:0] dmv = (ms == 2'd0) ? 4'd5 : (ms == 2'd3) ? 4'd1 : 4'd2;
+    reg dlt;                                                               // top 4 digits: remainder < multiple (registered in S_DQ)
+    wire dqr = (st == S_DIV) && dlt;                                       // quick reject: no pass
+    wire ddec = dqr || (st == S_DIV1);                                     // trial decided
+    wire dacc = (st == S_DIV1) && cy;                                      // accepted (no borrow)
+    wire [3:0] dqn = qd + (dacc ? dmv : 4'd0);
+    wire ddone = ddec && (ms == 2'd3 || (ms == 2'd2 && dacc));            // digit complete (2B twice: r = 4, no B trial)
     wire al_go = (dx != 10'sd0) && !(dx > 10'sd16 && B == 64'd0);
     wire [3:0] clza = clz(A), clzb = clz(B);
     // packing of the rounded result
@@ -163,7 +178,7 @@ module fpu_bcd_c(
         end
         S_MUL: if (qd == 4'd0) begin cop = R_SH4; c4 = (C[63:60] == 4'd9) ? 4'd9 : 4'd0; aop = R_SH4; a4 = 4'd0; end   // sign fill (Booth)
         S_MF1: cop = R_LOW;
-        S_DIV1: if (!cy) qop = R_SHL4;
+        S_DIV, S_DIV1: if (ddone) qop = R_SHL4;
         S_PACK: begin wsel = pk_zero ? W_ZERO : pk_ovf ? W_MAX : pk_unf ? W_ZERO : W_PK; wsg = rs; end
         default: ;
         endcase
@@ -193,7 +208,7 @@ module fpu_bcd_c(
             R_LOAD: Q <= ea ? INDEF : ra;
             R_SH16: Q <= {Q[15:0], Q[63:16]};
             R_CLR:  Q <= 64'd0;
-            R_SHL4: Q <= {Q[59:0], qd};
+            R_SHL4: Q <= {Q[59:0], dqn};
             default: ;
         endcase
         if (wsel != W_NONE)
@@ -212,7 +227,7 @@ module fpu_bcd_c(
 
     always @(posedge clk) begin
         we <= 1'b0; done <= 1'b0;
-        if (rst) begin top <= 3'd0; emp <= 8'hFF; exc <= 6'd0; sf <= 1'b0; {c3, c2, c1, c0} <= 4'd0; pidx <= 3'd0; st <= S_IDLE; r0s <= 2'd0; pinc <= 1'b0; end
+        if (rst) begin top <= 3'd0; emp <= 8'hFF; exc <= 6'd0; sf <= 1'b0; {c3, c2, c1, c0} <= 4'd0; pidx <= 3'd0; st <= S_IDLE; r0s <= 2'd0; pinc <= 1'b0; ym <= 2'd0; ms <= 2'd0; end
         else begin
         if (pinc) begin pidx <= pidx + 3'd1; pinc <= 1'b0; end      // FSAVE read: pidx moves after the done clock
         case (st)
@@ -364,15 +379,28 @@ module fpu_bcd_c(
         S_MF1: st <= S_NRM;
         S_NRM: if (C[63:60] == 4'd0) begin rreg <= 2'd2; rn <= 5'd15; re <= re - 10'sd1; ret <= S_RND; st <= S_ROT; end
                else st <= S_RND;
-        S_N1: begin rreg <= 2'd1; rn <= 5'd2; ret <= S_DIV; st <= S_ROT; end
-        S_DIV: begin px <= rr ? 2'd1 : 2'd0; py <= 2'd0; psub <= 1'b1; pdA <= rr; cy <= 1'b1; pc <= 2'd0; ret <= S_DIV1; st <= S_PASS; end
-        S_DIV1: if (cy) begin rr <= !rr; qd <= qd + 4'd1; st <= S_DIV; end
-                else begin
-                    qd <= 4'd0; cnt <= cnt - 5'd1;
-                    if (cnt == 5'd1) st <= S_DFIN;
-                    else begin rreg <= rr ? 2'd2 : 2'd0; rn <= 5'd15; ret <= S_DIV; st <= S_ROT; end
+        S_N1: begin rreg <= 2'd1; rn <= 5'd2; ret <= S_M0; st <= S_ROT; end
+        // multiples of the divisor in C: B (zero + B), 2B (-> B2), 4B (C + B2), 5B (C + B, -> B5)
+        S_M0: begin px <= 2'd2; py <= 2'd0; ym <= 2'd0; psub <= 1'b0; pdA <= 1'b0; cy <= 1'b0; pc <= 2'd0; ret <= S_M1; st <= S_PASS; end
+        S_M1: begin px <= 2'd1; py <= 2'd0; cy <= 1'b0; pc <= 2'd0; ret <= S_M2; st <= S_PASS; end
+        S_M2: begin B2 <= C; px <= 2'd1; py <= 2'd1; ym <= 2'd1; cy <= 1'b0; pc <= 2'd0; ret <= S_M3; st <= S_PASS; end
+        S_M3: begin px <= 2'd1; py <= 2'd0; ym <= 2'd0; cy <= 1'b0; pc <= 2'd0; ret <= S_M4; st <= S_PASS; end
+        S_M4: begin B5 <= C; ms <= 2'd0; st <= S_DQ; end
+        S_DQ: begin dlt <= (rmd[63:48] < dvm[63:48]); st <= S_DIV; end
+        S_DIV, S_DIV1: if (ddec) begin
+                    if (dacc) rr <= !rr;
+                    if (ddone) begin
+                        qd <= 4'd0; ms <= 2'd0; cnt <= cnt - 5'd1;
+                        if (cnt == 5'd1) st <= S_DFIN;
+                        else begin rreg <= (dacc ? !rr : rr) ? 2'd2 : 2'd0; rn <= 5'd15; ret <= S_DQ; st <= S_ROT; end
+                    end else begin
+                        qd <= dqn; ms <= (ms == 2'd0) ? 2'd1 : (ms == 2'd1 && dacc) ? 2'd2 : 2'd3; st <= S_DQ;
+                    end
+                end else begin                                   // S_DIV: trial pass R - multiple into the other register
+                    px <= rr ? 2'd1 : 2'd0; py <= (ms == 2'd3) ? 2'd0 : 2'd1; ym <= (ms == 2'd0) ? 2'd2 : (ms == 2'd3) ? 2'd0 : 2'd1;
+                    psub <= 1'b1; pdA <= rr; cy <= 1'b1; pc <= 2'd0; ret <= S_DIV1; st <= S_PASS;
                 end
-        S_DFIN: begin stkb <= (rmd != 64'd0); px <= 2'd2; py <= 2'd2; psub <= 1'b0; pdA <= 1'b0; cy <= 1'b0; pc <= 2'd0; ret <= S_NRM; st <= S_PASS; end
+        S_DFIN: begin ym <= 2'd0; stkb <= (rmd != 64'd0); px <= 2'd2; py <= 2'd2; psub <= 1'b0; pdA <= 1'b0; cy <= 1'b0; pc <= 2'd0; ret <= S_NRM; st <= S_PASS; end
         S_RND: begin
             up <= (C[7:4] > 4'd5) || (C[7:4] == 4'd5 && (C[3:0] != 4'd0 || stkb || C[8]));
             rinx <= (C[7:0] != 8'd0) || stkb;
