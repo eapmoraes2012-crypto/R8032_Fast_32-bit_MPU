@@ -2,9 +2,9 @@ faddk/ - REV12u: FADDK / FSUBK ST0,STn (ST0 := ST0 +- STn x 10^-k, k = register 
 
   tb_dump.v   tb_bench.v plus a dump of +nd=<n> words from B000h at the end
   socfk.py    random FADDK / FSUBK cases against 08_fpu/bcd/ref/bcd_model.py (result of each case stored with FSTM)
-  lnatan.py   ln and atan two ways each (pseudo-division with FADDK / FSUBK, and table + short polynomial), clocks and error
   socpsd.py   (fpsd branch) random FPSDL / FPSDV cases against the model (A = q, ST0, ST1)
   hdr.asm     program header of socfk.py / socpsd.py
+  lnatan.py   ln and atan two ways each (pseudo-division with FADDK / FSUBK or FPSD, and table + short polynomial), sin / cos / tan (table + short series), clocks and error
 
 Build (from this folder):
   iverilog -g2012 -o dump.vvp tb_dump.v ../sdram_model.v \
@@ -21,3 +21,7 @@ Results (REV12u, compact unit, warm caches, clocks per call without the harness;
   atd (fpsd branch: FPSDV, k = 0..7, table of q x atan(10^-k)) 2,500 clocks   rel. error <= 10.7 units of the 14th digit
   Each pseudo-division trial costs 60-120 clocks in software (FLD, FADDK / FSUBK, FCOM, FSTSW, branch; a success also
   updates the accumulator), about 30 trials per call: FADDK alone does not beat a table-driven polynomial.
+
+REV12w (FMUL with decimal Booth recoding), same programs: sin 1,791 (before 3,019), cos 1,797 (3,025), tan 2,806 (4,200), atp 1,712 (2,056),
+lnp 2,222 (2,744), lnk 2,902 (2,967) clocks per call. VVP=<other dump.vvp> selects another build of the testbench.
+

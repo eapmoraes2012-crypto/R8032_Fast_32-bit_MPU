@@ -11,7 +11,7 @@ import os as _os
 _H = _os.path.dirname(_os.path.abspath(__file__)); _M = _os.path.normpath(_os.path.join(_H, '../../..'))
 sys.path.insert(0, _os.path.join(_M, '08_fpu/bcd/ref')); import bcd_model as B
 mpmath.mp.dps = 40
-AS = _os.path.join(_M, '13_soc/msx/asm/asmref.py'); SIM = _os.path.join(_M, '13_soc/sim'); VVP = _os.path.join(_H, 'dump.vvp'); W = '/tmp/faddk_lnatan'
+AS = _os.path.join(_M, '13_soc/msx/asm/asmref.py'); SIM = _os.path.join(_M, '13_soc/sim'); VVP = _os.environ.get('VVP', _os.path.join(_H, 'dump.vvp')); W = '/tmp/faddk_lnatan'
 def msx(x):
     if x == 0: return 0
     s = 1 if x < 0 else 0; x = abs(mpmath.mpf(x)); e = int(mpmath.floor(mpmath.log10(x))) + 1
@@ -323,6 +323,84 @@ NX:     ld hl,128
         fadd st0,st2
         ret
 """ % (K + 1)
+IDX = 'FN:     ld a,64\n        ld (CC),a\n        ld a,(hl)               ; index ij = first two digits after the point (t = 1.0: 99)\n        inc hl\n        ld c,(hl)\n        dec hl\n        cp 64\n        jr z,AT1\n        jr c,AT2\n        ld c,99h\n        jr AT1\nAT2:    cp 63\n        jr z,AT3\n        xor a                   ; t < 0.01: c = 0, u = t\n        ld (CC),a\n        ld c,0A0h               ; table entry 100 (= 0)\n        jr AT1\nAT3:    ld c,0\n        inc hl\n        ld a,(hl)\n        dec hl\n        rrca\n        rrca\n        rrca\n        rrca\n        and 0Fh\n        ld c,a\nAT1:    ld a,(CC)\n        or a\n        ld a,c\n        jr z,AT4\n        ld (CC+1),a\nAT4:    and 0F0h\n        rrca\n        ld b,a\n        rrca\n        rrca\n        add a,b\n        ld b,a\n        ld a,c\n        and 0Fh\n        add a,b\n        ld e,a\n        ld d,0\n        ex de,hl\n        add hl,hl\n        add hl,hl\n        add hl,hl\n        ld bc,ST\n        add hl,bc\n        push hl\n        ex de,hl\n'
+
+TRIGC = """%s        fldm (hl)               ; x in [0, pi/4]
+        ld hl,CC
+        fldm (hl)               ; c x
+        fxch st1
+        fsub st0,st1            ; d = x - c   (|d| <= 0.005)
+        fld st0
+        fmul st0,st0            ; d2 d c
+        ld hl,K24
+        fldm (hl)               ; 1/24 (9 digits: short multiplier)
+        fmul st0,st1            ; d2/24
+        ld hl,HALF
+        fldm (hl)
+        fsub st0,st1            ; 1/2 - d2/24
+        fmul st0,st2            ; d2 (1/2 - d2/24)
+        fld1
+        fsub st0,st1            ; cos d
+        fstp st1
+        fstp st1                ; cosd d2 d c
+        ld hl,K120
+        fldm (hl)
+        fmul st0,st2            ; d2/120
+        ld hl,K6
+        fldm (hl)
+        fsub st0,st1            ; 1/6 - d2/120
+        fmul st0,st3            ; d2 (1/6 - d2/120)
+        fld1
+        fsub st0,st1
+        fmul st0,st5            ; sin d
+        fstp st1
+        fstp st1                ; sind cosd d2 d c
+        pop hl                  ; -> sin c (table ST), cos c at +808
+""" % IDX
+SIN = TRIGC + """        fldm (hl)               ; sc
+        fmul st0,st2            ; sc cosd
+        ld de,808
+        add hl,de
+        fldm (hl)               ; cc
+        fmul st0,st2            ; cc sind
+        fadd st0,st1
+        ret
+CC:     db 64,0,50h,0,0,0,0,0
+"""
+COS = TRIGC + """        ld de,808
+        add hl,de
+        fldm (hl)               ; cc
+        fmul st0,st2            ; cc cosd
+        or a
+        sbc hl,de
+        fldm (hl)               ; sc
+        fmul st0,st2            ; sc sind
+        fchs
+        fadd st0,st1
+        ret
+CC:     db 64,0,50h,0,0,0,0,0
+"""
+TAN = TRIGC + """        fldm (hl)               ; sc
+        fmul st0,st2            ; sc cosd
+        ld de,808
+        add hl,de
+        fldm (hl)               ; cc
+        fmul st0,st2            ; cc sind
+        fadd st0,st1            ; sin x
+        fstp st1                ; sinx sind cosd
+        fldm (hl)               ; cc
+        fmul st0,st3            ; cc cosd
+        or a
+        sbc hl,de
+        fldm (hl)               ; sc
+        fmul st0,st3            ; sc sind
+        fchs
+        fadd st0,st1            ; cos x
+        fxch st2                ; sinx . cosx
+        fdiv st0,st2
+        ret
+CC:     db 64,0,50h,0,0,0,0,0
+"""
 HDR = """        org 0
         xor a
         out (0FCh),a
@@ -363,13 +441,20 @@ def build(fn, N=24, seed=1):
     if fn.startswith('ln') or fn == 'nul':
         xs = [msx(R.choice([R.uniform(0.1, 1), R.uniform(0.9, 1), R.uniform(0.1, 0.2), 1 - 10 ** -R.uniform(2, 12)])) for _ in range(N)]
         ref = [mpmath.log(mval(x)) for x in xs]
+    elif fn in ('sin', 'cos', 'tan'):
+        xs = [msx(R.choice([R.uniform(0, 0.785), R.uniform(0, 0.05), R.uniform(0.7, 0.785), 10 ** -R.uniform(2, 9)])) for _ in range(N)]
+        ref = [{'sin': mpmath.sin, 'cos': mpmath.cos, 'tan': mpmath.tan}[fn](mval(x)) for x in xs]
     else:
         xs = [msx(R.choice([R.uniform(0, 1), R.uniform(0, 0.05), R.uniform(0.9, 1), 10 ** -R.uniform(2, 9)])) for _ in range(N)]
         ref = [mpmath.atan(mval(x)) if x else mpmath.mpf(0) for x in xs]
     run = []
     for i in range(N): run += ['ld hl,IN+%d' % (8 * i), 'finit', 'call FN', 'ld hl,0B000h+%d' % (8 * i), 'fstm (hl)']
-    body = {'lnk': LNK, 'atk': ATK, 'lnp': LNP, 'atp': ATP, 'lnd': LND, 'atd': ATD, 'nul': '\nFN:     fldm (hl)\n        ret\n'}[fn]
+    body = {'lnk': LNK, 'atk': ATK, 'lnp': LNP, 'atp': ATP, 'lnd': LND, 'atd': ATD, 'sin': SIN, 'cos': COS, 'tan': TAN, 'nul': '\nFN:     fldm (hl)\n        ret\n'}[fn]
     data = ['IN:'] + [db(x) for x in xs]
+    if fn in ('sin', 'cos', 'tan'):
+        g = [(mpmath.mpf(j) / 100 + mpmath.mpf(5) / 1000) for j in range(100)]
+        data += ['ST:'] + [db(msx(mpmath.sin(c))) for c in g] + [db(0)] + [db(msx(mpmath.cos(c))) for c in g] + [db(msx(1))]
+        data += ['K24:', db(msx(mpmath.mpf('0.0416666667'))), 'K6:', db(msx(mpmath.mpf('0.166666667'))), 'K120:', db(msx(mpmath.mpf('0.00833333333'))), 'HALF:', db(msx(0.5))]
     if fn == 'lnk': data += ['CT:'] + [db(msx(mpmath.log(1 + mpmath.mpf(10) ** -k))) for k in range(K + 1)] + ['HALF:', db(msx(0.5))]
     if fn == 'lnd': data += ['QT:'] + [db(msx(q * mpmath.log(1 + mpmath.mpf(10) ** -k))) for k in range(K + 1) for q in range(16)] + ['HALF:', db(msx(0.5))]
     if fn == 'atd': data += ['QT:'] + [db(msx(q * mpmath.atan(mpmath.mpf(10) ** -k))) for k in range(K + 1) for q in range(16)]

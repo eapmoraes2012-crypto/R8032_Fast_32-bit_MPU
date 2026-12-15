@@ -479,4 +479,25 @@ but that is an estimate, not a measurement. To reproduce: `cd 13_soc/sim/dhry &&
   | atan, 100-entry table + 3-term series | 2,056 | ≤ 4.7 units of the 14th digit |
 
   ln becomes 1.87× faster; atan stays slower (two passes per step and the final FDIV of ~557 clocks).
+## REV12w (2026-12-15): FMUL with decimal Booth recoding (compact unit)
+
+- **Technique:** the multiplier digits are taken from the lowest up with a carry c: e = d + c; e ≤ 5 → e passes C += B; e ≥ 6 → 10 − e passes
+  C −= B and a carry into the next digit; after the last digit, one more C += B if a carry is left. C is a 10's complement value between the
+  passes (|C| < 6 B < 10^15, top digit 0 or 9) and shifts right with sign fill; the shifted-out guard digits stay exact. 2.5 passes per digit
+  on average instead of 4.5. Same results bit for bit (exact product, same rounding).
+- **Latency (unit):** 14 random digits 352 → **212** clocks average (max. 546 → 302); `gen_bvec.py` vectors 237 → **99** (max. 673 → 294).
+- **Cost (Yosys, unit alone):** LUT2–4 2,202 → 2,251 (+49), ALU 401 → 421 (+20), FF +1.
+- **Tests:** unit 30 thousand random + 40 thousand arithmetic cases + 5 thousand FMUL with random digits, no error; quick regression OK.
+- **Effect on software (`13_soc/sim/faddk/lnatan.py`, full SoC, 24 inputs, clocks per call; table + short series, errors unchanged):**
+
+  | Function | Before | REV12w | Gain |
+  | --- | --- | --- | --- |
+  | sin x, x in [0, π/4] (101-entry sin/cos table, d ≤ 0.005) | 3,019 | 1,791 | 1.69× |
+  | cos x | 3,025 | 1,797 | 1.68× |
+  | tan x (sin / cos, one FDIV) | 4,200 | 2,806 | 1.50× |
+  | atan t, t in [0, 1] (100-entry table) | 2,056 | 1,712 | 1.20× |
+  | ln m (90-entry table) | 2,744 | 2,222 | 1.23× |
+
+  Errors: sin ≤ 1.9, cos ≤ 0.7, tan ≤ 2.2, atan ≤ 4.7 units of the 14th digit; ln ≤ 8.3e−14 absolute. In the series the high-order
+  coefficients are stored with few digits (1/24, 1/6, 1/120 to 9 digits): as the multiplier (ST0) a short constant makes FMUL much faster.
 

@@ -22,7 +22,7 @@ Hardware (rtl/fpu_bcd.v, REV12i compact)
   multiplier digit (2 guard digits + sticky). FDIV: restoring, the remainder alternates between A and C (no copy), x10 by rotation.
   Two guard digits + sticky (a subtraction with sticky subtracts one unit more: the exact value is then the result plus a positive amount
   below the last digit). Stack in LUT RAM with an indefinite tag per register. r0 is combinational (valid in the done clock).
-  Latency (clocks, random operands): FADD/FSUB avg ~25 / max 60, FMUL avg ~250 / max 670, FDIV avg ~500 / max 1,040, FCOM 3-11.
+  Latency (clocks, random operands): FADD/FSUB avg ~25 / max 60, FMUL avg ~250 / max 670 (REV12w, decimal Booth recoding: ~100 / 294), FDIV avg ~500 / max 1,040, FCOM 3-11.
   Yosys (synth_gowin, unit alone): about 2,180 LUT, 390 ALU, 32 RAM16SDP4 (the REV12h parallel version: 2,950 LUT, 580 ALU, and the board
   build missed 43.2 MHz: Fmax 36.3 MHz, logic 91 %).
 
