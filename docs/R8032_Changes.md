@@ -494,4 +494,7 @@ but that is an estimate, not a measurement. To reproduce: `cd 13_soc/sim/dhry &&
   regression OK.
 - **Effect on software (`lnatan.py`, clocks per call, REV12w → REV12x):** tan 2,806 → 2,545; atan 1,712 → 1,482; ln (table) 2,222 → 1,996;
   sin / cos unchanged (no division). Against REV12v (before Booth and this): sin / cos 1.69×, tan 1.65×, atan 1.39×, ln 1.37×.
+- **Gowin `rev12x_st36` (self-test 36 MHz, XB = 0; 2026-12-15):** logic 18,138/20,736 (88 %: 13,635 LUT + 1,953 ALU + 425 SSRAM), CLS 9,574/10,368
+  (93 %), registers 6,035 (38 %), BSRAM 46/46; **Fmax 36.09 MHz**, worst slack +0.069 ns, no negative endpoint. The worst path is not in the FPU:
+  core `fa` → address compare in `u_mem` → `got` → microcode address (`uaddr`) → uop ROM. REV12s (`rev12s_st36b`): 87 %, CLS 91 %, 36.52 MHz.
 
