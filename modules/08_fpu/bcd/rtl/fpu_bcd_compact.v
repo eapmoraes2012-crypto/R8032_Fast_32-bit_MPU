@@ -9,7 +9,9 @@
 // INDEF = FFFFFFFFFFFFFFFF (a value with an invalid digit is indefinite). Overflow: OE + PE, +-0.99999999999999E+63; underflow: UE + PE, 0;
 // x / 0: ZE, +-max; 0 / 0: IE, INDEF. An indefinite operand gives INDEF without a flag (FCOM / FCOPP: unordered, IE).
 // Commands (fop[5:4] = type):
-//   0  0 FADD n, 1 FSUB n, 2 FMUL n, 3 FDIV n (ST0 := ST0 op STn), 5 FCOM n (C3 C2 C0)
+//   0  0 FADD n, 1 FSUB n, 2 FMUL n, 3 FDIV n (ST0 := ST0 op STn), 5 FCOM n (C3 C2 C0),
+//      14 FADDK n, 15 FSUBK n (REV12u, R8032 only: ST0 := ST0 +- STn x 10^-k, k = din[7:0] = register A; STn's exponent is lowered by k
+//      before the alignment, so it costs only an 8-bit subtractor in front of xb)
 //   1  5 FCOPP (compares ST0 with ST1 and pops both), 8 FLDM (push the MSX double din, normalized), 9 FSTM (r0 := ST0)
 //   2  0 FLD STn, 1 FXCH n, 2 FSTP STn, 3 FCHS, 4 FABS, 5 FINIT, 8 pop, 9 FSTSW (r0 := byte for F), 10 FLD1, 11 FLDZ
 //   3  0 reads the state ({empties, status word}), 1 reads the next physical register ({r1, r0} = {0, register}), 2 writes the state (din),
@@ -59,6 +61,7 @@ module fpu_bcd_c(
     always @(posedge clk) if (we) begin stk[wi] <= wd; stn[wi] <= badd(mant(wd)); end
 
     wire [1:0] kind = fop[5:4]; wire [3:0] code = fop[3:0];
+    wire arith = (code <= 4'd3) || (code >= 4'd14);       // writes ST0 (FADDK / FSUBK = codes 14 / 15)
     wire [2:0] nn = (kind == 2'd1 || kind == 2'd3) ? 3'd1 : n;
     wire [2:0] ib = top + nn, im1 = top - 3'd1;
     wire ea = emp[top], eb = emp[ib], full = !emp[im1];
@@ -127,7 +130,7 @@ module fpu_bcd_c(
                       default: ;
                   endcase
             2'd1: if (code == 4'd8 && (full || badd(mant(din)))) wsel = W_INDEF;
-            default: if ((ea || eb) ? (code <= 4'd3) : ((na || nb) && code != 4'd5)) wsel = W_INDEF;
+            default: if ((ea || eb) ? arith : ((na || nb) && code != 4'd5)) wsel = W_INDEF;
             endcase
         end
         S_X2: wsel = W_Q;
@@ -210,7 +213,8 @@ module fpu_bcd_c(
         S_IDLE: if (go) begin
             r0s <= 2'd0; popk <= 1'b0; stkb <= 1'b0;
             sa <= ra[7]; xa <= {3'd0, ra[6:0]} - 10'sd64; za <= (ra[6:0] == 7'd0) || (mant(ra) == 56'd0);
-            sb <= rb[7]; xb <= {3'd0, rb[6:0]} - 10'sd64; zb <= (rb[6:0] == 7'd0) || (mant(rb) == 56'd0);
+            sb <= rb[7]; xb <= {3'd0, rb[6:0]} - 10'sd64 - ((kind == 2'd0 && code[3:1] == 3'b111) ? {2'd0, din[7:0]} : 10'd0);
+            zb <= (rb[6:0] == 7'd0) || (mant(rb) == 56'd0);
             case (kind)
             2'd3: begin
                 done <= 1'b1;
@@ -257,10 +261,10 @@ module fpu_bcd_c(
                 else st <= S_NA;
             end
             2'd0: begin
-                op <= code;
+                op <= (code[3:1] == 3'b111) ? {3'd0, code[0]} : code;    // FADDK / FSUBK run as FADD / FSUB (xb already lowered by k)
                 if (ea || eb) begin
                     under; done <= 1'b1;
-                    if (code <= 4'd3) begin we <= 1'b1; wi <= top; emp[top] <= 1'b0; end
+                    if (arith) begin we <= 1'b1; wi <= top; emp[top] <= 1'b0; end
                     if (code == 4'd5) begin c3 <= 1'b1; c2 <= 1'b1; c0 <= 1'b1; end
                 end else if (na || nb) begin
                     done <= 1'b1; c1 <= 1'b0;

@@ -40,7 +40,10 @@ for i in range(N):
     elif r < 25 or depth < 2:
         fop = 0x18; din = rnum() if R.random() < .7 else near(last)
         if depth >= 7 and R.random() < .8: fop = 0x22                    # FSTP: keep room
-    elif r < 60: fop = R.choice(ARITH); n = R.choice([1, 1, 1, R.randrange(8)])
+    elif r < 50: fop = R.choice(ARITH); n = R.choice([1, 1, 1, R.randrange(8)])
+    elif r < 60:                                                         # FADDK / FSUBK: k = din[7:0] (register A), upper bits ignored
+        fop = R.choice([0x0E, 0x0F]); n = R.choice([0, 1, 1, R.randrange(8)])
+        din = (R.getrandbits(56) << 8) | R.choice([0, 1, 2, R.randrange(16), R.randrange(16), R.randrange(256)])
     elif r < 66: fop = R.choice([0x05, 0x15]); n = R.choice([1, R.randrange(8)])
     elif r < 74: fop = R.choice([0x19, 0x19, 0x22, 0x28])
     elif r < 86: fop = R.choice([0x20, 0x21, 0x22, 0x23, 0x24, 0x28, 0x29, 0x2A, 0x2B, 0x19])

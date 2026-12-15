@@ -169,6 +169,8 @@ X('FCOPP', 'ST0,ST1', 'E 80', 40)
 for m, b2, i in (('FDIV', 0x88, 42), ('FMUL', 0x98, 54), ('FSUB', 0x18, 63)):
     X(m, 'st', 'E %02X|1' % b2, i); X(m, 'ST0,st', 'E %02X|2' % b2, i)
 X('FADD', 'st', 'E BC 00|1', 195); X('FADD', 'ST0,st', 'E BC 00|2', 195)
+# REV12u (R8032 only): FADDK / FSUBK ST0,STn: ST0 := ST0 +- STn x 10^-k, k = register A (shift-and-add step of the calculator log / atan / exp algorithms)
+X('FADDK', 'st', 'E BC 28|1', 302); X('FADDK', 'ST0,st', 'E BC 28|2', 302); X('FSUBK', 'st', 'E BC 30|1', 303); X('FSUBK', 'ST0,st', 'E BC 30|2', 303)
 for m, c, i in (('FXCH', 0x08, 196), ('FLD', 0x10, 197), ('FSTP', 0x18, 198), ('FCOM', 0x20, 199)): X(m, 'st', 'E BC %02X|1' % c, i)
 for m, c, i in (('FCHS', 0x40, 200), ('FABS', 0x41, 201), ('FLD1', 0x42, 202)): X(m, '', 'E BC %02X' % c, i)
 for m, c, i in (('FLDM', 0x50, 299), ('FSTM', 0x51, 300), ('FSPM', 0x52, 301)): X(m, '(HL)', 'E BC %02X' % c, i)

@@ -37,6 +37,8 @@ for r in rows:
     out.append(r)
 # new FPU instructions (R8032 and R8064): id, mnemonic, 3rd byte after ED BC, id whose control word (length / operand class) is copied
 NEW = [(299, 'FLDM (HL)', 0x50, 206), (300, 'FSTM (HL)', 0x51, 209), (301, 'FSPM (HL)', 0x52, 210)]
+# REV12u (R8032 only): FADDK / FSUBK ST0, STn (ST0 := ST0 +- STn x 10^-k, k = register A): 8 opcodes each (n = b3[2:0]), control word of FADD ST0,STn
+NEW8 = [(302, 'FADDK ST0, STn', 0x28, 195), (303, 'FSUBK ST0, STn', 0x30, 195)]
 AMB_BC = 0x400                                   # ROM_A[BC] is ambiguous: the 3rd byte selects the entry of ROM_B page amb_idx[BC]
 assert rom_a[0xBC] & AMB_BC
 amb = rd('amb_idx.mem'); pg = amb[0xBC]
@@ -44,6 +46,11 @@ for i, mn, b3, cp in NEW:
     assert ctrl[i] == 0 and rom_b[pg * 256 + b3] == 0 and all(int(r[0]) != i for r in out[1:]), i
     ctrl[i] = ctrl[cp]; ctrl_b[i] = ctrl_b[cp]; rom_b[pg * 256 + b3] = i
     out.append([str(i), mn, 'ED BC %02X' % b3] + [''] * (len(hdr) - 3))
+for i, mn, b3, cp in NEW8:
+    assert ctrl[i] == 0 and all(rom_b[pg * 256 + b3 + j] == 0 for j in range(8)) and all(int(r[0]) != i for r in out[1:]), i
+    ctrl[i] = ctrl[cp]; ctrl_b[i] = ctrl_b[cp]
+    for j in range(8): rom_b[pg * 256 + b3 + j] = i
+    out.append([str(i), mn, 'ED BC --'] + [''] * (len(hdr) - 3))
 rom_b = list(rom_b)
 c2 = list(ctrl); cb2 = list(ctrl_b)
 for i in (67, 78, 79, 90):                       # absolute address: 8 -> 4 bytes
@@ -58,4 +65,4 @@ open('instr_ids.csv', 'w', encoding='utf-8').write('\n'.join(';'.join(r) for r i
 open('removed_ids.txt', 'w').write('R8032: reserved ED-page instruction ids (they decode as undefined ED opcodes)\n' +
     ''.join('%3d  %-12s %s\n' % (i, gone[i][1], gone[i][0]) for i in sorted(gone)))
 na = sum(1 for x, y in zip(rom_a, ra2) if x != y); nb = sum(1 for x, y in zip(rom_b, rb2) if x != y)
-print('removed ids: %d (Q, WAKE, FPU); ROM_A entries cleared %d, ROM_B entries changed %d; new FPU ids %d' % (len(gone), na, nb, len(NEW)))
+print('removed ids: %d (Q, WAKE, FPU); ROM_A entries cleared %d, ROM_B entries changed %d; new FPU ids %d' % (len(gone), na, nb, len(NEW) + len(NEW8)))

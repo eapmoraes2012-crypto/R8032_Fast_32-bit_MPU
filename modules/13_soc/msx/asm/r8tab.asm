@@ -404,6 +404,11 @@ MN_FADD:
         dw 25
         db 030h,001h,012h,0FFh,002h,001h,0BCh,004h,000h,001h,000h,030h,002h,001h,02Eh,012h
         db 0FFh,002h,001h,0BCh,004h,000h,002h,000h,0FFh
+MN_FADDK:
+        db "FADD","K"+80h
+        dw 25
+        db 030h,001h,012h,0FFh,002h,001h,0BCh,004h,028h,001h,000h,030h,002h,001h,02Eh,012h
+        db 0FFh,002h,001h,0BCh,004h,028h,002h,000h,0FFh
 MN_FCHS:
         db "FCH","S"+80h
         dw 9
@@ -484,6 +489,11 @@ MN_FSUB:
         dw 21
         db 020h,001h,012h,0FFh,002h,004h,018h,001h,000h,020h,002h,001h,02Eh,012h,0FFh,002h
         db 004h,018h,002h,000h,0FFh
+MN_FSUBK:
+        db "FSUB","K"+80h
+        dw 25
+        db 030h,001h,012h,0FFh,002h,001h,0BCh,004h,030h,001h,000h,030h,002h,001h,02Eh,012h
+        db 0FFh,002h,001h,0BCh,004h,030h,002h,000h,0FFh
 MN_FXCH:
         db "FXC","H"+80h
         dw 12
