@@ -131,7 +131,7 @@ id;mnemonic;hex
 129;RESL bbbbb, tt;ED 32 --
 130;SETW bbbb, tt;ED 2F --
 131;SETL bbbbb, tt;ED 31 --
-132;DJNZW nn;ED 2E -- --
+132;(removed in R8032: REV13) DJNZW nn;ED 2E -- --
 133;JRW cc, nn;ED 2A -- -- --
 134;JRW nn;ED 2D -- --
 135;JPL (vv);ED 2A --
@@ -142,15 +142,15 @@ id;mnemonic;hex
 140;(removed in R8032: Q (64-bit)) JPQ cc, (vv);ED 2A --
 141;(removed in R8032: Q (64-bit)) JPQ cc, nnnnnnnn;ED 2A -- -- : --
 142;(removed in R8032: Q (64-bit)) JPQ nnnnnnnn;ED 2B -- : --
-143;SARB u;ED 29 --
+143;(removed in R8032: REV13) SARB u;ED 29 --
 144;SARW rr;ED 29 --
 145;SARL rr;ED 29 --
 146;(removed in R8032: Q (64-bit)) SARQ rr;ED 29 --
-147;SHLB u;ED 29 --
+147;(removed in R8032: REV13) SHLB u;ED 29 --
 148;SHLW rr;ED 29 --
 149;SHLL rr;ED 29 --
 150;(removed in R8032: Q (64-bit)) SHLQ rr;ED 29 --
-151;SHRB u;ED 28 --
+151;(removed in R8032: REV13) SHRB u;ED 28 --
 152;SHRW rr;ED 28 --
 153;SHRL rr;ED 28 --
 154;(removed in R8032: Q (64-bit)) SHRQ rr;ED 28 --
@@ -162,11 +162,11 @@ id;mnemonic;hex
 160;RRCW rr;ED 07 --
 161;RRCL rr;ED 07 --
 162;(removed in R8032: Q (64-bit)) RRCQ rr;ED 07 --
-163;INW rr, (C);ED 27 --
-164;INL rr, (C);ED 27 --
+163;(removed in R8032: REV13) INW rr, (C);ED 27 --
+164;(removed in R8032: REV13) INL rr, (C);ED 27 --
 165;(removed in R8032: Q (64-bit)) INQ rr, (C);ED 27 --
-166;OUTW (C), rr;ED 27 --
-167;OUTL (C), rr;ED 27 --
+166;(removed in R8032: REV13) OUTW (C), rr;ED 27 --
+167;(removed in R8032: REV13) OUTL (C), rr;ED 27 --
 168;(removed in R8032: Q (64-bit)) OUTQ (C), rr;ED 27 --
 169;CPLW rr;ED 26 --
 170;CPLL rr;ED 26 --
@@ -186,12 +186,12 @@ id;mnemonic;hex
 184;FENCE;ED A5
 185;ISYNC;ED A6
 186;PGINV (uu);ED C4~FC
-187;XCHGL rr, (rr’);ED AC --
+187;(removed in R8032: REV13) XCHGL rr, (rr’);ED AC --
 188;(removed in R8032: Q (64-bit)) XCHGQ rr, (rr’);ED AC --
-189;CASL (rr’), rr;ED AD --
+189;(removed in R8032: REV13) CASL (rr’), rr;ED AD --
 190;(removed in R8032: Q (64-bit)) CASQ (rr’), rr;ED AD --
-191;SVCTX (uu);ED AE --
-192;LDCTX (uu);ED AE --
+191;(removed in R8032: REV13) SVCTX (uu);ED AE --
+192;(removed in R8032: REV13) LDCTX (uu);ED AE --
 193;FSAVE (uu);ED AF --
 194;FRSTR (uu);ED AF --
 195;FADD ST0, STn;ED BC --

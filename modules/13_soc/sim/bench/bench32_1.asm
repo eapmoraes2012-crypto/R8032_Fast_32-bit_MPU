@@ -29,7 +29,8 @@ start:
         ldl ax,01010101h
 i_lp:   ldl (hl),ax
         addl hl,de
-        djnzw i_lp
+        decw bc                 ; REV13: DJNZW removed -> DECW BC + JR NZ
+        jr nz,i_lp
         ldl ix,1000h            ; p = FLAGS + i
         ldl de,3                ; prime = 2i + 3
         ldl hl,1000h+8190       ; end of the flags (AX shares its low byte with A)

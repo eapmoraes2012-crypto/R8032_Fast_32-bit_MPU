@@ -4,7 +4,7 @@
 # The semantics was INFERRED from the mnemonics, the decode ROM and the instructions that already existed: see ../R8032_ASSUMPTIONS.txt.
 # uop index = 256 + id (instr_ids.csv). The registers come from the 3rd byte fields (b3): fpos=1 -> destination b3[5:3], source A b3[2:0];
 # fpos=0 -> destination b3[2:0], source A b3[5:3]; source B is always b3[2:0]. Codes: 000 BC, 010 DE, 011 IY, 100 HL, 101 IX, 111 AX.
-# uop bits [95..105]: [95] r8 (the destination field is an 8-bit Z80 register: SARB/SHLB/SHRB), [96] ccf (condition coming from b3[5:3]),
+# uop bits [95..105]: [95] r8 (unused since REV13: it was the 8-bit destination of SARB/SHLB/SHRB), [96] ccf (condition coming from b3[5:3]),
 #   [97] ccinv (opposite condition: skip branch of CALL cc / RET cc).  immsel with isz = 1 / 2: bit number in b3[6:3] / b3[7:3].
 #   [98] mdu (multiplication/division; the alu field becomes the command: 0-3 triggers MULU/MULS/DIVU/DIVS, 8+n reads result n, 16 keeps the high part of the dividend),
 #   [99] r8b (source B = 8-bit Z80 register), [100] bb2 (source B field in the 2nd byte), [101] crk (LDCR/STCR: CR in b3[7:3]).
@@ -21,11 +21,12 @@ def uop(**k):
     for n, x in k.items(): v |= x << POS[n]
     return v
 FPU_IDS = {41, 44, 45, 46, 47, 48, 49, 50, 52, 55, 56, 57, 58, 59, 60, 61, 64, 65, 66} | set(range(203, 211)) | {296, 297, 298}   # REV12h: FPU instructions the mini-FPU does not have: reserved (no uops)
+REV13_IDS = {132, 143, 147, 151, 163, 164, 166, 167, 187, 189, 191, 192}   # REV13: DJNZW, SARB/SHLB/SHRB, INW/INL/OUTW/OUTL, XCHGL, CASL, SVCTX/LDCTX
 def aplica(uops, livre):
     """adds the R8032 integer instructions; 'livre' = 1st free chain entry; returns the new 1st free entry"""
     nextfree = [livre]; memo = {}
     def chain(i, ulist):
-        if i in FPU_IDS: return                                  # REV12h: not in the mini-FPU
+        if i in FPU_IDS or i in REV13_IDS: return                # REV12h: not in the mini-FPU; REV13: removed (area)
         nxt = None
         for k in reversed(ulist[1:]):
             k = dict(k)

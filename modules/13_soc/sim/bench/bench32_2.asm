@@ -37,6 +37,7 @@ c_bit:  shlw de
 c_nx:   dec a
         jr nz,c_bit
         incl hl
-        djnzw c_byte
+        decw bc                 ; REV13: DJNZW removed -> DECW BC + JR NZ
+        jr nz,c_byte
         ld (RESULT),de
         jp DONE

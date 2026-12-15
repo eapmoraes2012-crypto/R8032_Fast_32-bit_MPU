@@ -12,7 +12,7 @@ module tb_soc_mon;
     r8032_soc #(.INIT_CYC(2000), .BOOT_WORDS(4096), .INIT_IMG(1)) dut(.clk(clk), .rst(rst), .irq(1'b0),
         .io_we(1'b0), .io_re(1'b0), .io_a(8'd0), .io_wd(8'd0), .io_rd(io_rd), .io_oe(io_oe), .io_x_we(iox_we), .io_x_re(iox_re), .io_x_a(iox_a), .io_x_wd(iox_wd), .io_x_rd(8'h00), .port_c(8'd0),
         .sb_we(sb_we), .sb_re(sb_re), .sb_a(sb_a), .sb_wd(sb_wd), .sb_rd(sb_rd), .fm_we(fm_we), .fm_re(fm_re), .fm_a(fm_a), .fm_wd(fm_wd), .fm_rd(fm_rd), .fifo_irq(fifo_irq), .fifo_rst(fifo_rst),
-        .native32(nat), .clk_sel(csel), .is_z80(z80), .is_rom(rom), .mode_busy(mbusy), .dbg_pc(dbg_pc), .dbg_f(dbg_f), .dbg_sig(dbg_sig), .gov_cv(cv),
+        .native32(nat), .clk_sel(csel), .is_z80(z80), .is_rom(rom), .mode_busy(mbusy), .dbg_pc(dbg_pc), .dbg_f(dbg_f), .gov_cv(cv),
         .fl_busy_i(fbi), .fl_busy_d(fbd), .mmu_en(), .mmu_user(),
         .i_fault(i_fault), .d_fault(d_fault), .i_cause(ic), .d_cause(dc),
         .init_done(init_done), .s_cke(s_cke), .s_cs_n(s_cs_n), .s_ras_n(s_ras_n), .s_cas_n(s_cas_n), .s_we_n(s_we_n), .s_dqm(s_dqm), .s_ba(s_ba), .s_a(s_a),

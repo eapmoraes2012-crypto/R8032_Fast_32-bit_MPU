@@ -51,22 +51,34 @@ R8032: reserved ED-page instruction ids (they decode as undefined ED opcodes)
 121  Q (64-bit)   CALLQ nnnnnnnn
 123  Q (64-bit)   RETQ cc
 125  Q (64-bit)   RETQ
+132  REV13        DJNZW nn
 139  Q (64-bit)   JPQ (vv)
 140  Q (64-bit)   JPQ cc, (vv)
 141  Q (64-bit)   JPQ cc, nnnnnnnn
 142  Q (64-bit)   JPQ nnnnnnnn
+143  REV13        SARB u
 146  Q (64-bit)   SARQ rr
+147  REV13        SHLB u
 150  Q (64-bit)   SHLQ rr
+151  REV13        SHRB u
 154  Q (64-bit)   SHRQ rr
 158  Q (64-bit)   RLCQ rr
 162  Q (64-bit)   RRCQ rr
+163  REV13        INW rr, (C)
+164  REV13        INL rr, (C)
 165  Q (64-bit)   INQ rr, (C)
+166  REV13        OUTW (C), rr
+167  REV13        OUTL (C), rr
 168  Q (64-bit)   OUTQ (C), rr
 171  Q (64-bit)   CPLQ rr
 174  Q (64-bit)   NEGQ rr
 179  single core  WAKE
+187  REV13        XCHGL rr, (rr’)
 188  Q (64-bit)   XCHGQ rr, (rr’)
+189  REV13        CASL (rr’), rr
 190  Q (64-bit)   CASQ (rr’), rr
+191  REV13        SVCTX (uu)
+192  REV13        LDCTX (uu)
 203  FPU          FRINT
 204  FPU          FILD (QHL)
 205  FPU          FLD32 (QHL)

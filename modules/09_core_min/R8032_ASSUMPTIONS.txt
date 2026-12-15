@@ -1,3 +1,7 @@
+REV13 (2026-12-14): to save FPGA area, the bank prefixes (ED 0B/0D/0E, N0-N7) and the instructions DJNZW, SARB/SHLB/SHRB,
+INW/INL/OUTW/OUTL, XCHGL, CASL, SVCTX/LDCTX were REMOVED: they are undefined ED opcodes (2-byte NOP; cause 7 with CR14.TE = 1).
+The text below about them is history.
+
 R8032 NOTE (27/11/2026): this file is the list of assumptions of the R8032 (32-bit CPU, no FPU and
 no 64-bit resources). Summary: sizes are B = 8, W = 16, L = 32 bits only (the Q size and every Q instruction do not exist: they are undefined ED
 opcodes); registers are 32 bits (W writes preserve the upper 16 bits, L writes replace the register); absolute addresses (nnnn) are 4 bytes; MLTxL gives

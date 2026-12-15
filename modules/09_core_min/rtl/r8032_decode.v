@@ -26,7 +26,6 @@ module r8032_decode #(
     output wire [1:0] pen_code,  // 0 none, 1 BR_D, 2 BR_X, 3 BR_M
     output wire       has_cond,  // a "false condition" variant exists
     output wire       is_z80,    // Z80 ED instruction (Z80 mode)
-    output wire       bankable,  // accepts bank prefix (ED 0B/0E/0D)
     output wire [3:0] len1       // REV5b: the length field of the control ROM for id (+1 clock, combinational LUT ROM): registered by the core it equals len (+2)
 );
     localparam NPAGES = 33;
@@ -86,5 +85,4 @@ module r8032_decode #(
     assign pen_code = c_q[25:24];
     assign has_cond = c_q[26];
     assign is_z80   = c_q[27];
-    assign bankable = c_q[28];
 endmodule

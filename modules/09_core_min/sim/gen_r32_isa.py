@@ -4,6 +4,7 @@
 #     (2-byte NOP, or cause-7 exception when CR14.TE = 1) - the same behaviour as an undefined ED opcode on the Z80;
 #   * REV12h: mini-FPU (BCD): the FPU instructions it does not have are REMOVED in the same way (undefined ED opcode, 2-byte NOP / cause 7);
 #     of the FPU instructions added to the R8064 (ids 296-301) only FLDM / FSTM / FSPM exist in the R8032;
+#   * REV13: DJNZW, SARB/SHLB/SHRB, INW/INL/OUTW/OUTL, XCHGL, CASL, SVCTX/LDCTX are REMOVED in the same way (area);
 #   * the absolute forms LDW/LDL (nnnnnnnn),rr and rr,(nnnnnnnn) take a 32-bit address: (nnnn), 4 bytes, so their length goes from 11 to 7 bytes;
 #   * MLTSL/MLTUL LAX,rr give DE:AX = AX * rr; DIVSL/DIVUL DE:AX,rr give AX = quotient, DE = remainder.
 # Outputs (this folder): rom_ed_a.mem, rom_ed_b.mem, ctrl.mem, ctrl_b.mem (bank bit kept from the base ctrl_b.mem), instr_ids.csv,
@@ -22,6 +23,8 @@ def removed(mn):
 # REV12h: mini-FPU (MSX BCD doubles, 08_fpu/bcd): only the FPU instructions it does not have are removed (transcendentals, square root,
 #   FRINT, constants other than 0 / 1, binary / integer loads and stores, remainders); FATN / FEXP / FPOW are not added
 FPU_IDS = {41, 44, 45, 46, 47, 48, 49, 50, 52, 55, 56, 57, 58, 59, 60, 61, 64, 65, 66} | set(range(203, 211))
+# REV13 (area): rarely used instructions removed: DJNZW, SARB/SHLB/SHRB, INW/INL/OUTW/OUTL, XCHGL, CASL, SVCTX/LDCTX
+REV13_IDS = {132, 143, 147, 151, 163, 164, 166, 167, 187, 189, 191, 192}
 RENAME = [('(QHL)', '(HL)'), ('(QIX+dd)', '(IX+dd)'), ('(QIY+dd)', '(IY+dd)'), ('(nnnnnnnn)', '(nnnn)'),
           ('ADCL AX, rr', 'ADCL rr, rr’'), ('ADCW HL, rr', 'ADCW rr, rr’'),
           ('MLTSL QA, rr', 'MLTSL LAX, rr'), ('MLTUL AX, rr', 'MLTUL LAX, rr'),
@@ -29,7 +32,7 @@ RENAME = [('(QHL)', '(HL)'), ('(QIX+dd)', '(IX+dd)'), ('(QIY+dd)', '(IY+dd)'), (
 gone = {}; out = [hdr]
 for r in rows:
     i, mn = int(r[0]), r[1]
-    why = (removed(mn) or ('FPU' if i in FPU_IDS else None)) if i else None
+    why = (removed(mn) or ('FPU' if i in FPU_IDS else 'REV13' if i in REV13_IDS else None)) if i else None
     if why: gone[i] = (mn, why); r = [r[0], '(removed in R8032: %s) %s' % (why, mn)] + r[2:]
     else:
         for o, n in RENAME: mn = mn.replace(o, n)
@@ -58,4 +61,4 @@ open('instr_ids.csv', 'w', encoding='utf-8').write('\n'.join(';'.join(r) for r i
 open('removed_ids.txt', 'w').write('R8032: reserved ED-page instruction ids (they decode as undefined ED opcodes)\n' +
     ''.join('%3d  %-12s %s\n' % (i, gone[i][1], gone[i][0]) for i in sorted(gone)))
 na = sum(1 for x, y in zip(rom_a, ra2) if x != y); nb = sum(1 for x, y in zip(rom_b, rb2) if x != y)
-print('removed ids: %d (Q, WAKE, FPU); ROM_A entries cleared %d, ROM_B entries changed %d; new FPU ids %d' % (len(gone), na, nb, len(NEW)))
+print('removed ids: %d (Q, WAKE, FPU, REV13); ROM_A entries cleared %d, ROM_B entries changed %d; new FPU ids %d' % (len(gone), na, nb, len(NEW)))

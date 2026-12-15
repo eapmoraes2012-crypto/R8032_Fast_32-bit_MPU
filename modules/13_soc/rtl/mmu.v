@@ -9,7 +9,7 @@
 //  Translation interface: v_req/ready (accepted when v_req&&ready); 2 stages (1: compare all entries -> vector mt2; 2: selection+permissions), 1 translation per clock; hit latency = 2 clocks;
 //  p_valid is a 1-clock pulse (the consumer has to accept it). TLB miss: table walker through the same m_req/m_accept/m_done protocol as the cache.
 //  With en=0 the address passes straight through.
-module mmu #(parameter NENT = 16, parameter STATS = 1)(
+module mmu #(parameter NENT = 16)(
     input  wire        clk, rst,
     input  wire        en, user,
     input  wire [7:0]  asid,
@@ -29,8 +29,7 @@ module mmu #(parameter NENT = 16, parameter STATS = 1)(
     output reg         m_req,
     output reg  [20:0] m_addr,
     input  wire        m_accept, m_done,
-    input  wire [31:0] m_rdata,
-    output reg  [31:0] st_hit, st_miss, st_walk, st_fault
+    input  wire [31:0] m_rdata
 );
     // ---------------- TLB
     reg [NENT-1:0] e_v, e_big, e_g, e_r, e_w, e_x, e_u, e_a, e_d;
@@ -95,7 +94,7 @@ module mmu #(parameter NENT = 16, parameter STATS = 1)(
         m_req <= m_req & ~m_accept;
         if (rst) begin
             s1_valid <= 0; s2_valid <= 0; s2_stale <= 0; e_v <= 0; fs_busy <= 0; fs_i <= 0; ws <= W_IDLE; restart <= 0; wf_valid <= 0; m_req <= 0; rr <= 0;
-            st_hit <= 0; st_miss <= 0; st_walk <= 0; st_fault <= 0; lvl <= 0; wf_cause <= 0;
+            lvl <= 0; wf_cause <= 0;
         end else begin
             // ---- stage 1
             if (accept) begin s1_valid <= 1; s1_en <= en; s1_addr <= v_addr; s1_acc <= v_acc; s1_user <= user; s1_asid <= asid; s1_root <= root_ppn; end
@@ -104,8 +103,6 @@ module mmu #(parameter NENT = 16, parameter STATS = 1)(
             else if (p_valid) begin s2_valid <= 0; wf_valid <= 0; end
             if (flush_any && (s2_valid || adv)) s2_stale <= 1;
             if (p_valid) begin
-                if (s2_en && s2_canon && hit) if (STATS) st_hit <= st_hit + 1;
-                if (p_fault) if (STATS) st_fault <= st_fault + 1;
             end
             // ---- flush
             if (fl_all) e_v <= 0;
@@ -118,7 +115,7 @@ module mmu #(parameter NENT = 16, parameter STATS = 1)(
             // ---- walker
             case (ws)
                 W_IDLE: if (need_walk && !(accept)) begin
-                    if (STATS) begin st_miss <= st_miss + 1; st_walk <= st_walk + 1; end lvl <= 2'd1; restart <= 0;
+                    lvl <= 2'd1; restart <= 0;
                     if (s2_root[19:11] != 0) begin wf_valid <= 1; wf_cause <= 3'd4; end
                     else begin ws <= W_REQ; m_req <= 1; m_addr <= {s2_root[10:0], s2_addr[31:22]}; end
                 end

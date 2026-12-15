@@ -12,7 +12,7 @@ ROMs (sim/, the SOURCE; ../rt_core.sh copies them to the other folders):
      gen_z80_rom.py  -> microcode of the real Z80 (main page, CB, DD/FD, DDCB/FDCB and the Z80 ED ones); header describes uop bits 80-94
      gen_r32_rom.py  -> microcode of the R8032 ED-page extensions (16/32 bits, MUL/DIV, system); assumptions in ../R8032_ASSUMPTIONS.txt
 Tests:
-  sim/tb_*.v         -> unit programs (core, bank prefixes, sequencer, blocks, I/O, IRQ, EI delay, LD A,I, word crossing, EXINI, CPL/NEG)
+  sim/tb_*.v         -> unit programs (core, former bank prefixes as NOPs, sequencer, blocks, I/O, IRQ, EI delay, LD A,I, word crossing, EXINI, CPL/NEG)
   sim_z80/           -> tb_z80core.v: 2 random programs + 20,000 ZEXDOC instructions step by step against 12_z80/ref/z80ref.c (vec/)
   sim/z80t/          -> z80rand.py: random free-running Z80 programs against a Python model
   sim_r32/           -> gen_r32_prog.py (model + random program) and tb_r32core.v (step by step and +livre free-running); gen_vectors.sh <N> <seeds...>

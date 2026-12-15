@@ -1,6 +1,6 @@
 # R8032 — Fast 32-bit CPU for the MSX — Datasheet
 
-> **Edition 1.12 · December 7, 2026 · design revision R8032-REV12k**
+> **Edition 1.13 · December 14, 2026 · design revision R8032-REV13**
 >
 > The R8032 is a 32-bit design: the internal datapath and buses are 32 bits wide, with no 64-bit instructions. REV12 runs the REV6 pipeline (fusion, 1-clock chains) with the REV10 improvements at **42.95 MHz (cartridge) / 43.2 MHz (self-test)**, with the REV12g memory system (burst line fills, speculative D-cache reads) and a **mini-FPU** that computes in the MSX BCD double format (section 5.2). With the FPU the clock is 35.8 MHz (cartridge) / 36 MHz (self-test); without it (REV12g) 42.95 / 43.2 MHz, 14/14 on the board.
 
@@ -11,13 +11,13 @@ The R8032 is a 32-bit CPU binary compatible with the Z80 and the R800. It is imp
 **Main features**
 
 - **One core with five operating modes:** Z80 in ROM, Z80 in DRAM, R800 in ROM, R800 in DRAM and native 32-bit. A timing governor reproduces the original Z80 and R800 instruction times in the first four modes (chapter 3).
-- **Registers:** 32-bit registers accessed in three sizes: B (8 bits), W (16) and L (32). There is a shadow set and eight bank registers N0 to N7, reached through prefixes.
+- **Registers:** 32-bit registers accessed in three sizes: B (8 bits), W (16) and L (32). There is a shadow set, switched by EXX and EX AF,AF'.
 - **Pipeline:** an overlapped two-stage decoder with static branch prediction and a return stack, followed by a 7-stage execution pipeline with forwarding. The 32-bit ALU is split in two 16-bit halves (stages X2/X3); REV2 also forwards its complete result from X2. In native mode a simple main-page instruction issues every clock (REV4; REV3: every 2 clocks; REV1: 4), with an X1 bypass for a dependent one.
 - **Integer extensions:** 16/32-bit arithmetic, logic, shifts, bit operations, loads with 32-bit absolute addresses and 16-bit displacements, 32-bit stack, jumps, calls and returns, I/O by size, CAS/XCHG, and multiply/divide (8×8, 16×16, 32×32 → 64; 16/8, 32/16, 64/32).
 - **Internal bus:** 32 bits everywhere — fetch (4 bytes per request), data (4-byte words with byte enables), caches, arbiter, boot copier, exchange buffer and SDRAM controller (one SDRAM word per access, the native width of the embedded SDRAM).
 - **Memory:** 4 KB instruction cache and 4 KB data cache (direct-mapped, 16-byte lines, write-through data cache with a 4-entry write buffer). MMU with instruction and data TLBs and **Sv32** paging (2 levels, 4 KB pages and 4 MB megapages). Physical memory is the board's embedded 32-bit SDRAM (8 MB).
 - **MSX memory:** a 4 MB MSX memory mapper and a 2 MB MegaRAM inside the physical memory, usable in every mode.
-- **System:** supervisor and user modes, exceptions, a system call, a 32-bit timer comparator, atomic CAS and XCHG, and a 64-byte context save and load (SVCTX/LDCTX).
+- **System:** supervisor and user modes, exceptions, a system call, and a 32-bit timer comparator.
 - **MSX interface:** a message protocol on I/O ports 0Bh to 0Dh with 2 KB FIFOs. The 16 KB exchange buffer holds the boot image. REV12q: on the R8032 cartridge board (`r8032_cart2_top`: A8–A15 and /SLTSL wired) the buffer is also the MSX window at 8000h–BFFFh of the cartridge's slot (zero wait, `r8032_slot_win`), and the core reads/writes it at physical 800000h (32-bit data accesses outside the cache); port EDh reads 57h there and the monitor reports the window in HELLO and serves WPUT/WGET by CPU copies. The V9968_Cartridge board has no window.
 - **Software:** a resident monitor, `R8032.COM` and the `r8032io` driver for MSX-DOS, and the R8032AS assembler that runs on the MSX (section 8.5).
 
@@ -50,7 +50,7 @@ The SoC has four parts:
 ### 2.1 Core pipeline
 
 - **Fetch:** a 32-byte prefetch queue (eight 32-bit words) is filled by 4-byte requests to the I cache, back to back while there is room. REV3, MMU off: the fetch is pipelined — in the clock a word arrives the core offers the next one (`i_nxt`, with its address `i_addr_n` translated in parallel by a copy of the MSX mapper) and the memory system sends it to the I cache at once (the I cache accepts one access per clock, `B2B = 1`): one 4-byte fetch per clock (4 bytes per clock; REV2: one every 2 clocks). The memory system acks a word only if it is the one of the address requested in that clock, so after a branch the core requests the target at once — in the flush clock itself for a branch resolved in X2 — and a word still in flight for the old address is discarded (parameter `FMATCH`, set in the SoC; a simple memory without that guarantee uses the REV2 withdraw protocol). With the MMU on, the fetch works as in REV2. A 13-byte aligner (four consecutive queue words plus a byte shift) presents the instruction window to the decoder; a second aligner port (REV2) presents the window of the NEXT instruction (current offset + length).
-- **Decoder, stage A:** captures the window, removes the prefixes (DD/FD, CB, ED and the bank prefixes) and reads the ED decoder ROMs (ROM_A, ROM_B) and the main-page ROM. It then reads the first micro-operation and computes the instruction length. REV2 (native mode): in the clock the length becomes known, the instruction goes to stage B and the next one is loaded straight from the second aligner port, so stage A takes one main-page instruction every 2 clocks and one ED instruction every 3 (the ED decoder id is used 1 clock after the window). A window is taken as soon as the whole main-page instruction (length table `mlen`, generated from `mainctrl.mem`), 3 bytes of an ED instruction or 4 bytes of a DD/FD/bank-prefixed one are in the queue. REV3: when stage A is empty and waiting for exactly the word that arrives, the instruction is loaded straight from the fetch data (one clock before it is in the queue); every window records how many of its bytes are valid, so an instruction taken through the capture register also goes to B as soon as its length is known; and when the last micro-operation of a chain issues, the micro-operation ROM already reads the first one of the instruction in stage A. REV4: a window loaded straight into stage A has its main-page control word and its first micro-operation read in the load clock (lookahead, address taken from the window itself), so stage A passes a main-page instruction to B in the clock after it received it: one instruction per clock. ED-page instructions still take 3 clocks (ED decoder).
+- **Decoder, stage A:** captures the window, removes the prefixes (DD/FD, CB, ED) and reads the ED decoder ROMs (ROM_A, ROM_B) and the main-page ROM. It then reads the first micro-operation and computes the instruction length. REV2 (native mode): in the clock the length becomes known, the instruction goes to stage B and the next one is loaded straight from the second aligner port, so stage A takes one main-page instruction every 2 clocks and one ED instruction every 3 (the ED decoder id is used 1 clock after the window). A window is taken as soon as the whole main-page instruction (length table `mlen`, generated from `mainctrl.mem`), 3 bytes of an ED instruction or 4 bytes of a DD/FD-prefixed one are in the queue. REV3: when stage A is empty and waiting for exactly the word that arrives, the instruction is loaded straight from the fetch data (one clock before it is in the queue); every window records how many of its bytes are valid, so an instruction taken through the capture register also goes to B as soon as its length is known; and when the last micro-operation of a chain issues, the micro-operation ROM already reads the first one of the instruction in stage A. REV4: a window loaded straight into stage A has its main-page control word and its first micro-operation read in the load clock (lookahead, address taken from the window itself), so stage A passes a main-page instruction to B in the clock after it received it: one instruction per clock. ED-page instructions still take 3 clocks (ED decoder).
 - **Branch prediction:** stage A predicts JP nn, JR e, CALL nn, RET (16-entry return stack), the backward conditional branches (JR cc, DJNZ, JP cc) and, in REV2, the repeat of the block instructions (LDIR, CPIR, INIR, OTIR and the decrementing forms: target = own address), and restarts the fetch at the target at once. Stage X2 verifies each prediction; a wrong prediction flushes the front end and restores the return stack to the state its branch saw in stage A (a taken RET cc also pops it). REV2 (native mode): a taken, unpredicted branch whose target is the next instruction (the SKIP micro-operation of CALL cc / RET cc with a false condition) does not flush: only the remaining micro-operations of that instruction are discarded.
 - **Decoder, stage B:** holds the complete decoded candidate (register indices, interlocks). REV4 (native mode): the register-file indices are computed from stage A in the transfer clock, so B issues in the clock it received the instruction (REV2/REV3: 1 clock later). Issue floor (REV4, native mode): the first micro-operation of an instruction may issue 1 clock after the previous micro-operation; a dependent one gets the producer's X2 value through an X1 bypass. Still 2 clocks: between the micro-operations of a chain, a flag reader in X2 (ADC/SBC/RL/RR carry, DAA, branch condition) right after a flag writer. REV2/REV3: one micro-operation every 2 clocks, dependent or not. In every revision: 4 clocks between a load / IN / MUL-DIV read and a micro-operation that reads its result; 4 clocks before a micro-operation that reads F as an operand (PUSH AF); 3 clocks after a MUL/DIV micro-operation. The next micro-operation of a chain is read from the ROM in the clock its predecessor issues. REV1 issued one micro-operation every 4 clocks (5 after a load). In the governed modes B still waits 4 clocks per instruction for the timing table.
 - **REV6 (native mode):**
@@ -104,7 +104,6 @@ The core is single. The five modes come from three configuration signals: `nativ
 - **Architectural registers:** AX (accumulator), BC, DE, HL, IX, IY, SP and PC, all 32 bits. The Z80 registers are their low parts: A and F, BC, DE, HL, IX, IY, SP and PC. A 16-bit (W) or 8-bit write preserves the upper bits, as the Z80 does with 8 bits inside 16; a 32-bit (L) write replaces the whole register.
 - **WX:** an extra 32-bit working register.
 - **Shadow set:** AX', BC', DE' and HL', switched by EXX and EX AF,AF'. EXINI (`ED 09`) undoes both switches.
-- **Bank registers:** N0 to N7, reached through the bank prefixes (section 4.2).
 
 **Registers addressable in the ED extensions** (3-bit `rr` field):
 
@@ -133,21 +132,15 @@ The bank has 64 entries of 32 bits (`regfile32.v`): three read ports and one wri
 | 12, 13 | internal temporaries |
 | 14 | I (interrupt vector register) |
 | 15 | R (holds the value written by LD R,A) |
-| 16 to 23 | N0 to N7 (bank registers) |
+| 16 to 23 | unused (REV12 and earlier: bank registers N0 to N7) |
 | 24 | internal temporary |
 | 32 to 63 | control registers CR00 to CR31 |
 
 EXX swaps BC/DE/HL with BC'/DE'/HL', and EX AF,AF' swaps AX with AX'. The swap is a register-mapping change; no data moves.
 
-### 4.2 Bank prefixes
+### 4.2 No bank prefixes
 
-| Prefix | Effect |
-| --- | --- |
-| ED 0B | shadow bank: the instruction uses BC', DE', HL' and AX' (as EXX, instruction, EXX) |
-| ED 0E | bank N0 to N3: BC → N0, DE → N1, HL → N2, AX → N3 |
-| ED 0D | bank N4 to N7: BC → N4, DE → N5, HL → N6, AX → N7 |
-
-A prefixed instruction is illegal when it uses IX, IY, SP or PC (never banked), has an 8-bit operand in an N bank, has no bankable operand, or is longer than 12 bytes. An illegal prefixed instruction executes as a NOP with no write (cause 7 with TE = 1).
+REV13 removes the bank prefixes ED 0B (shadow bank), ED 0E (N0 to N3) and ED 0D (N4 to N7). They are undefined ED opcodes: a 2-byte NOP with CR14.TE = 0, cause 7 with TE = 1. The shadow registers stay reachable through EXX and EX AF,AF'.
 
 ### 4.3 Control registers
 
@@ -195,15 +188,14 @@ The set starts from the Z80 and adds extensions through the ED prefix:
 
 - **The whole Z80 set,** including the undocumented instructions (IXH/IXL/IYH/IYL, SLL, IN F,(C), OUT (C),0, DD CB / FD CB with a register copy). It is verified instruction by instruction against a reference Z80 model, including ZEXDOC (chapter 11).
 - **The R800 multiplications** MULUB and MULUW (MLTUB/MLTUW).
-- **The R8032 extensions** (140 forms, 97 mnemonics, Appendix C):
+- **The R8032 extensions** (126 forms, 83 mnemonics, Appendix C):
   - arithmetic and logic: 16/32-bit ADD, ADC, SUB, SUBC, AND, OR, XOR, CMP, INC, DEC, CPL, NEG; 1-bit shifts and rotations (SAR, SHL, SHR, RLC, RRC); BIT/SET/RES on 16 and 32 bits;
   - loads and stack: LDW/LDL register, immediate, (rr), (nnnn) with a **32-bit absolute address**, (IX+dd)/(IY+dd) with a 16-bit displacement; PUSHL/POPL;
-  - control flow: JRW/DJNZW (16-bit relative), JPL (32-bit absolute, through a register, conditional), CALLL, RETL;
+  - control flow: JRW (16-bit relative), JPL (32-bit absolute, through a register, conditional), CALLL, RETL;
   - multiply and divide: MLTSB/MLTUB, MLTSW/MLTUW (→ DE:HL), MLTSL/MLTUL LAX,rr (→ **DE:AX** = AX × rr, 64-bit product); DIVSB/DIVUB, DIVSW/DIVUW (DE:AX / rr), DIVSL/DIVUL (**DE:AX 64-bit / rr 32-bit** → AX quotient, DE remainder);
-  - atomics: CASL, XCHGL;
-  - I/O and system: INW/INL, OUTW/OUTL on port (C); MFCR, MTCR, LDCR, STCR, PGINV, FLUSH, PROT, RESET, STDBY, SCALL, SYSRT, JP USER, FENCE, ISYNC, SVCTX, LDCTX, EXINI;
+  - system: MFCR, MTCR, LDCR, STCR, PGINV, FLUSH, PROT, RESET, STDBY, SCALL, SYSRT, JP USER, FENCE, ISYNC, EXINI;
 
-**Reserved opcodes.** The 76 reserved instruction ids (the Q-size forms, WAKE and the FPU instructions the mini-FPU does not have, list in Appendix C) are **undefined ED opcodes**: with CR14.TE = 0 (reset) they execute as a **2-byte NOP**, exactly like an undefined ED opcode on the Z80; with TE = 1 they raise cause 7 (CR12 = 0). Only the two bytes `ED xx` are consumed; the bytes that follow are executed as the next instruction.
+**Reserved opcodes.** The 88 reserved instruction ids (the Q-size forms, WAKE, the FPU instructions the mini-FPU does not have and the REV13 removals DJNZW, SARB/SHLB/SHRB, INW/INL/OUTW/OUTL, XCHGL, CASL, SVCTX/LDCTX; list in Appendix C) and the former bank prefixes ED 0B/0D/0E are **undefined ED opcodes**: with CR14.TE = 0 (reset) they execute as a **2-byte NOP**, exactly like an undefined ED opcode on the Z80; with TE = 1 they raise cause 7 (CR12 = 0). Only the two bytes `ED xx` are consumed; the bytes that follow are executed as the next instruction.
 
 **Encoding notes**
 
@@ -228,10 +220,10 @@ Opcodes ED 40 to 7F are the instructions inherited from the Z80. `rr` is a regis
 | 06\~07 | RLCW/RLCL, RRCW/RRCL rr (the B forms are undefined) |
 | 09 | EXINI |
 | 0A n | MFCR n |
-| 0B | shadow bank prefix |
+| 0B | undefined (was the shadow bank prefix) |
 | 0C n | MTCR n |
-| 0D | bank prefix N4 to N7 |
-| 0E | bank prefix N0 to N3 |
+| 0D | undefined (was the bank prefix N4 to N7) |
+| 0E | undefined (was the bank prefix N0 to N3) |
 | 10\~13, 15\~17 | undefined (FPU opcodes of the R8064 not in the mini-FPU: FSINC, FSQRT, FST80, FSTP8, FTAN, FYL2P, FYL2X) |
 | 14 | FSTSW |
 | 18\~1F | FSUB ST0, STn |
@@ -242,14 +234,14 @@ Opcodes ED 40 to 7F are the instructions inherited from the Z80. `rr` is a regis
 | 24 | STDBY |
 | 25 | RESET |
 | 26 | CPLB, CPLW, CPLL; NEGB, NEGW, NEGL (3rd byte: size in \[7:6\]) |
-| 27 | INW, INL rr,(C); OUTW, OUTL (C),rr |
-| 28 | SRLW, SRLL rr (SHRW/SHRL) |
-| 29 | SARB u; SARW, SARL rr; SLAW, SLAL rr (SHLW/SHLL); SLAB/SRLB u |
+| 27 | undefined (was INW/INL/OUTW/OUTL) |
+| 28 | SRLW, SRLL rr (SHRW/SHRL) (the B form is undefined) |
+| 29 | SARW, SARL rr; SLAW, SLAL rr (SHLW/SHLL) (the B forms are undefined) |
 | 2A | JRW cc,nn; JPL (vv); JPL cc,(vv); JPL cc,nnnn |
 | 2B | undefined (was JPQ nnnnnnnn) |
 | 2C | JPL nnnn |
 | 2D | JRW nn |
-| 2E | DJNZW nn |
+| 2E | undefined (was DJNZW) |
 | 2F | SETW bbbb,tt |
 | 30 | BITW bbbb,tt; RESW bbbb,tt |
 | 31 | SETL bbbbb,tt |
@@ -280,9 +272,7 @@ Opcodes ED 40 to 7F are the instructions inherited from the Z80. `rr` is a regis
 | A5 | FENCE |
 | A6 | ISYNC |
 | A8 to AB | LDD, CPD, IND, OUTD |
-| AC | XCHGL rr,(rr') |
-| AD | CASL (rr'),rr |
-| AE | SVCTX (uu); LDCTX (uu) |
+| AC, AD, AE | undefined (were XCHGL, CASL, SVCTX/LDCTX) |
 | AF | FSAVE (uu); FRSTR (uu) |
 | B0 to B3 | LDIR, CPIR, INIR, OTIR |
 | B4\~B7 | JP USER, (uu): B4 = BC, B5 = DE, B6 = HL, B7 = AX |
@@ -587,7 +577,7 @@ In user mode every I/O instruction is privileged (cause 7).
 
 Priority on the same instruction: privileged, illegal, SCALL. **Return:** SYSRT (`ED A4`) — CR18 >>= 1, IFF1 := IFF2, PC := CR13. There is one saved level; the handler saves CR13/CR18 before re-enabling interrupts. **TE = 0 (reset):** illegal ED opcodes are 2-byte NOPs; a divide error returns quotient all ones, remainder = low part of the dividend, C = P/V = 1, Z = S = 0.
 
-**Privileged instructions** (cause 7 in user mode): MFCR, MTCR, LDCR, STCR, PGINV, FLUSH, PROT, RESET, STDBY, JP USER, SYSRT; DI, EI, IM n, LD I,A and every I/O instruction. Not privileged: HALT, RETI, RETN, LD A,I, LD A,R, LD R,A, SCALL, SVCTX, LDCTX.
+**Privileged instructions** (cause 7 in user mode): MFCR, MTCR, LDCR, STCR, PGINV, FLUSH, PROT, RESET, STDBY, JP USER, SYSRT; DI, EI, IM n, LD I,A and every I/O instruction. Not privileged: HALT, RETI, RETN, LD A,I, LD A,R, LD R,A, SCALL.
 
 **Verification:** `tb_soc_exc` scenarios 1 to 14 (MMU faults on fetch, data, stack, block instructions and interrupt entry; restart; user mode with SCALL/SYSRT; interrupt in user mode; PROT/RESET; STDBY; illegal opcode with TE = 1 and TE = 0) all pass on the R8032 with Sv32 tables, and the random native test (chapter 11) covers causes 5, 6 and 7 in both modes.
 
@@ -645,8 +635,8 @@ All results below come from the R8032 regression (`modules/rt_core.sh`, iverilog
 | --- | --- | --- |
 | Z80 compatibility | `sim_z80`: 2 random programs covering every Z80 page (8,000 instructions each) + 20,000 ZEXDOC instructions, step by step against the reference model `12_z80/ref/z80ref.c` (PC, AF, BC, DE, HL, IX, IY, SP, alternate set, final 64 KB) | 36,000 instructions, 0 divergences |
 | Z80 free-running | `z80rand.py`: 100 random programs against the Python model (registers, flags, memory) | 100 / 100; REV2 also seeds 1001–1300, REV3 seeds 2001–2300, REV4 seeds 3001–3300: 300 / 300 each |
-| Native 16/32-bit + system | `sim_r32`: random programs against the Python model `gen_r32_prog.py` (ALU, shifts, bits, loads, (IX+dd), absolute 32-bit, stack, branches, calls, MUL/DIV incl. errors, CAS/XCHG, CRs, SCALL/SYSRT/JP USER, user mode, causes 5/6/7, SVCTX/LDCTX, INW/INL/OUTW/OUTL, reserved opcodes as NOPs and as cause 7), each program step by step **and** free-running | 59 programs (about 180,000 instructions) × 2 modes: 0 divergences; REV2, REV3 and REV4 each also 30 new seeds × 3,000 instructions × 2 modes: 0 divergences |
-| Core unit programs | core, bank prefixes, sequencer, blocks, I/O, IRQ in LDIR, IM1/IM2, EI delay, LD A,I, word crossing (32-bit), EXINI, CPL/NEG | all OK |
+| Native 16/32-bit + system | `sim_r32`: random programs against the Python model `gen_r32_prog.py` (ALU, shifts, bits, loads, (IX+dd), absolute 32-bit, stack, branches, calls, MUL/DIV incl. errors, CRs, SCALL/SYSRT/JP USER, user mode, causes 5/6/7, reserved opcodes and former bank prefixes as NOPs and as cause 7), each program step by step **and** free-running | 59 programs (about 180,000 instructions) × 2 modes: 0 divergences; REV2, REV3 and REV4 each also 30 new seeds × 3,000 instructions × 2 modes: 0 divergences |
+| Core unit programs | core, former bank prefixes as NOPs (REV13), sequencer, blocks, I/O, IRQ in LDIR, IM1/IM2, EI delay, LD A,I, word crossing (32-bit), EXINI, CPL/NEG | all OK |
 | Governor and MSX system | mode registers, classifier, governor, program under the governor (native, Z80, R800, R800 + external), MSX system, sequences, **LDIR and IRQ timing in Z80 and R800 modes**, FIFO | all OK |
 | SoC | SoC from SDRAM, native mapper + MegaRAM, MMU to 8 MB, exceptions 1–14 (Sv32), boot from the buffer (REV5 boot copier), slot interface, clock generator (REV4 and earlier also tested the DMA) | all OK, 0 SDRAM protocol violations |
 | Firmware | real monitor in the SoC: PING, HELLO, WIN\_GET, unaligned POKE/PEEK, CRC, EXEC + EVT, reloaded code, self-modifying Z80 code; cartridge top + monitor (including INT and /RESET) | all OK |
@@ -720,6 +710,7 @@ The MSX slot bus is 5 V TTL; the V9968\_Cartridge board uses three SN74LVC8T245 
 | R8032-REV12g | 2026-12-06 | Memory system: line fills in one SDRAM burst (4 reads, one per clock), speculative D-cache read with the address of the load in X3 (a load hit no longer waits a clock in M); ED next position registered. Gowin Fmax 43.47 MHz; board 14/14 at 43.2 MHz: native sieve 574,249 clocks (13.3 ms), 59.5× the Z80 mode, 9.6× the R800 mode |
 | R8032-REV12h | 2026-12-06 | Mini-FPU (section 5.2): MSX BCD doubles (14 digits, round half to even), FADD/FSUB/FMUL/FDIV, FCOM/FCOPP, stack and sign operations, FLDM/FSTM/FSPM, FSTSW, FSAVE/FRSTR, with the R8064 encodings; the other FPU opcodes are undefined (76 reserved ids) |
 | R8032-REV12s/t | 2026-12-09 | FLN/FATN tried in the compact mini-FPU (REV12r) did not fit the GW2AR-18 and were dropped: the mini-FPU keeps the four operations, compare, stack and sign operations, FLDM/FSTM/FSPM, FSTSW, FSAVE/FRSTR (FLN ED 93 and FATN ED BC 44 are undefined ED opcodes, 76 reserved ids); self-test exchange-buffer path off (`XB` = 0), 87 % logic, 36.52 MHz, 15/15 on the board; per-instruction R8032 clocks in section 5.2 |
+| R8032-REV13 | 2026-12-14 | Area: bank prefixes (ED 0B/0D/0E, N0–N7) and DJNZW, SARB/SHLB/SHRB, INW/INL/OUTW/OUTL, XCHGL, CASL, SVCTX/LDCTX removed (undefined ED opcodes, 88 reserved ids); debug parity tree, DMA CR ports and cache/MMU statistics removed from the RTL (Yosys: −509 LUTs, −38 ALUs, −54 FF) |
 | Datasheet 1.0 | 2026-11-27 | first edition (REV1) |
 | Datasheet 1.1 | 2026-11-27 | REV2 |
 | Datasheet 1.2 | 2026-11-28 | REV3 |
@@ -733,10 +724,11 @@ The MSX slot bus is 5 V TTL; the V9968\_Cartridge board uses three SN74LVC8T245 
 | Datasheet 1.10 | 2026-12-03 | Appendix C without the FPU forms (section 5.2 only); MLTSL/MLTUL written `LAX, rr` (DE:AX ← AX × rr); DIVSL/DIVUL stay `DE:AX, rr` (AX ← quotient, DE ← remainder), both also written with the explicit pair `LDE:LAX, rr` (e.g. `DIVUL LDE:LAX, LBC`). Same encoding and behaviour; the R8064 now does the same |
 | Datasheet 1.11 | 2026-12-03 | REV8 (REV5b core, no FPU) |
 | Datasheet 1.12 | 2026-12-06 | REV9–REV12h (revision history, clocks, build macros), mini-FPU (section 5.2, ED table) |
+| Datasheet 1.13 | 2026-12-14 | REV13 (removed instructions and bank prefixes; chapters 4, 5, 15 and Appendix A, C) |
 
 ## 15. Multitasking
 
-Single core; multitasking is interleaved execution driven by a kernel in software, using two privilege levels, an MMU with an ASID, the 32-bit timer and SVCTX/LDCTX. Only native mode has protection and the MMU; in Z80/R800 modes multitasking is cooperative inside one address space.
+Single core; multitasking is interleaved execution driven by a kernel in software, using two privilege levels, an MMU with an ASID and the 32-bit timer. Only native mode has protection and the MMU; in Z80/R800 modes multitasking is cooperative inside one address space.
 
 | Feature | Where | Role |
 | --- | --- | --- |
@@ -745,29 +737,11 @@ Single core; multitasking is interleaved execution driven by a kernel in softwar
 | TLB and cache control | CR16, CR17, PGINV, FLUSH | selective invalidation |
 | Timer | CR08 | preemption tick (32 bits) |
 | Exceptions | CR09 to CR13 | entry into the kernel |
-| Register context | SVCTX (uu), LDCTX (uu) | 64-byte block (15.8) |
-| Synchronization | CASL, XCHGL, DI, EI | locks and critical sections |
+| Register context | PUSHL / POPL or LDL stores and loads | saved by the kernel in the task control block (REV13: SVCTX/LDCTX removed) |
+| Synchronization | DI, EI | critical sections (single core; REV13: CASL/XCHGL removed) |
 | Idle | HALT, STDBY | idle task |
 
-**Context switch** (timer preemption): (1) the timer equals CR08; a user task enters as cause 0 (EPC in CR13, previous mode in CR18 bit 1); (2) the handler switches to the supervisor stack (CR00–CR07 as scratch) and runs SVCTX into the outgoing TCB, then saves CR13, CR18 and the registers outside the block; (3) the scheduler picks a task; (4) write CR15 and CR14 (ASID) — no flush needed unless an ASID is reused; (5) write the next tick to CR08; (6) LDCTX the new task and restore its other registers, CR18 and CR13; (7) SYSRT. The kernel is mapped in every task with G = 1, U = 0. A fault in the middle of LDCTX restarts it with `uu` already changed, so the block must be mapped.
-
-### 15.8 Context block (SVCTX/LDCTX)
-
-SVCTX (uu) stores, and LDCTX (uu) loads, sixteen **4-byte** words (**64 bytes**) at the address in `uu` (BC, DE, HL or AX), least significant byte first:
-
-| Offset | Contents |
-| --- | --- |
-| 00h | AX |
-| 04h | BC |
-| 08h | DE |
-| 0Ch | HL |
-| 10h | IX |
-| 14h | IY |
-| 18h | SP |
-| 1Ch | F (low byte; the other bytes 0 on SVCTX, ignored by LDCTX) |
-| 20h to 3Ch | N0 to N7 |
-
-Not included: the PC (LDCTX does not jump), the shadow set and WX, I and R, the interrupt state. SVCTX and LDCTX are not privileged.
+**Context switch** (timer preemption): (1) the timer equals CR08; a user task enters as cause 0 (EPC in CR13, previous mode in CR18 bit 1); (2) the handler switches to the supervisor stack (CR00–CR07 as scratch) and stores the registers of the outgoing task (LDL (nnnn),rr or PUSHL) in its task control block, with CR13 and CR18; (3) the scheduler picks a task; (4) write CR15 and CR14 (ASID) — no flush needed unless an ASID is reused; (5) write the next tick to CR08; (6) load the registers of the new task, CR18 and CR13; (7) SYSRT. The kernel is mapped in every task with G = 1, U = 0.
 
 ## Appendix A — Instruction Descriptions
 
@@ -891,21 +865,6 @@ Pushes the return address (16 or 32 bits) and transfers control to the target, o
 | CALLL (rr) | 11 101 101 · 00 110 111 · 00 001 tt / ED 37 -- | – | – | – | – |
 | CALLL cc,(rr) | 11 101 101 · 00 110 111 · 11 cc tt / ED 37 -- | – | – | – | – |
 | CALLL imm32 | 11 101 101 · 00 110 101 · imm32 / ED 35 -- -- -- | – | – | – | – |
-
-#### CAS / XCHG — Atomic Operations
-
-**Syntax:** `CASL (rr'), rr | XCHGL rr, (rr')`
-
-**Operation:** `CAS: if accumulator = (rr’), then (rr’) ← rr and Z ← 1; else accumulator ← (rr’) and Z ← 0 (atomic)`; `XCHG: rr ↔ (rr’) (atomic exchange)`
-
-CAS atomically compares the accumulator (AX, 32 bits) with memory; XCHG atomically exchanges a register with a memory location.
-
-**Flags** (C Z P/V S N H): CAS: as CP between the accumulator and memory (Z = 1 when they are equal and the store was done). XCHG: none affected
-
-| Syntax | Opcode (binary / hex) |
-| --- | --- |
-| CASL (rr’), rr \[rr = 32 bits; rr’ = 32-bit address\] | 11 101 101 · 10 101 101 · 00 rr rr’ / ED AD -- |
-| XCHGL rr, (rr’) \[rr = 32 bits; rr’ = 32-bit address\] | 11 101 101 · 10 101 100 · 00 rr rr’ / ED AC -- |
 
 #### CCF / SCF / DAA / NOP — Flag Control and No Operation
 
@@ -1059,18 +1018,17 @@ Unsigned division; produces quotient and remainder.
 
 #### DJNZ — Decrement and Jump if Not Zero
 
-**Syntax:** `DJNZ e | DJNZW ee`
+**Syntax:** `DJNZ e`
 
-**Operation:** `DJNZ: B ← B-1; if B ≠ 0, PC ← PC + e + 2`; `DJNZW: BC ← BC-1; if BC ≠ 0, PC ← PC + ee + 2 (ee = -32768 ~ +32767)`
+**Operation:** `DJNZ: B ← B-1; if B ≠ 0, PC ← PC + e + 2`
 
-Decrements B (DJNZW: the 16-bit counter) and, if the result is not zero, performs a relative jump.
+Decrements B and, if the result is not zero, performs a relative jump. (DJNZW was removed in REV13: use DECW BC + JR NZ.)
 
 **Flags** (C Z P/V S N H): none affected
 
 | Syntax | Opcode (binary / hex) | Z80 T | Z80+M1 | R800 T | R800+W |
 | --- | --- | --- | --- | --- | --- |
 | DJNZ e | 00 010 000 · ← e → / 10 -- | 08 / 13 | 09 / 14 | 02 / 03 | 02 / 03 |
-| DJNZW ee | 11 101 101 · 00 101 110 · ← e1 → · ← e0 → / ED 2E -- -- | – | – | – | – |
 
 #### EX / EXX / EXINI — Register Exchanges
 
@@ -1094,24 +1052,20 @@ EX exchanges two registers or a register and the top of the stack; EXX exchanges
 
 #### IN / OUT — Port Input and Output
 
-**Syntax:** `IN[W|L] dst, (port) | OUT[W|L] (port), src`
+**Syntax:** `IN dst, (port) | OUT (port), src`
 
-**Operation:** `IN: A ← (n); r ← (C); rr ← (C) [16/32 bits]`; `OUT: (n) ← A; (C) ← r; (C) ← rr [16/32 bits]`
+**Operation:** `IN: A ← (n); r ← (C)`; `OUT: (n) ← A; (C) ← r`
 
-IN reads the port into the destination; OUT writes the source to the port. Suffix: none = 8 bits, W = 16, L = 32.
+IN reads the port into the destination; OUT writes the source to the port. 8 bits only (INW/INL/OUTW/OUTL were removed in REV13).
 
-**Flags** (C Z P/V S N H): IN A,(n) and OUT: none affected; IN r,(C): Z, P/V (parity), S affected, N and H cleared; W/L forms: none affected
+**Flags** (C Z P/V S N H): IN A,(n) and OUT: none affected; IN r,(C): Z, P/V (parity), S affected, N and H cleared
 
 | Syntax | Opcode (binary / hex) | Z80 T | Z80+M1 | R800 T | R800+W |
 | --- | --- | --- | --- | --- | --- |
 | IN A,(n) | 11 011 011 · ← n → / DB -- | 11 | 12 | 03 | 10 / 09 |
 | IN r,(C) | 11 101 101 · 01 r 000 / ED -- | 12 | 14 | 03 | 10 / 09 |
-| INW rr, (C) | 11 101 101 · 00 100 111 · 00 rr 001 / ED 27 -- | – | – | – | – |
-| INL rr, (C) | 11 101 101 · 00 100 111 · 01 rr 001 / ED 27 -- | – | – | – | – |
 | OUT (C),r | 11 101 101 · 01 r 001 / ED -- | 12 | 14 | 03 | 10 / 09 |
 | OUT (n),A | 11 010 011 · ← n → / D3 -- | 11 | 12 | 03 | 10 / 09 |
-| OUTW (C), rr | 11 101 101 · 00 100 111 · 00 rr 110 / ED 27 -- | – | – | – | – |
-| OUTL (C), rr | 11 101 101 · 00 100 111 · 01 rr 110 / ED 27 -- | – | – | – | – |
 
 #### INC — Increment
 
@@ -1508,17 +1462,16 @@ Rotates the operand right; bit 0 goes to both the carry and the most significant
 
 #### SAR / SHL / SHR — Multi-bit Shifts
 
-**Syntax:** `SAR[B|W|L] ... | SHL[B|W|L] ... | SHR[B|W|L] ...`
+**Syntax:** `SAR[W|L] ... | SHL[W|L] ... | SHR[W|L] ...`
 
 **Operation:** `SAR: CY ← last bit shifted out; operand ← operand >> n (sign replicated)`; `SHL: CY ← last bit shifted out; operand ← operand << n`; `SHR: CY ← last bit shifted out; operand ← operand >> n (zeros enter on the left)`
 
-Shifts on 8, 16 and 32-bit operands: SAR arithmetic right, SHL logical left, SHR logical right.
+Shifts on 16 and 32-bit operands: SAR arithmetic right, SHL logical left, SHR logical right (the 8-bit B forms were removed in REV13; the Z80 SRA/SLA/SRL cover 8 bits).
 
 **Flags** (C Z P/V S N H): C, Z, P/V, S affected; N and H cleared
 
 | Syntax | Opcode (binary / hex) |
 | --- | --- |
-| SARB s \[s = 8 bits\] | 11 101 101 · 00 101 001 · 00 110 s / ED 29 -- |
 | SARW rr \[16 bits\] | 11 101 101 · 00 101 001 · 01 110 rr / ED 29 -- |
 | SARL rr \[32 bits\] | 11 101 101 · 00 101 001 · 10 110 rr / ED 29 -- |
 | SLAW rr \[16 bits\] | 11 101 101 · 00 101 001 · 01 rr 110 / ED 29 -- |
@@ -1657,17 +1610,15 @@ Bitwise exclusive OR of the source and the destination. Suffix: none = 8 bits, W
 | XORW rr, rr’ | 11 101 101 · 00 110 110 · 00 rr rr’ / ED 36 -- | – | – | – | – |
 | XORL rr, rr’ | 11 101 101 · 00 110 110 · 01 rr rr’ / ED 36 -- | – | – | – | – |
 
-#### System Instructions — FENCE, ISYNC, SVCTX, LDCTX, LDCR, STCR, PGINV, FLUSH, PROT, RESET, SCALL, SYSRT, JP USER, STDBY
+#### System Instructions — FENCE, ISYNC, LDCR, STCR, PGINV, FLUSH, PROT, RESET, SCALL, SYSRT, JP USER, STDBY
 
-**Syntax:** `FENCE | ISYNC | SVCTX (uu) | LDCTX (uu) | LDCR kk, rr | STCR rr, kk | PGINV (uu) | FLUSH | PROT 0/1 | RESET | SCALL n | SYSRT | JP USER, (uu) | STDBY`
+**Syntax:** `FENCE | ISYNC | LDCR kk, rr | STCR rr, kk | PGINV (uu) | FLUSH | PROT 0/1 | RESET | SCALL n | SYSRT | JP USER, (uu) | STDBY`
 
 **Operation:**
 
 | Instruction | Operation | Privileged |
 | --- | --- | --- |
 | FENCE, ISYNC | memory barrier and instruction synchronization; NOP in the R8032 (single in-order core; see chapter 2) | no |
-| SVCTX (uu) | stores the 64-byte context block at (uu): AX, BC, DE, HL, IX, IY, SP, F, N0 to N7, 4 bytes each (section 15.8) | no |
-| LDCTX (uu) | loads the 64-byte context block from (uu); execution continues with the next instruction | no |
 | LDCR kk, rr | CR\[kk\] ← rr | yes |
 | STCR rr, kk | rr ← CR\[kk\] | yes |
 | PGINV (uu) | flushes the TLB entry of the virtual address in uu (as a write to CR16) | yes |
@@ -1679,16 +1630,14 @@ Bitwise exclusive OR of the source and the destination. Suffix: none = 8 bits, W
 | JP USER, (uu) | mode ← user, PC ← uu (uu = BC, DE, HL or AX) | yes |
 | STDBY | waits for an interrupt, repeating itself like HALT | yes |
 
-`uu` is BC, DE, HL or AX (32 bits), coded as in chapter 4: in SVCTX/LDCTX the third byte is 08h + rr (store) or 48h + rr (load), with rr = 0 BC, 2 DE, 4 HL, 7 AX.
+`uu` is BC, DE, HL or AX (32 bits), coded as in chapter 4.
 
-**Flags** (C Z P/V S N H): not affected, except LDCTX, which loads F from the block.
+**Flags** (C Z P/V S N H): not affected.
 
 | Syntax | Opcode (binary / hex) |
 | --- | --- |
 | FENCE | 11 101 101 · 10 100 101 / ED A5 |
 | ISYNC | 11 101 101 · 10 100 110 / ED A6 |
-| SVCTX (uu) | 11 101 101 · 10 101 110 · 00 001 uu / ED AE 08+uu |
-| LDCTX (uu) | 11 101 101 · 10 101 110 · 01 001 uu / ED AE 48+uu |
 | LDCR kk, rr \[rr = 32 bits; kk = 0\~31\] | 11 101 101 · 00 100 000 · kk kkk rr / ED 20 -- |
 | STCR rr, kk \[rr = 32 bits; kk = 0\~31\] | 11 101 101 · 00 100 001 · kk kkk rr / ED 21 -- |
 | PGINV (uu) | 11 101 101 · 11 uu 100 / ED -- |

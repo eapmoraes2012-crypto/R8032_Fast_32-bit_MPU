@@ -8,7 +8,7 @@ module tb_cart_mon;
     wire dir, wt, intr, oe_n, dbg_sig, dbg_hb;
     wire O_clk, O_cke, O_cs, O_ras, O_cas, O_we; wire [3:0] O_dqm; wire [10:0] O_a; wire [1:0] O_ba; wire [31:0] dq, mdq;
     r8032_cart_top #(.SRC(3), .BOOT(1)) dut(.clk27(1'b0), .clk14m(x14), .btn_rst(1'b0), .slot_reset_n(reset_n), .slot_iorq_n(iorq_n), .slot_rd_n(rd_n), .slot_wr_n(wr_n),
-        .slot_a(a), .slot_d(slot_d), .slot_data_dir(dir), .slot_wait(wt), .slot_intr(intr), .oe_n(oe_n), .dbg_sig(dbg_sig), .dbg_hb(dbg_hb),
+        .slot_a(a), .slot_d(slot_d), .slot_data_dir(dir), .slot_wait(wt), .slot_intr(intr), .oe_n(oe_n), .dbg_hb(dbg_hb),
         .O_sdram_clk(O_clk), .O_sdram_cke(O_cke), .O_sdram_cs_n(O_cs), .O_sdram_ras_n(O_ras), .O_sdram_cas_n(O_cas), .O_sdram_wen_n(O_we), .O_sdram_dqm(O_dqm),
         .O_sdram_addr(O_a), .O_sdram_ba(O_ba), .IO_sdram_dq(dq));
     defparam dut.u_soc.u_xbuf.INIT_PFX = "../fw/monitor_l";
