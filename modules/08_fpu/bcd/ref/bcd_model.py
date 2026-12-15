@@ -95,7 +95,7 @@ class Unit:
     def under(self): self.exc |= IE; self.sf = 1; self.c1 = 0
     def pop(self, k=1):
         for _ in range(k): self.emp[self.top] = True; self.top = (self.top + 1) & 7
-    SUPPORTED = {0x0E, 0x0F, 0x00, 0x01, 0x02, 0x03, 0x05, 0x15, 0x18, 0x19, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x28, 0x29, 0x2A, 0x2B, 0x30, 0x31, 0x32, 0x33}
+    SUPPORTED = {0x06, 0x07, 0x0E, 0x0F, 0x00, 0x01, 0x02, 0x03, 0x05, 0x15, 0x18, 0x19, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x28, 0x29, 0x2A, 0x2B, 0x30, 0x31, 0x32, 0x33}
     def cmd(self, fop, n, din, dhi=0):
         assert fop in self.SUPPORTED, hex(fop)
         kind, code = fop >> 4, fop & 15; r0 = r1 = None
@@ -142,6 +142,22 @@ class Unit:
             if ea: self.exc |= IE; self.sf = 1; return 0, None
             if unpack(ra)[0] == 'nan': self.exc |= IE; return 0, None
             return ra, None
+        if kind == 0 and code in (6, 7):                 # FPSDL / FPSDV (pseudo-division steps; r0 = q)
+            if ea or eb: self.under(); return 0, None
+            if unpack(ra)[0] == 'nan' or unpack(rb)[0] == 'nan': self.exc |= IE; self.c1 = 0; return 0, None
+            k = ((din & 255) ^ 128) - 128; q = 0
+            while q < 255:
+                y, x = self.st[t], self.st[ib]
+                if code == 6:                             # FPSDL: t = ST0 + STn x 10^-k; commit while 0 < t <= 1
+                    r, fl, up, _ = alu(14, y, x, k); kr, sr, er, dr = unpack(r)
+                    if not (kr == 'num' and sr == 0 and value(r) <= 1): break
+                    self.st[t] = r
+                else:                                     # FPSDV: y' = ST0 - STn x 10^-k, x' = STn + ST0 x 10^-k; commit while y' >= 0
+                    xp = alu(14, x, y, k)[0]; r, fl, up, _ = alu(15, y, x, k)
+                    if unpack(r)[1] == 1 and unpack(r)[0] == 'num': break
+                    self.st[t] = r; self.st[ib] = xp
+                self.exc |= fl; self.c1 = up; q += 1
+            return q, None
         # kind 0 (arithmetic, FCOM) / 1 code 5 (FCOPP)
         if ea or eb:
             self.under()

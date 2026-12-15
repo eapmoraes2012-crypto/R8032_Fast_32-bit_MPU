@@ -1008,6 +1008,8 @@ endmodule
         9'd301: d = 4'h3;
         9'd302: d = 4'h3;
         9'd303: d = 4'h3;
+        9'd304: d = 4'h3;
+        9'd305: d = 4'h3;
         default: d = 4'h0;
     endcase
 endmodule

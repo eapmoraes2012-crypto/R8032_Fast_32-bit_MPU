@@ -166,7 +166,8 @@ def aplica(uops, livre):
     L64 = [LDM, HL4, RD3(T2, FULL), FMID(T2)]                                                                      # 8 bytes at (HL): low word in TMP, high word staged
     S64 = lambda c: [FX(c), FRD(0, TMP), STM, FRD(1, T2), HL4, WR3(T2, FULL)]                                      # converts, then writes 8 bytes at (HL)
     chain(195, [FX(0, ioff=2)]); chain(63, [FX(1)]); chain(54, [FX(2)]); chain(42, [FX(3)])                        # FADD / FSUB / FMUL / FDIV ST0,STn
-    chain(302, [FX(14, ioff=2, aI=AX)]); chain(303, [FX(15, ioff=2, aI=AX)])                                       # REV12u: FADDK / FSUBK ST0,STn (k = A: din[7:0])
+    chain(302, [FX(14, ioff=2, aI=AX)]); chain(303, [FX(15, ioff=2, aI=AX)])
+    chain(304, [FX(6, ioff=2, aI=AX), FRD(0, AX)]); chain(305, [FX(7, ioff=2, aI=AX), FRD(0, AX)])                 # fpsd: FPSDL / FPSDV ST0,STn (k = A; A := q)                                       # REV12u: FADDK / FSUBK ST0,STn (k = A: din[7:0])
     chain(59, [FX(4)]); chain(203, [FX(8)]); chain(199, [FX(5, ioff=2)]); chain(40, [FX(K1 | 5)])                  # FSQRT, FRINT, FCOM STn, FCOPP
     chain(197, [FX(K2 | 0, ioff=2)]); chain(196, [FX(K2 | 1, ioff=2)]); chain(198, [FX(K2 | 2, ioff=2)])           # FLD STn, FXCH STn, FSTP STn
     chain(200, [FX(K2 | 3)]); chain(201, [FX(K2 | 4)]); chain(43, [FX(K2 | 5)])                                    # FCHS, FABS, FINIT

@@ -38,7 +38,8 @@ for r in rows:
 # new FPU instructions (R8032 and R8064): id, mnemonic, 3rd byte after ED BC, id whose control word (length / operand class) is copied
 NEW = [(299, 'FLDM (HL)', 0x50, 206), (300, 'FSTM (HL)', 0x51, 209), (301, 'FSPM (HL)', 0x52, 210)]
 # REV12u (R8032 only): FADDK / FSUBK ST0, STn (ST0 := ST0 +- STn x 10^-k, k = register A): 8 opcodes each (n = b3[2:0]), control word of FADD ST0,STn
-NEW8 = [(302, 'FADDK ST0, STn', 0x28, 195), (303, 'FSUBK ST0, STn', 0x30, 195)]
+NEW8 = [(302, 'FADDK ST0, STn', 0x28, 195), (303, 'FSUBK ST0, STn', 0x30, 195),
+        (304, 'FPSDL ST0, STn', 0x38, 195), (305, 'FPSDV ST0, STn', 0x58, 195)]   # fpsd branch: pseudo-division steps (A := q)
 AMB_BC = 0x400                                   # ROM_A[BC] is ambiguous: the 3rd byte selects the entry of ROM_B page amb_idx[BC]
 assert rom_a[0xBC] & AMB_BC
 amb = rd('amb_idx.mem'); pg = amb[0xBC]

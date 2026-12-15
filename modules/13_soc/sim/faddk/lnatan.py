@@ -3,6 +3,7 @@
 #   lnp : ln m: m' = 10 m in [1, 10), c = d1 d2 . 5 / 10, s = (m' - c) / (m' + c), ln m = (ln c - ln 10) + 2 (s + s^3/3 + .. + s^9/9)   (90-entry table)
 #   atk : atan t, t in [0, 1]: pseudo-division with FSUBK / FADDK on (x, y) = (1, t): y - x 10^-k >= 0 -> rotate, k = 0..7, then + y / x
 #   atp : atan t: c = 0.d1 d2 5, u = (t - c) / (1 + t c), atan t = atan c + u - u^3/3 + u^5/5        (100-entry table)
+#   lnd / atd (fpsd branch): as lnk / atk with FPSDL / FPSDV (the steps of one k inside the FPU, A := q) and a table of q x constant
 #   nul : fldm (hl) only (harness overhead)
 # Needs dump.vvp (see README.txt). Each routine: HL -> argument (MSX double), result in ST0. The harness runs the N inputs once (caches warm), then again between the marks.
 import sys, random, subprocess, os, mpmath
@@ -254,6 +255,74 @@ AT4:    and 0F0h
         ret
 CC:     db 64,0,50h,0,0,0,0,0
 """
+
+LND = """
+FN:     fldz                    ; L
+        fldm (hl)               ; y L
+        ld de,QT
+        ld b,0
+LVL:    ld a,b
+        fpsdl st0,st0           ; y := y (1 + 10^-k)^q, A := q
+        or a
+        jr z,NX
+        add a,a
+        add a,a
+        add a,a
+        ld l,a
+        ld h,0
+        add hl,de
+        fldm (hl)               ; q ln(1 + 10^-k)
+        fadd st0,st2
+        fstp st2                ; y L
+NX:     ld hl,128
+        add hl,de
+        ex de,hl
+        inc b
+        ld a,b
+        cp %d
+        jr nz,LVL
+        fld1
+        fsub st0,st1            ; z = 1 - y
+        fld st0
+        fmul st0,st0            ; z2 z y L
+        ld hl,HALF
+        fldm (hl)
+        fmul st0,st1            ; z2/2
+        fadd st0,st2            ; + z
+        fadd st0,st4            ; + L
+        fchs                    ; ln m = -(L + z + z2/2)
+        ret
+""" % (K + 1)
+ATD = """
+FN:     fldz                    ; Ang
+        fld1                    ; x Ang
+        fldm (hl)               ; y x Ang
+        ld de,QT
+        ld b,0
+LVL:    ld a,b
+        fpsdv st0,st1           ; rotate while y - x 10^-k >= 0, A := q
+        or a
+        jr z,NX
+        add a,a
+        add a,a
+        add a,a
+        ld l,a
+        ld h,0
+        add hl,de
+        fldm (hl)               ; q atan(10^-k)
+        fadd st0,st3
+        fstp st3
+NX:     ld hl,128
+        add hl,de
+        ex de,hl
+        inc b
+        ld a,b
+        cp %d
+        jr nz,LVL
+        fdiv st0,st1            ; y / x
+        fadd st0,st2
+        ret
+""" % (K + 1)
 HDR = """        org 0
         xor a
         out (0FCh),a
@@ -299,9 +368,11 @@ def build(fn, N=24, seed=1):
         ref = [mpmath.atan(mval(x)) if x else mpmath.mpf(0) for x in xs]
     run = []
     for i in range(N): run += ['ld hl,IN+%d' % (8 * i), 'finit', 'call FN', 'ld hl,0B000h+%d' % (8 * i), 'fstm (hl)']
-    body = {'lnk': LNK, 'atk': ATK, 'lnp': LNP, 'atp': ATP, 'nul': '\nFN:     fldm (hl)\n        ret\n'}[fn]
+    body = {'lnk': LNK, 'atk': ATK, 'lnp': LNP, 'atp': ATP, 'lnd': LND, 'atd': ATD, 'nul': '\nFN:     fldm (hl)\n        ret\n'}[fn]
     data = ['IN:'] + [db(x) for x in xs]
     if fn == 'lnk': data += ['CT:'] + [db(msx(mpmath.log(1 + mpmath.mpf(10) ** -k))) for k in range(K + 1)] + ['HALF:', db(msx(0.5))]
+    if fn == 'lnd': data += ['QT:'] + [db(msx(q * mpmath.log(1 + mpmath.mpf(10) ** -k))) for k in range(K + 1) for q in range(16)] + ['HALF:', db(msx(0.5))]
+    if fn == 'atd': data += ['QT:'] + [db(msx(q * mpmath.atan(mpmath.mpf(10) ** -k))) for k in range(K + 1) for q in range(16)]
     if fn == 'atk': data += ['CT:'] + [db(msx(mpmath.atan(mpmath.mpf(10) ** -k))) for k in range(K + 1)]
     if fn == 'lnp':
         data += ['LT:'] + [db(msx(mpmath.log((j + mpmath.mpf(0.5)) / 100))) for j in range(10, 100)]   # ln(c / 10), c = d1.d2 5

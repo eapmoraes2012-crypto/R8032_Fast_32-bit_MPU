@@ -460,6 +460,16 @@ MN_FMUL:
         dw 21
         db 020h,001h,012h,0FFh,002h,004h,098h,001h,000h,020h,002h,001h,02Eh,012h,0FFh,002h
         db 004h,098h,002h,000h,0FFh
+MN_FPSDL:
+        db "FPSD","L"+80h
+        dw 25
+        db 030h,001h,012h,0FFh,002h,001h,0BCh,004h,038h,001h,000h,030h,002h,001h,02Eh,012h
+        db 0FFh,002h,001h,0BCh,004h,038h,002h,000h,0FFh
+MN_FPSDV:
+        db "FPSD","V"+80h
+        dw 25
+        db 030h,001h,012h,0FFh,002h,001h,0BCh,004h,058h,001h,000h,030h,002h,001h,02Eh,012h
+        db 0FFh,002h,001h,0BCh,004h,058h,002h,000h,0FFh
 MN_FRSTR:
         db "FRST","R"+80h
         dw 12

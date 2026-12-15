@@ -12,6 +12,10 @@
 //   0  0 FADD n, 1 FSUB n, 2 FMUL n, 3 FDIV n (ST0 := ST0 op STn), 5 FCOM n (C3 C2 C0),
 //      14 FADDK n, 15 FSUBK n (REV12u, R8032 only: ST0 := ST0 +- STn x 10^-k, k = din[7:0] = register A, signed (-128..127); STn's exponent is lowered by k
 //      before the alignment, so it costs only an 8-bit subtractor in front of xb)
+//      6 FPSDL n, 7 FPSDV n (fpsd branch, R8032 only): pseudo-division steps, repeated inside the unit, r0 = q (count of steps taken, <= 255):
+//        FPSDL: while 0 < ST0 + STn x 10^-k <= 1: ST0 := that sum (ln: y x (1 + 10^-k) with n = 0)
+//        FPSDV: while ST0 - STn x 10^-k >= 0: ST0 := that, STn := STn + ST0 x 10^-k (old ST0) (atan: vector (x, y) = (STn, ST0))
+//        each step is an FADDK / FSUBK pass; flags (PE, C1, ...) only from the steps taken (FPSDV: from y')
 //   1  5 FCOPP (compares ST0 with ST1 and pops both), 8 FLDM (push the MSX double din, normalized), 9 FSTM (r0 := ST0)
 //   2  0 FLD STn, 1 FXCH n, 2 FSTP STn, 3 FCHS, 4 FABS, 5 FINIT, 8 pop, 9 FSTSW (r0 := byte for F), 10 FLD1, 11 FLDZ
 //   3  0 reads the state ({empties, status word}), 1 reads the next physical register ({r1, r0} = {0, register}), 2 writes the state (din),
@@ -61,24 +65,31 @@ module fpu_bcd_c(
     always @(posedge clk) if (we) begin stk[wi] <= wd; stn[wi] <= badd(mant(wd)); end
 
     wire [1:0] kind = fop[5:4]; wire [3:0] code = fop[3:0];
-    wire arith = (code <= 4'd3) || (code >= 4'd14);       // writes ST0 (FADDK / FSUBK = codes 14 / 15)
+    wire arith = (code <= 4'd3) || (code >= 4'd14);
+    wire kadj = (kind == 2'd0) && (code[3:1] == 3'b111 || code[3:1] == 3'b011);   // STn scaled by 10^-k       // writes ST0 (FADDK / FSUBK = codes 14 / 15)
     wire [2:0] nn = (kind == 2'd1 || kind == 2'd3) ? 3'd1 : n;
     wire [2:0] ib = top + nn, im1 = top - 3'd1;
     wire ea = emp[top], eb = emp[ib], full = !emp[im1];
     wire [2:0] ia = (kind == 2'd3) ? pidx : top;
-    wire [63:0] ra = stk[ia], rb = stk[ib];
-    wire na = stn[ia], nb = stn[ib];
+    wire fps = (kind == 2'd0) && (code[3:1] == 3'b011);   // FPSDL / FPSDV
+    reg rego, ph; reg [7:0] qn;                            // internal re-issue of the command, FPSDV phase 1 (x'), step count
+    wire gx = go | rego;
+    wire vph1 = (kind == 2'd0) && (code == 4'd7) && (go | ph);   // FPSDV phase 1: operands swapped (x' = STn + ST0 x 10^-k)
+    wire [2:0] ra_i = vph1 ? ib : ia, rb_i = vph1 ? top : ib;
+    wire [63:0] ra = stk[ra_i], rb = stk[rb_i];
+    wire na = stn[ra_i], nb = stn[rb_i];
 
     // ---- state ----
     localparam S_IDLE = 5'd0, S_X2 = 5'd1, S_NA = 5'd2, S_NB = 5'd3, S_DISP = 5'd4, S_ROT = 5'd5, S_PASS = 5'd6,
                S_SWP = 5'd8, S_AL = 5'd9, S_ADD1 = 5'd10, S_NRM = 5'd11, S_RND = 5'd12, S_RND1 = 5'd13, S_PACK = 5'd14, S_CMP1 = 5'd15,
-               S_MUL = 5'd16, S_MF1 = 5'd18, S_DIV = 5'd19, S_DIV1 = 5'd20, S_DFIN = 5'd21, S_N1 = 5'd23;
+               S_MUL = 5'd16, S_MF1 = 5'd18, S_DIV = 5'd19, S_DIV1 = 5'd20, S_DFIN = 5'd21, S_N1 = 5'd23,
+               S_LP = 5'd24, S_LQ = 5'd25, S_X3 = 5'd26;     // FPSD: next step, FPSDV phase 1 -> 2 (Q := x'), FPSDV write of x'
     reg [4:0] st, ret;
     reg [3:0] op; reg popk;
     reg sa, sb, za, zb; reg signed [9:0] xa, xb, re; reg rs;
     reg [63:0] A, B, C, Q;
     reg [1:0] r0s; reg pinc;      // r0 source: 0 zero, 1 {empties, status word}, 2 the register read (ST0 / FSAVE), 3 FSTSW byte
-    assign r0 = (r0s == 2'd1) ? {40'd0, emp, sw} : (r0s == 2'd2) ? ra : (r0s == 2'd3) ? {56'd0, 1'b0, c3, 3'b000, c2, 1'b0, c0} : 64'd0;
+    assign r0 = (r0s == 2'd1) ? {40'd0, emp, sw} : (r0s == 2'd2) ? ra : (r0s == 2'd3) ? {56'd0, 1'b0, c3, 3'b000, c2, 1'b0, c0} : {56'd0, qn};
     assign r1 = 16'd0;
     reg stkb, cy, zr, rr, up, rinx; // sticky, pass carry, pass result zero, remainder in C (divide), round up, inexact
     reg [3:0] nzp;                // highest non-zero digit of the pass result
@@ -104,9 +115,11 @@ module fpu_bcd_c(
     wire [55:0] pkm = (up && cy) ? {4'd1, 52'd0} : C[63:8];
     wire pk_zero = (C[63:8] == 56'd0) && !(up && cy);
     wire pk_ovf = (pke + 10'sd64 > 10'sd127), pk_unf = (pke + 10'sd64 < 10'sd1);
+    wire fp_le1 = !pk_zero && !pk_ovf && !pk_unf && !rs && (pke <= 10'sd0 || (pke == 10'sd1 && pkm == {4'd1, 52'd0}));   // 0 < result <= 1
+    wire fp_ge0 = pk_zero || pk_unf || !rs;                                                                           // result >= 0
 
     // ---- datapath controls (combinational): each register holds, loads, shifts right 4 bits (inserting a digit) or 16 bits (inserting a chunk) ----
-    localparam R_HOLD = 3'd0, R_LOAD = 3'd1, R_SH4 = 3'd2, R_SH16 = 3'd3, R_CLR = 3'd4, R_LOW = 3'd5, R_SHL4 = 3'd6;
+    localparam R_HOLD = 3'd0, R_LOAD = 3'd1, R_SH4 = 3'd2, R_SH16 = 3'd3, R_CLR = 3'd4, R_LOW = 3'd5, R_SHL4 = 3'd6, R_WD = 3'd7;
     localparam W_RA = 4'd0, W_RB = 4'd1, W_DIN = 4'd2, W_Q = 4'd3, W_PK = 4'd4, W_ZERO = 4'd5, W_INDEF = 4'd6, W_ONE = 4'd7, W_MAX = 4'd8, W_NONE = 4'd15;
     reg [2:0] aop, bop, cop, qop; reg [3:0] a4, b4, c4; reg [15:0] a16, b16, c16; reg ald;   // ald: A loads from din (FLDM)
     reg [3:0] wsel; reg wsg; reg [1:0] wb7;
@@ -116,7 +129,7 @@ module fpu_bcd_c(
         a4 = A[3:0]; b4 = B[3:0]; c4 = C[3:0]; a16 = A[15:0]; b16 = B[15:0]; c16 = C[15:0];
         wsel = W_NONE; wsg = 1'b0; wb7 = 2'd0;
         case (st)
-        S_IDLE: if (go) begin
+        S_IDLE: if (gx) begin
             aop = R_LOAD; bop = R_LOAD; ald = (kind == 2'd1 && code == 4'd8);
             if (kind == 2'd2 && code == 4'd1) qop = R_LOAD;
             case (kind)
@@ -130,7 +143,7 @@ module fpu_bcd_c(
                       default: ;
                   endcase
             2'd1: if (code == 4'd8 && (full || badd(mant(din)))) wsel = W_INDEF;
-            default: if ((ea || eb) ? arith : ((na || nb) && code != 4'd5)) wsel = W_INDEF;
+            default: if ((ea || eb) ? arith : ((na || nb) && code != 4'd5 && !fps)) wsel = W_INDEF;
             endcase
         end
         S_X2: wsel = W_Q;
@@ -159,6 +172,8 @@ module fpu_bcd_c(
         S_MF1: cop = R_LOW;
         S_DIV1: if (!cy) qop = R_SHL4;
         S_PACK: begin wsel = pk_zero ? W_ZERO : pk_ovf ? W_MAX : pk_unf ? W_ZERO : W_PK; wsg = rs; end
+        S_LQ: qop = R_WD;
+        S_X3: wsel = W_Q;
         default: ;
         endcase
     end
@@ -188,6 +203,7 @@ module fpu_bcd_c(
             R_SH16: Q <= {Q[15:0], Q[63:16]};
             R_CLR:  Q <= 64'd0;
             R_SHL4: Q <= {Q[59:0], qd};
+            R_WD:   Q <= wd;
             default: ;
         endcase
         if (wsel != W_NONE)
@@ -205,15 +221,16 @@ module fpu_bcd_c(
     end
 
     always @(posedge clk) begin
-        we <= 1'b0; done <= 1'b0;
+        we <= 1'b0; done <= 1'b0; rego <= 1'b0;
         if (rst) begin top <= 3'd0; emp <= 8'hFF; exc <= 6'd0; sf <= 1'b0; {c3, c2, c1, c0} <= 4'd0; pidx <= 3'd0; st <= S_IDLE; r0s <= 2'd0; pinc <= 1'b0; end
         else begin
         if (pinc) begin pidx <= pidx + 3'd1; pinc <= 1'b0; end      // FSAVE read: pidx moves after the done clock
         case (st)
-        S_IDLE: if (go) begin
+        S_IDLE: if (gx) begin
+            if (go) begin qn <= 8'd0; ph <= 1'b1; end
             r0s <= 2'd0; popk <= 1'b0; stkb <= 1'b0;
             sa <= ra[7]; xa <= {3'd0, ra[6:0]} - 10'sd64; za <= (ra[6:0] == 7'd0) || (mant(ra) == 56'd0);
-            sb <= rb[7]; xb <= {3'd0, rb[6:0]} - 10'sd64 - ((kind == 2'd0 && code[3:1] == 3'b111) ? {{2{din[7]}}, din[7:0]} : 10'd0);
+            sb <= rb[7]; xb <= {3'd0, rb[6:0]} - 10'sd64 - (kadj ? {{2{din[7]}}, din[7:0]} : 10'd0);
             zb <= (rb[6:0] == 7'd0) || (mant(rb) == 56'd0);
             case (kind)
             2'd3: begin
@@ -261,7 +278,7 @@ module fpu_bcd_c(
                 else st <= S_NA;
             end
             2'd0: begin
-                op <= (code[3:1] == 3'b111) ? {3'd0, code[0]} : code;    // FADDK / FSUBK run as FADD / FSUB (xb already lowered by k)
+                op <= (code[3:1] == 3'b111) ? {3'd0, code[0]} : fps ? {3'd0, code[0] & !vph1} : code;   // FADDK / FSUBK / FPSD run as FADD / FSUB
                 if (ea || eb) begin
                     under; done <= 1'b1;
                     if (arith) begin we <= 1'b1; wi <= top; emp[top] <= 1'b0; end
@@ -269,6 +286,7 @@ module fpu_bcd_c(
                 end else if (na || nb) begin
                     done <= 1'b1; c1 <= 1'b0;
                     if (code == 4'd5) begin exc[0] <= 1'b1; c3 <= 1'b1; c2 <= 1'b1; c0 <= 1'b1; end
+                    else if (fps) exc[0] <= 1'b1;
                     else begin we <= 1'b1; wi <= top; end
                 end else st <= S_NA;
             end
@@ -370,7 +388,21 @@ module fpu_bcd_c(
         end
         S_RND1: if (up) begin px <= 2'd1; py <= 2'd3; psub <= 1'b0; pdA <= 1'b0; cy <= 1'b0; pc <= 2'd0; ret <= S_PACK; st <= S_PASS; end
                 else begin cy <= 1'b0; st <= S_PACK; end
-        S_PACK: begin
+        S_PACK: if (fps) begin
+            if (code == 4'd7 && ph) begin ph <= 1'b0; st <= S_LQ; end            // FPSDV: x' computed (into Q next clock), now y'
+            else if (code == 4'd6 ? fp_le1 : fp_ge0) begin                       // step taken: write ST0 (FPSDV: then STn := x')
+                we <= 1'b1; wi <= top; qn <= qn + 8'd1;
+                c1 <= (!pk_zero && !pk_ovf && !pk_unf) ? up : 1'b0;
+                if (!pk_zero) begin
+                    if (pk_ovf) begin exc[3] <= 1'b1; exc[5] <= 1'b1; end
+                    else if (pk_unf) begin exc[4] <= 1'b1; exc[5] <= 1'b1; end
+                    else if (rinx) exc[5] <= 1'b1;
+                end
+                if (code == 4'd7) st <= S_X3;
+                else if (qn == 8'd254) begin done <= 1'b1; st <= S_IDLE; end
+                else st <= S_LP;
+            end else begin done <= 1'b1; st <= S_IDLE; end
+        end else begin
             done <= 1'b1; st <= S_IDLE; c1 <= 1'b0;
             if (op == 4'd8) begin we <= 1'b1; wi <= im1; top <= im1; emp[im1] <= 1'b0; end
             else begin we <= 1'b1; wi <= top; end
@@ -380,6 +412,10 @@ module fpu_bcd_c(
                 else begin c1 <= up; if (rinx) exc[5] <= 1'b1; end
             end
         end
+        S_LP: begin rego <= 1'b1; st <= S_IDLE; end
+        S_LQ: begin rego <= 1'b1; st <= S_IDLE; end
+        S_X3: begin we <= 1'b1; wi <= ib; ph <= 1'b1;
+                    if (qn == 8'd255) begin done <= 1'b1; st <= S_IDLE; end else st <= S_LP; end
         default: st <= S_IDLE;
         endcase
         end

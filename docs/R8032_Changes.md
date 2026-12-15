@@ -458,3 +458,25 @@ but that is an estimate, not a measurement. To reproduce: `cd 13_soc/sim/dhry &&
 - k = A is now taken as signed (−128…127): FADDK / FSUBK also scale by 10^+k, so FLDZ + FADDK ST0,STn is an exact decimal scaling in both
   directions (useful for range reduction and number conversion). Both units sign-extend din[7:0] into the exponent subtractor (no extra logic).
 - Tests: unit, compact and fast, 190 thousand more commands with negative k (no error); SoC 300 cases (no error).
+
+## fpsd branch (2026-12-15): FPSDL / FPSDV, pseudo-division steps inside the FPU (experiment, not in main)
+
+- **Instructions** (compact unit only; the fast unit does not have them yet): `FPSDL ST0,STn` (`ED BC 38+n`): while 0 < ST0 + STn × 10^−k ≤ 1,
+  ST0 := that sum; `FPSDV ST0,STn` (`ED BC 58+n`): while ST0 − STn × 10^−k ≥ 0, ST0 := that and STn := STn + ST0 × 10^−k (old ST0).
+  k = A (signed); A := q, the number of steps taken (at most 255). Each step is one FADDK / FSUBK pass of the unit (FPSDV: two), re-issued
+  inside the unit without going back to the core (states `S_LP`, `S_LQ`, `S_X3`; Q holds x' between the two passes). Flags only from the
+  steps taken. ids 304 / 305; microcode `FX(6/7) + FRD(0, AX)`; R8032AS.
+- **Cost (Yosys, compact unit alone):** LUT2–4 2,202 → 2,402 (+200), ALU 401 → 419, FF 455 → 465.
+- **Tests:** model (`bcd_model.py`), unit 10 thousand FPSD cases (`gen_bvec_fpsd.py`) + the earlier vectors with no error; SoC 120 cases
+  (`13_soc/sim/faddk/socpsd.py`) with no error.
+- **Measurement (`lnatan.py`, same 24 inputs):**
+
+  | Routine | Clocks per call | Error |
+  | --- | --- | --- |
+  | ln, FPSDL (k = 0–7) + table of q × ln(1+10^−k) (128 entries) + z + z²/2 | **1,469** | absolute ≤ 2.2e−13 |
+  | ln, 90-entry table + atanh series | 2,744 | absolute ≤ 8.3e−14 |
+  | atan, FPSDV (k = 0–7) + table of q × atan(10^−k) (128 entries) + y/x | 2,500 | ≤ 10.7 units of the 14th digit |
+  | atan, 100-entry table + 3-term series | 2,056 | ≤ 4.7 units of the 14th digit |
+
+  ln becomes 1.87× faster; atan stays slower (two passes per step and the final FDIV of ~557 clocks).
+
