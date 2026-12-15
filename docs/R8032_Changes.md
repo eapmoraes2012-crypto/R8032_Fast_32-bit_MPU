@@ -501,3 +501,17 @@ but that is an estimate, not a measurement. To reproduce: `cd 13_soc/sim/dhry &&
   Errors: sin ≤ 1.9, cos ≤ 0.7, tan ≤ 2.2, atan ≤ 4.7 units of the 14th digit; ln ≤ 8.3e−14 absolute. In the series the high-order
   coefficients are stored with few digits (1/24, 1/6, 1/120 to 9 digits): as the multiplier (ST0) a short constant makes FMUL much faster.
 
+## REV12x (2026-12-15): FDIV with fewer trials (compact unit)
+
+- **Technique:** before the digits, the unit computes 2B and 5B in C (B, 2B → `B2`, 4B, 5B → `B5`; 4 passes). Each quotient digit then
+  tries 5B, 2B, 2B again (only if the first 2B fitted) and B (skipped when 2B fitted twice): at most 4 trials, 3.5 on average, instead of
+  digit + 1 trials (5.5 on average). A trial whose top 4 digits already show remainder < multiple is rejected without a pass (the compare
+  is registered in a new state `S_DQ`, one clock per trial). `B2` / `B5` do not rotate: the adder reads them by chunk.
+- **Latency (unit):** 14 random digits 537 → **353** clocks average (max. 977 → 464); `gen_bvec.py` vectors 396 → 216 (max. 1,036 → 442).
+- **Cost (Yosys, unit alone):** LUT2–4 2,251 → 2,456 (+205), ALU +16, FF +135. The same quick reject without the register is faster (301 average)
+  but costs +529 LUT; without the quick reject at all the gain disappears (513).
+- **Tests:** unit 60 thousand random + 80 thousand arithmetic cases + 5 thousand FDIV + 5 thousand FMUL with random digits, no error; quick
+  regression OK.
+- **Effect on software (`lnatan.py`, clocks per call, REV12w → REV12x):** tan 2,806 → 2,545; atan 1,712 → 1,482; ln (table) 2,222 → 1,996;
+  sin / cos unchanged (no division). Against REV12v (before Booth and this): sin / cos 1.69×, tan 1.65×, atan 1.39×, ln 1.37×.
+
