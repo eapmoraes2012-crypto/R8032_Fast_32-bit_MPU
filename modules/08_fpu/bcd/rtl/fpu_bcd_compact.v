@@ -21,8 +21,10 @@
 // or subtracts two registers 4 digits per clock (4 clocks), the registers rotating by 16 bits; digit shifts and rotations 1 or 4 digits per clock.
 // Mantissa layout: {d1..d14, g1, g2} (d1 in bits 63:60, two guard digits); a sticky bit = a positive amount below the last digit.
 //   FADD/FSUB: swap (|A| >= |B|), align B (1 digit / clock, sticky), pass, carry or normalization (rotation), rounding pass.
-//   FMUL: product accumulated in C by repeated passes C += B (B right-aligned), one per unit of each multiplier digit; C shifts out one digit per
-//         multiplier digit (2 guard digits + sticky). FDIV: restoring, one trial pass per clock group, remainder ping-pong between A and C.
+//   FMUL: product accumulated in C by repeated passes C += B (B right-aligned); C shifts out one digit per multiplier digit (2 guard digits +
+//         sticky). REV12w: decimal Booth recoding: a multiplier digit d (+ carry c from the digit below) with e = d + c > 5 is done as 10 - e
+//         passes C -= B and a carry into the next digit (at the end one more C += B); C is then a 10's complement value (|C| < 6 B < 10^15: top
+//         digit 0 or 9) and shifts right with sign fill. 2.5 passes per digit instead of 4.5. FDIV: restoring, one trial pass per clock group, remainder ping-pong between A and C.
 // Latency (clocks): FADD/FSUB about 15-40, FMUL about 80-560 (avg ~270), FDIV about 200-750 (avg ~470), FCOM 4-10, others 1-2.
 module fpu_bcd_c(
     input  wire        clk, rst, go,
@@ -72,7 +74,7 @@ module fpu_bcd_c(
     // ---- state ----
     localparam S_IDLE = 5'd0, S_X2 = 5'd1, S_NA = 5'd2, S_NB = 5'd3, S_DISP = 5'd4, S_ROT = 5'd5, S_PASS = 5'd6,
                S_SWP = 5'd8, S_AL = 5'd9, S_ADD1 = 5'd10, S_NRM = 5'd11, S_RND = 5'd12, S_RND1 = 5'd13, S_PACK = 5'd14, S_CMP1 = 5'd15,
-               S_MUL = 5'd16, S_MF1 = 5'd18, S_DIV = 5'd19, S_DIV1 = 5'd20, S_DFIN = 5'd21, S_N1 = 5'd23;
+               S_MUL = 5'd16, S_MF1 = 5'd18, S_DIV = 5'd19, S_DIV1 = 5'd20, S_DFIN = 5'd21, S_N1 = 5'd23, S_MC = 5'd27;
     reg [4:0] st, ret;
     reg [3:0] op; reg popk;
     reg sa, sb, za, zb; reg signed [9:0] xa, xb, re; reg rs;
@@ -82,6 +84,10 @@ module fpu_bcd_c(
     assign r1 = 16'd0;
     reg stkb, cy, zr, rr, up, rinx; // sticky, pass carry, pass result zero, remainder in C (divide), round up, inexact
     reg [3:0] nzp;                // highest non-zero digit of the pass result
+    reg msub, bc;                 // FMUL (Booth): passes of the current digit subtract; carry into the next digit
+    function [5:0] rec(input [3:0] d, input c);   // {sub, carry, passes}
+        reg [4:0] e; begin e = {1'b0, d} + {4'd0, c}; rec = (e > 5'd5) ? {1'b1, 1'b1, 4'd10 - e[3:0]} : {1'b0, 1'b0, e[3:0]}; end
+    endfunction
     reg [4:0] cnt, rn; reg [1:0] rreg; reg [1:0] pc; reg [3:0] qd, gA, gB;
     reg [1:0] px, py; reg psub, pdA;   // pass: X (0 A, 1 C, 2 zero), Y (0 B, 1 zero, 2 Q, 3 rounding), subtract, destination A (else C)
 
@@ -155,7 +161,7 @@ module fpu_bcd_c(
             if (op == 4'd3) qop = R_CLR;
             if (op == 4'd3 && zb) begin wsel = za ? W_INDEF : W_MAX; wsg = sa ^ sb; end
         end
-        S_MUL: if (qd == 4'd0) begin cop = R_SH4; c4 = 4'd0; aop = R_SH4; a4 = 4'd0; end
+        S_MUL: if (qd == 4'd0) begin cop = R_SH4; c4 = (C[63:60] == 4'd9) ? 4'd9 : 4'd0; aop = R_SH4; a4 = 4'd0; end   // sign fill (Booth)
         S_MF1: cop = R_LOW;
         S_DIV1: if (!cy) qop = R_SHL4;
         S_PACK: begin wsel = pk_zero ? W_ZERO : pk_ovf ? W_MAX : pk_unf ? W_ZERO : W_PK; wsg = rs; end
@@ -311,7 +317,7 @@ module fpu_bcd_c(
             end
             4'd2: begin
                 if (za || zb) st <= S_RND;
-                else begin rs <= sa ^ sb; re <= xa + xb; gA <= 4'd0; gB <= 4'd0; qd <= A[11:8]; cnt <= 5'd14;
+                else begin rs <= sa ^ sb; re <= xa + xb; gA <= 4'd0; gB <= 4'd0; {msub, bc, qd} <= rec(A[11:8], 1'b0); cnt <= 5'd14;
                            rreg <= 2'd1; rn <= 5'd2; ret <= S_MUL; st <= S_ROT; end
             end
             default: begin
@@ -345,12 +351,16 @@ module fpu_bcd_c(
             else if (nzp == 4'd15) st <= S_RND;
             else begin rreg <= 2'd2; rn <= {1'b0, nzp} + 5'd1; re <= re - $signed({6'd0, 4'd15 - nzp}); ret <= S_RND; st <= S_ROT; end
         end
-        S_MUL: if (qd != 4'd0) begin px <= 2'd1; py <= 2'd0; psub <= 1'b0; pdA <= 1'b0; cy <= 1'b0; pc <= 2'd0; qd <= qd - 4'd1; ret <= S_MUL; st <= S_PASS; end
+        S_MUL: if (qd != 4'd0) begin px <= 2'd1; py <= 2'd0; psub <= msub; pdA <= 1'b0; cy <= msub; pc <= 2'd0; qd <= qd - 4'd1; ret <= S_MUL; st <= S_PASS; end
                else begin
                    stkb <= stkb | (gB != 4'd0); gB <= gA; gA <= C[3:0];
-                   qd <= A[15:12]; cnt <= cnt - 5'd1;
-                   if (cnt == 5'd1) begin rreg <= 2'd2; rn <= 5'd14; ret <= S_MF1; st <= S_ROT; end
+                   cnt <= cnt - 5'd1;
+                   if (cnt == 5'd1) begin
+                       if (bc) begin px <= 2'd1; py <= 2'd0; psub <= 1'b0; pdA <= 1'b0; cy <= 1'b0; pc <= 2'd0; ret <= S_MC; st <= S_PASS; end   // carry out of d1: C += B
+                       else begin rreg <= 2'd2; rn <= 5'd14; ret <= S_MF1; st <= S_ROT; end
+                   end else {msub, bc, qd} <= rec(A[15:12], bc);
                end
+        S_MC: begin rreg <= 2'd2; rn <= 5'd14; ret <= S_MF1; st <= S_ROT; end
         S_MF1: st <= S_NRM;
         S_NRM: if (C[63:60] == 4'd0) begin rreg <= 2'd2; rn <= 5'd15; re <= re - 10'sd1; ret <= S_RND; st <= S_ROT; end
                else st <= S_RND;
