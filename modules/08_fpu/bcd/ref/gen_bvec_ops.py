@@ -31,9 +31,10 @@ for i in range(N):
     if R.random() < .5: a, b = b, a
     kk = 0
     if R.random() < .3:                               # FADDK / FSUBK: b scaled by 10^-k; k chosen to land near a (ties, cancellation) or far
-        op = R.choice([14, 15]); kk = R.choice([0, 1, R.randrange(16), R.randrange(16), R.randrange(256)])
+        op = R.choice([14, 15]); kk = R.choice([0, 1, 255, R.randrange(16), R.randrange(-16, 16) & 255, R.randrange(256)])
         if R.random() < .5:                           # b's exponent raised by k, so b x 10^-k is the tricky operand built above
             kb, sb, eb, db = B.unpack(b)
-            if kb == 'num' and eb + 64 + kk <= 127: b = B.pack(sb, eb + 64 + kk, db)
+            ks = (kk ^ 128) - 128
+            if kb == 'num' and 1 <= eb + 64 + ks <= 127: b = B.pack(sb, eb + 64 + ks, db)
     emit(0x25, 0, 0); emit(0x18, 0, b); emit(0x18, 0, a); emit(op, 1, kk)
 print('\n'.join(out))

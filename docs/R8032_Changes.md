@@ -453,3 +453,8 @@ but that is an estimate, not a measurement. To reproduce: `cd 13_soc/sim/dhry &&
   About 30 trials per call at 60–120 clocks each (FLD, FADDK, FCOM, FSTSW, branch): in software FADDK alone does not beat a table-driven
   polynomial. A gain needs the trial loop inside the unit.
 
+## REV12v (2026-12-15): signed k in FADDK / FSUBK
+
+- k = A is now taken as signed (−128…127): FADDK / FSUBK also scale by 10^+k, so FLDZ + FADDK ST0,STn is an exact decimal scaling in both
+  directions (useful for range reduction and number conversion). Both units sign-extend din[7:0] into the exponent subtractor (no extra logic).
+- Tests: unit, compact and fast, 190 thousand more commands with negative k (no error); SoC 300 cases (no error).

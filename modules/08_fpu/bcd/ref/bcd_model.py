@@ -1,6 +1,6 @@
 # bcd_model.py - model of the R8032 mini-FPU (fpu_bcd.v): stack ST0-ST7 of MSX doubles (BCD, 14 digits), the four operations, compare,
 # stack / sign operations, MSX load / store, status word and FSAVE / FRSTR. Same commands (fop / n / din / dhi -> r0 / r1) as the R8064
-# unit (plus FADDK / FSUBK, kind 0 codes 14 / 15: ST0 := ST0 +- STn x 10^-k, k = din[7:0]; R8032 only), so the core microcode and the instruction encodings are the R8064's; commands of the instructions that the mini-FPU does not
+# unit (plus FADDK / FSUBK, kind 0 codes 14 / 15: ST0 := ST0 +- STn x 10^-k, k = din[7:0] signed; R8032 only), so the core microcode and the instruction encodings are the R8064's; commands of the instructions that the mini-FPU does not
 # have are never sent. r0 / r1 are defined only for the commands whose result the microcode reads (FSTSW, FSTM, state reads) (those opcodes decode as undefined ED opcodes: cause 7 with CR14.TE = 1).
 # Register = the MSX double as loaded little-endian: byte 0 = sign << 7 | E (excess 64, 0 = zero), bytes 1..7 = d1..d14 (high nibble first);
 # value = 0.d1..d14 x 10^(E-64). Every result is normalized (d1 != 0) and correctly rounded to 14 digits, round half to even.
@@ -50,7 +50,7 @@ def round_pack(x):
     if E < 1: return 0, UE | PE, 0
     return pack(s, E, mi), fl, int(up)
 def alu(code, A, B, k=0):
-    """code 0 add, 1 sub (A - B), 2 mul, 3 div (A / B), 5 compare, 14 add / 15 sub with B scaled by 10^-k (FADDK / FSUBK, k = din[7:0]):
+    """code 0 add, 1 sub (A - B), 2 mul, 3 div (A / B), 5 compare, 14 add / 15 sub with B scaled by 10^-k (FADDK / FSUBK, k = din[7:0], signed: -128..127):
     (result, flags, up, cc = C3 C2 C0)."""
     ka, kb = unpack(A)[0], unpack(B)[0]
     if code == 5:
@@ -149,7 +149,7 @@ class Unit:
             if code == 5: self.c3 = self.c2 = self.c0 = 1
             if kind == 1: self.pop(2)
             return r0, r1
-        res, fl, up, cc = alu(code, ra, rb, din & 255)
+        res, fl, up, cc = alu(code, ra, rb, ((din & 255) ^ 128) - 128)
         self.exc |= fl; self.c1 = up
         if code <= 3 or code >= 14: self.st[t] = res
         if code == 5: self.c3, self.c2, self.c0 = cc >> 2 & 1, cc >> 1 & 1, cc & 1

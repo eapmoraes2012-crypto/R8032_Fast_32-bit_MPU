@@ -307,7 +307,7 @@ IEEE and results may differ in the last digit):
 | Group | Instructions |
 | --- | --- |
 | Arithmetic | FADD, FSUB, FMUL, FDIV ST0, STn (ST0 := ST0 op STn) |
-| Scaled add (REV12u, R8032 only) | FADDK ST0, STn / FSUBK ST0, STn: ST0 := ST0 ± STn × 10^−k, k = register A (0–255, unsigned) |
+| Scaled add (REV12u, R8032 only) | FADDK ST0, STn / FSUBK ST0, STn: ST0 := ST0 ± STn × 10^−k, k = register A, signed (−128…127) |
 | Compare | FCOM STn (C3 C2 C0), FCOPP (compares ST0 with ST1 and pops both) |
 | Stack and sign | FLD STn, FXCH STn, FSTP STn, FCHS, FABS, FLD1, FLDZ, FINIT |
 | Memory (MSX double at (HL)) | FLDM (HL) (push), FSTM (HL), FSPM (HL) (store and pop) |
@@ -319,10 +319,10 @@ FFFFFFFFFFFFFFFF (a register with a digit above 9 is indefinite; an indefinite o
 normalizes the value it loads and turns an invalid digit into the indefinite value with IE. Stack faults (empty register read, full push):
 IE + SF, as on the x87. The control word is fixed (round to nearest, exceptions masked: only the status flags).
 
-**FADDK / FSUBK** (REV12u, R8032 only; `ED BC 28+n` / `ED BC 30+n`): ST0 := ST0 ± STn × 10^−k with k = A, one rounding, same flags and timing as
+**FADDK / FSUBK** (REV12u, R8032 only; `ED BC 28+n` / `ED BC 30+n`): ST0 := ST0 ± STn × 10^−k with k = A taken as signed (−128…127; REV12v, before 0–255), one rounding, same flags and timing as
 FADD / FSUB (≈35 clocks; the alignment takes up to 16 more for a large k). The unit lowers the exponent of STn by k before the alignment: an
 8-bit subtractor, about 20 LUT and 13 ALU. Uses: the shift-and-add step of the calculator algorithms (pseudo-division for ln / atan,
-pseudo-multiplication for exp / tan), and an exact x·10^−k (FLDZ, FADDK ST0,STn). Measured on the full SoC (`13_soc/sim/faddk/lnatan.py`):
+pseudo-multiplication for exp / tan), and an exact decimal scaling x·10^−k in both directions (FLDZ, then FADDK ST0,STn with A = k or −k). Measured on the full SoC (`13_soc/sim/faddk/lnatan.py`):
 in software FADDK alone does not beat a table-driven polynomial: ln 2,967 clocks (FADDK) × 2,744 (90-entry table + 5-term series), atan 4,283 ×
 2,056 (100-entry table + 3-term series), because each trial of the pseudo-division costs 60–120 clocks (FLD, FADDK, FCOM, FSTSW, branch).
 On the R8064 these opcodes are undefined.
@@ -728,6 +728,7 @@ The MSX slot bus is 5 V TTL; the V9968\_Cartridge board uses three SN74LVC8T245 
 | R8032-REV12 | 2026-12-06 | 43.2 MHz with the REV11 clock counts: stage A restructured (predecoded lengths per queue byte, next position in a register, ED decoder fed by registers, prefixes added once), fetch compare on the untranslated address, flags forwarded only from 8/16-bit writers; Gowin Fmax 43.20 MHz (REV12f); 42.95 / 43.2 MHz default again |
 | R8032-REV12g | 2026-12-06 | Memory system: line fills in one SDRAM burst (4 reads, one per clock), speculative D-cache read with the address of the load in X3 (a load hit no longer waits a clock in M); ED next position registered. Gowin Fmax 43.47 MHz; board 14/14 at 43.2 MHz: native sieve 574,249 clocks (13.3 ms), 59.5× the Z80 mode, 9.6× the R800 mode |
 | R8032-REV12h | 2026-12-06 | Mini-FPU (section 5.2): MSX BCD doubles (14 digits, round half to even), FADD/FSUB/FMUL/FDIV, FCOM/FCOPP, stack and sign operations, FLDM/FSTM/FSPM, FSTSW, FSAVE/FRSTR, with the R8064 encodings; the other FPU opcodes are undefined (76 reserved ids) |
+| R8032-REV12v | 2026-12-15 | FADDK / FSUBK: k = A is signed (−128…127), so they also scale by 10^+k |
 | R8032-REV12u | 2026-12-15 | FADDK / FSUBK ST0,STn (`ED BC 28+n` / `30+n`): ST0 := ST0 ± STn × 10^−k, k = A; ids 302 / 303; about 20 LUT + 13 ALU in the compact unit; R8032AS has them |
 | R8032-REV12s/t | 2026-12-09 | FLN/FATN tried in the compact mini-FPU (REV12r) did not fit the GW2AR-18 and were dropped: the mini-FPU keeps the four operations, compare, stack and sign operations, FLDM/FSTM/FSPM, FSTSW, FSAVE/FRSTR (FLN ED 93 and FATN ED BC 44 are undefined ED opcodes, 76 reserved ids); self-test exchange-buffer path off (`XB` = 0), 87 % logic, 36.52 MHz, 15/15 on the board; per-instruction R8032 clocks in section 5.2 |
 | Datasheet 1.0 | 2026-11-27 | first edition (REV1) |

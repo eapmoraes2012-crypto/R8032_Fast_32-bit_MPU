@@ -6,7 +6,7 @@ What it is
   encodings are the R8064's: a program that uses only these instructions runs unchanged on the R8064 (there in binary IEEE: results may differ
   in the last digit).
   Instructions: FADD/FSUB/FMUL/FDIV ST0,STn; FCOM STn; FCOPP; FLD STn; FXCH STn; FSTP STn; FCHS; FABS; FLD1; FLDZ; FINIT; FLDM/FSTM/FSPM (HL);
-  FSTSW; FSAVE/FRSTR (uu). REV12u (R8032 only): FADDK / FSUBK ST0,STn (ED BC 28+n / 30+n): ST0 := ST0 +- STn x 10^-k, k = register A
+  FSTSW; FSAVE/FRSTR (uu). REV12u (R8032 only): FADDK / FSUBK ST0,STn (ED BC 28+n / 30+n): ST0 := ST0 +- STn x 10^-k, k = register A (signed, -128..127, REV12v)
   (commands 14 / 15 of kind 0; the exponent of STn is lowered by k before the alignment). The other FPU opcodes of the R8064 are undefined ED opcodes in the R8032 (2-byte NOP, cause 7 with CR14.TE = 1).
 
 Arithmetic

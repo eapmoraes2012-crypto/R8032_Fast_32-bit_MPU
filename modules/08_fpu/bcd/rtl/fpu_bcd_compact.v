@@ -10,7 +10,7 @@
 // x / 0: ZE, +-max; 0 / 0: IE, INDEF. An indefinite operand gives INDEF without a flag (FCOM / FCOPP: unordered, IE).
 // Commands (fop[5:4] = type):
 //   0  0 FADD n, 1 FSUB n, 2 FMUL n, 3 FDIV n (ST0 := ST0 op STn), 5 FCOM n (C3 C2 C0),
-//      14 FADDK n, 15 FSUBK n (REV12u, R8032 only: ST0 := ST0 +- STn x 10^-k, k = din[7:0] = register A; STn's exponent is lowered by k
+//      14 FADDK n, 15 FSUBK n (REV12u, R8032 only: ST0 := ST0 +- STn x 10^-k, k = din[7:0] = register A, signed (-128..127); STn's exponent is lowered by k
 //      before the alignment, so it costs only an 8-bit subtractor in front of xb)
 //   1  5 FCOPP (compares ST0 with ST1 and pops both), 8 FLDM (push the MSX double din, normalized), 9 FSTM (r0 := ST0)
 //   2  0 FLD STn, 1 FXCH n, 2 FSTP STn, 3 FCHS, 4 FABS, 5 FINIT, 8 pop, 9 FSTSW (r0 := byte for F), 10 FLD1, 11 FLDZ
@@ -213,7 +213,7 @@ module fpu_bcd_c(
         S_IDLE: if (go) begin
             r0s <= 2'd0; popk <= 1'b0; stkb <= 1'b0;
             sa <= ra[7]; xa <= {3'd0, ra[6:0]} - 10'sd64; za <= (ra[6:0] == 7'd0) || (mant(ra) == 56'd0);
-            sb <= rb[7]; xb <= {3'd0, rb[6:0]} - 10'sd64 - ((kind == 2'd0 && code[3:1] == 3'b111) ? {2'd0, din[7:0]} : 10'd0);
+            sb <= rb[7]; xb <= {3'd0, rb[6:0]} - 10'sd64 - ((kind == 2'd0 && code[3:1] == 3'b111) ? {{2{din[7]}}, din[7:0]} : 10'd0);
             zb <= (rb[6:0] == 7'd0) || (mant(rb) == 56'd0);
             case (kind)
             2'd3: begin
