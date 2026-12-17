@@ -522,5 +522,8 @@ but that is an estimate, not a measurement. To reproduce: `cd 13_soc/sim/dhry &&
   FLDM X, FLDM Y, A = k, the instruction; ST0, ST1 and A are compared with `bcd_model.py` (`FNEW.INC`, written by `build_selftest.py`).
   Result = classes that failed (bit 0 FADDK, 1 FSUBK, 2 FPSDL, 3 FPSDV); expected 0000.
 - Full SoC simulation of the routine: result 0000 in 26,401 clocks; with two expected values corrupted it reports 000A (FSUBK + FPSDV).
-- Gowin package `gowin/rev12x_fpsd_st36` (self-test, 36 MHz, with FPSD).
+- Gowin package `gowin/rev12x_fpsd_st36` (self-test, 36 MHz, with FPSD).- **Gowin `rev12x_fpsd_st36` (2026-12-17):** logic 18,287/20,736 (89 %; +149 against `rev12x_st36`), CLS 93 %, BSRAM 46/46, Fmax 36.34 MHz
+  (slack +0.257 ns).
+- **Board (2026-12-17, 20:03): `rev12x_fpsd_st36` at 36 MHz: 16/16 OK.** `FADDK/FSUBK/FPSD x34` result 0000 in 26,581 clocks (simulation:
+  26,401); BCD FPU sum 91,395 clocks; native sieve 574,883; native sieve 49.53x the Z80 mode and 8.17x the R800 mode.
 
