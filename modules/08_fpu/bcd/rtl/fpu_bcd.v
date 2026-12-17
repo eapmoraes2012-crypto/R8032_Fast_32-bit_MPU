@@ -12,6 +12,9 @@
 // Commands (fop[5:4] = type):
 //   0  0 FADD n, 1 FSUB n, 2 FMUL n, 3 FDIV n (ST0 := ST0 op STn), 5 FCOM n (C3 C2 C0),
 //      14 FADDK n, 15 FSUBK n (REV12u, R8032 only: ST0 := ST0 +- STn x 10^-k, k = din[7:0] = register A, signed (-128..127); STn's exponent is lowered by k)
+//      6 FPSDL n, 7 FPSDV n (fpsd branch, as in fpu_bcd_compact.v): pseudo-division steps repeated inside the unit, r0 = q (<= 255);
+//        FPSDL: while 0 < ST0 + STn x 10^-k <= 1: ST0 := that; FPSDV: while ST0 - STn x 10^-k >= 0: ST0 := that, STn := STn + ST0 x 10^-k
+//        (x' computed first with the operands swapped and held in acc); flags only from the steps taken (FPSDV: from y')
 //   1  5 FCOPP (compares ST0 with ST1 and pops both), 8 FLDM (push the MSX double din, normalized), 9 FSTM (r0 := ST0)
 //   2  0 FLD STn, 1 FXCH n, 2 FSTP STn, 3 FCHS, 4 FABS, 5 FINIT, 8 pop, 9 FSTSW (r0 := byte for F), 10 FLD1, 11 FLDZ
 //   3  0 reads the state ({empties, status word}), 1 reads the next physical register ({r1, r0} = {0, register}), 2 writes the state (din),
@@ -67,17 +70,22 @@ module fpu_bcd(
     // ---- stack access ----
     wire [1:0] kind = fop[5:4]; wire [3:0] code = fop[3:0];
     wire arith = (code <= 4'd3) || (code >= 4'd14);       // writes ST0 (FADDK / FSUBK = codes 14 / 15)
-    wire [9:0] kdec = (kind == 2'd0 && code[3:1] == 3'b111) ? {{2{din[7]}}, din[7:0]} : 10'd0;
+    wire fps = (kind == 2'd0) && (code[3:1] == 3'b011);   // FPSDL / FPSDV
+    wire [9:0] kdec = (kind == 2'd0 && (code[3:1] == 3'b111 || fps)) ? {{2{din[7]}}, din[7:0]} : 10'd0;
+    reg rego, ph; reg [7:0] qn;                            // internal re-issue, FPSDV phase 1 (x'), step count
+    wire gx = go | rego;
+    wire vph1 = (kind == 2'd0) && (code == 4'd7) && (go | ph);   // FPSDV phase 1: operands swapped
     wire [2:0] nn = (kind == 2'd1 || kind == 2'd3) ? 3'd1 : n;
     wire [2:0] ib = top + nn, im1 = top - 3'd1;
     wire ea = emp[top], eb = emp[ib], full = !emp[im1];
     wire [2:0] ia = (kind == 2'd3) ? pidx : top;
-    wire [63:0] ra = stk[ia], rb = stk[ib], rp = ra;
-    wire na = stn[ia], nb = stn[ib];
+    wire [2:0] ra_i = vph1 ? ib : ia, rb_i = vph1 ? top : ib;
+    wire [63:0] ra = stk[ra_i], rb = stk[rb_i], rp = ra;
+    wire na = stn[ra_i], nb = stn[rb_i];
 
     // ---- datapath registers ----
     localparam S_IDLE = 0, S_NA = 1, S_NB = 2, S_DISP = 3, S_ALN = 4, S_ADD = 5, S_NRM = 6, S_MUL = 7, S_MFIN = 8, S_DIV = 9, S_DFIN = 10,
-               S_RND = 11, S_X2 = 12, S_DIV0 = 13;
+               S_RND = 11, S_X2 = 12, S_DIV0 = 13, S_LP = 14, S_X3 = 15;   // FPSD: next step, FPSDV write of x'
     reg [3:0] st;
     reg [3:0] op;                 // 0-3 arithmetic, 5 compare, 8 FLDM
     reg       popk;               // FCOPP: pops 2 at the end
@@ -98,6 +106,14 @@ module fpu_bcd(
     wire [3:0] gd = rm[7:4];
     wire rup = (gd > 4'd5) || (gd == 4'd5 && (rm[3:0] != 4'd0 || stk_b || rm[8]));
     wire rinx = (rm[7:0] != 8'd0) || stk_b;
+    // rounded result of S_RND (also used by FPSD to test the step before writing it)
+    reg [55:0] fm; reg signed [9:0] fe;
+    always @(*) begin fm = rm[63:8]; fe = re; if (rup) begin if (aco) begin fm = {4'd1, 52'd0}; fe = re + 10'sd1; end else fm = asum[63:8]; end end
+    wire fz = (rm == 64'd0);
+    wire fovf = !fz && (fe + 10'sd64 > 10'sd127), funf = !fz && (fe + 10'sd64 < 10'sd1);
+    wire [63:0] fw = (fz || funf) ? 64'd0 : fovf ? packw(rs, 7'd127, {14{4'h9}}) : packw(rs, fe[6:0] + 7'd64, fm);
+    wire fp_le1 = !fz && !fovf && !funf && !rs && (fe <= 10'sd0 || (fe == 10'sd1 && fm == {4'd1, 52'd0}));   // 0 < result <= 1
+    wire fp_ge0 = fz || funf || !rs;                                                                           // result >= 0
 
     // adder inputs (combinational, by state)
     always @(*) begin
@@ -114,11 +130,12 @@ module fpu_bcd(
     // result writer for ST0 (or push for FLDM) with packing checks
     reg signed [9:0] pe_; reg [55:0] pm_;
     always @(posedge clk) begin
-        we <= 1'b0; done <= 1'b0;
+        we <= 1'b0; done <= 1'b0; rego <= 1'b0;
         if (rst) begin top <= 3'd0; emp <= 8'hFF; exc <= 6'd0; sf <= 1'b0; {c3, c2, c1, c0} <= 4'd0; pidx <= 3'd0; st <= S_IDLE; r0 <= 64'd0; r1 <= 16'd0; end
         else case (st)
-        S_IDLE: if (go) begin
-            r0 <= 64'd0; r1 <= 16'd0; popk <= 1'b0;
+        S_IDLE: if (gx) begin
+            if (go) begin r0 <= 64'd0; r1 <= 16'd0; qn <= 8'd0; ph <= 1'b1; end
+            popk <= 1'b0;
             case (kind)
             2'd3: begin
                 done <= 1'b1;
@@ -175,7 +192,7 @@ module fpu_bcd(
                 else st <= S_NA;
             end
             2'd0: begin
-                op <= (code[3:1] == 3'b111) ? {3'd0, code[0]} : code;    // FADDK / FSUBK run as FADD / FSUB (xb already lowered by k)
+                op <= (code[3:1] == 3'b111) ? {3'd0, code[0]} : fps ? {3'd0, code[0] & !vph1} : code;   // FADDK / FSUBK / FPSD run as FADD / FSUB
                 if (ea || eb) begin
                     under; done <= 1'b1;
                     if (arith) begin we <= 1'b1; wi <= top; wd <= INDEF; emp[top] <= 1'b0; end
@@ -183,6 +200,7 @@ module fpu_bcd(
                 end else if (na || nb) begin
                     done <= 1'b1; c1 <= 1'b0;
                     if (code == 4'd5) begin exc[0] <= 1'b1; c3 <= 1'b1; c2 <= 1'b1; c0 <= 1'b1; end
+                    else if (fps) exc[0] <= 1'b1;
                     else begin we <= 1'b1; wi <= top; wd <= INDEF; end
                 end else st <= S_NA;
             end
@@ -272,7 +290,19 @@ module fpu_bcd(
             stk_b <= (acc != 64'd0); rm <= aux; re <= re + 10'sd1; st <= S_NRM;
         end
         // ---- round (half to even) and write ----
-        S_RND: begin
+        S_RND: if (fps) begin
+            if (code == 4'd7 && ph) begin acc <= fw; ph <= 1'b0; rego <= 1'b1; st <= S_IDLE; end   // FPSDV: x' held, now y'
+            else if (code == 4'd6 ? fp_le1 : fp_ge0) begin                                          // step taken
+                we <= 1'b1; wi <= top; wd <= fw; qn <= qn + 8'd1; r0 <= {56'd0, qn + 8'd1};
+                c1 <= (!fz && !fovf && !funf) ? rup : 1'b0;
+                if (fovf) begin exc[3] <= 1'b1; exc[5] <= 1'b1; end
+                else if (funf) begin exc[4] <= 1'b1; exc[5] <= 1'b1; end
+                else if (!fz && rinx) exc[5] <= 1'b1;
+                if (code == 4'd7) st <= S_X3;
+                else if (qn == 8'd254) begin done <= 1'b1; st <= S_IDLE; end
+                else st <= S_LP;
+            end else begin done <= 1'b1; st <= S_IDLE; end
+        end else begin
             done <= 1'b1; st <= S_IDLE; c1 <= 1'b0;
             if (op == 4'd8) begin we <= 1'b1; wi <= im1; top <= im1; emp[im1] <= 1'b0; end
             else begin we <= 1'b1; wi <= top; end
@@ -289,6 +319,9 @@ module fpu_bcd(
                 end
             end
         end
+        S_LP: begin rego <= 1'b1; st <= S_IDLE; end
+        S_X3: begin we <= 1'b1; wi <= ib; wd <= acc; ph <= 1'b1;
+                    if (qn == 8'd255) begin done <= 1'b1; st <= S_IDLE; end else st <= S_LP; end
         default: st <= S_IDLE;
         endcase
     end

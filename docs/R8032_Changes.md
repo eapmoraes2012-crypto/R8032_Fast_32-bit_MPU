@@ -527,3 +527,14 @@ but that is an estimate, not a measurement. To reproduce: `cd 13_soc/sim/dhry &&
 - **Board (2026-12-17, 20:03): `rev12x_fpsd_st36` at 36 MHz: 16/16 OK.** `FADDK/FSUBK/FPSD x34` result 0000 in 26,581 clocks (simulation:
   26,401); BCD FPU sum 91,395 clocks; native sieve 574,883; native sieve 49.53x the Z80 mode and 8.17x the R800 mode.
 
+## fpsd branch (2026-12-17): FPSDL / FPSDV in the fast unit too
+
+- `fpu_bcd.v` (`R8032_FPU_FAST`) has FPSDL / FPSDV with the same behaviour as the compact unit: the rounded result of `S_RND` is computed once
+  (`fm`, `fe`, `fw`) and tested before it is written; FPSDV keeps x' in `acc` between the two passes; new states `S_LP`, `S_X3`; r0 = q.
+  FADDK / FSUBK (signed k) were already there since REV12u / REV12v. The Booth FMUL and the new FDIV are compact-unit only (the fast unit
+  already does FMUL in ~67 and FDIV in ~79 clocks).
+- **Tests (fast unit):** unit 10 thousand FPSD cases + 160 thousand earlier commands, no error; full SoC with `R8032_FPU_FAST`: test 16
+  routine 0000 (22,341 clocks), 120 FADDK / FSUBK and 100 FPSD cases against the model, no mismatch.
+- **Cost (Yosys, fast unit alone):** LUT2–4 3,243 → 3,651 (+408), ALU +18, FF +28.
+- **Software with the fast unit (clocks per call):** ln with FPSDL 1,039; atan with FPSDV 1,341; atan table + series 764; sin 1,059.
+

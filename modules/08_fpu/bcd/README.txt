@@ -36,3 +36,6 @@ Checks
   python3 ref/gen_bvec.py 2 20000 > v.txt; python3 ref/gen_bvec_ops.py 1 30000 > o.txt
   iverilog -g2012 -o t.vvp sim/tb_bcd.v rtl/fpu_bcd.v; vvp -n t.vvp +vec=v.txt; vvp -n t.vvp +vec=o.txt
   core level: 09_core_min/sim_r32/gen_vectors.sh (random programs with FPU instructions; FPU_PESO=80 for FPU-heavy programs)
+
+fpsd branch: FPSDL / FPSDV ST0,STn (ED BC 38+n / 58+n; kind 0 commands 6 / 7) in both units (compact and fast): pseudo-division
+steps repeated inside the unit, r0 = number of steps (<= 255). Vectors: ref/gen_bvec_fpsd.py.
