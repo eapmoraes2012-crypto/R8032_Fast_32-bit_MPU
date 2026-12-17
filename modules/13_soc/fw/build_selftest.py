@@ -32,6 +32,48 @@ exp = {
     'EXP_DIV_Q':  divd // b,  'EXP_DIV_R':  divd % b,
     'EXP_FPU':    fpu_harmonic(200)[0],
 }
+# fpsd branch: test of the new FPU instructions (FADDK, FSUBK, FPSDL, FPSDV). Each case: FINIT, FLDM X, FLDM Y (ST0 = Y, ST1 = X),
+# A = k, the instruction (stub 0..7 = faddk/fsubk/fpsdl/fpsdv st0,st0 / st0,st1); then ST0, ST1 and A are compared with the model.
+# Entry (36 bytes): stub, class bit, k, X (8), Y (8), expected ST0 (8), ST1 (8), A (1). Result of the test = OR of the class bits that failed.
+from decimal import Decimal, getcontext
+getcontext().prec = 40
+def msxd(t):
+    x = Decimal(t)
+    if x == 0: return 0
+    sg = 1 if x < 0 else 0; x = abs(x); e = x.adjusted() + 1
+    d = int((x.scaleb(14 - e)).to_integral_value())
+    assert 10 ** 13 <= d < 10 ** 14, t
+    return BM.pack(sg, e + 64, d)
+FN_CASES = [   # (instruction, n, X = ST1, Y = ST0, k)
+    ('faddk', 1, '2.25', '1.5', 0), ('faddk', 1, '3', '1', 1), ('faddk', 1, '7', '123.456', 3), ('faddk', 1, '1', '1', -2),
+    ('faddk', 1, '5', '0.00001', 14), ('faddk', 1, '1', '0.99999999999999', 13), ('faddk', 0, '9', '0.3', 1), ('faddk', 1, '1', '-2.5', 1),
+    ('faddk', 1, '3.1415926535898', '0', -3), ('faddk', 1, '9.9999999999999', '0', 100),
+    ('fsubk', 1, '1', '1', 0), ('fsubk', 1, '1', '1', 1), ('fsubk', 1, '2', '5', -1), ('fsubk', 1, '1', '1.0000000000001', 0),
+    ('fsubk', 1, '1', '100', 14), ('fsubk', 0, '7', '0.25', 2), ('fsubk', 1, '-4', '-1', 0), ('fsubk', 1, '6.6666666666667', '0', 5),
+    ('fpsdl', 0, '1', '0.3', 0), ('fpsdl', 0, '1', '0.3', 1), ('fpsdl', 0, '1', '0.1', 0), ('fpsdl', 0, '1', '0.95', 2),
+    ('fpsdl', 0, '1', '0.99999', 5), ('fpsdl', 0, '1', '0.5', 0), ('fpsdl', 0, '1', '1.5', 0), ('fpsdl', 1, '0.01', '0.123', 0),
+    ('fpsdl', 0, '1', '0.7', 3),
+    ('fpsdv', 1, '1', '1', 0), ('fpsdv', 1, '1', '0.5', 1), ('fpsdv', 1, '1', '0.5', 0), ('fpsdv', 1, '1.4142135623731', '0.123', 1),
+    ('fpsdv', 1, '1', '0.0012345', 3), ('fpsdv', 1, '1', '-0.5', 0), ('fpsdv', 1, '2', '0.9999', 2), ('fpsdv', 1, '1', '0.01', -1),
+]
+FOPS = {'faddk': (0x0E, 0), 'fsubk': (0x0F, 2), 'fpsdl': (0x06, 4), 'fpsdv': (0x07, 6)}
+def fn_cases():
+    out = []
+    for ins, n, xs, ys, k in FN_CASES:
+        fop, stub = FOPS[ins]; x, y = msxd(xs), msxd(ys)
+        u = BM.Unit(); u.cmd(0x25, 0, 0); u.cmd(0x18, 0, x); u.cmd(0x18, 0, y)
+        r0, _ = u.cmd(fop, n, k & 255)
+        a = (k & 255) if fop >= 0x0E else (r0 or 0) & 255
+        s0, s1 = u.st[u.top], u.st[(u.top + 1) & 7]
+        out.append((stub + n, 1 << (stub // 2), k & 255, x, y, s0, s1, a, ins, xs, ys, k))
+    return out
+with open('FNEW.INC', 'w') as f:
+    f.write('; FNEW.INC - written by build_selftest.py: cases of the test of FADDK / FSUBK / FPSDL / FPSDV (expected values from bcd_model.py)\n')
+    for c in fn_cases():
+        b = [c[0], c[1], c[2]] + [(w >> (8 * j)) & 255 for w in c[3:7] for j in range(8)] + [c[7]]
+        f.write('        db %s   ; %s n=%d X=%s Y=%s k=%d -> A=%d\n' % (','.join('%d' % v for v in b), c[8], c[0] & 1, c[9], c[10], c[11], c[7]))
+    f.write('        db 0FFh\n')
+print('new FPU instructions:', len(FN_CASES), 'cases, q of FPSDL/FPSDV:', [c[7] for c in fn_cases() if c[8].startswith('fpsd')])
 print('harmonic H(200) =', float(BM.value(fpu_harmonic(200)[1])), '(%016X)' % fpu_harmonic(200)[1])
 with open('SELFTEST.INC', 'w') as f:   # (asmref.py looks for include files in upper case, as on MSX-DOS)
     f.write('; SELFTEST.INC - written by build_selftest.py (expected results of the self-tests)\n')

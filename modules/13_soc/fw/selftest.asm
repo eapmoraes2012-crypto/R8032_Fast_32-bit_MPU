@@ -22,6 +22,7 @@ TEL     equ VARS+4                      ; 32-bit elapsed clocks of the last test
 DVAL    equ VARS+8                      ; 32-bit value for PUTDEC
 NFAIL   equ VARS+12
 NTEST   equ VARS+13
+FMASK   equ VARS+14                     ; T_FNEW: classes that failed
 TTAB    equ VARS+64                     ; 32-bit clocks of every test (index = test number)
 TNAT    equ TTAB+5*4                    ; native sieve (test 5)
 TZ80    equ TTAB+13*4                   ; Z80-mode sieve (test 13; REV12n: after the FPU test)
@@ -328,6 +329,7 @@ TESTS:  dw N_ID, T_ID, 0032h
         dw N_FPU, T_FPU, EXP_FPU
         dw N_Z80, T_Z80, 1899
         dw N_R800, T_R800, 1899
+        dw N_FNEW, T_FNEW, 0000h        ; fpsd branch: last, so TZ80 / TR800 keep their indexes
         dw 0
 
 T_ID:   in a,(3Dh)
@@ -711,6 +713,86 @@ XORHD:  ld a,h
 FBUF:   db 0,0,0,0,0,0,0,0
 
 ; the sieve in Z80 mode and in R800 mode (governed: the original instruction timing at 3.6 MHz)
+; fpsd branch: FADDK / FSUBK / FPSDL / FPSDV against bcd_model.py (FNEW.INC). HL = classes that failed: bit 0 FADDK, 1 FSUBK, 2 FPSDL, 3 FPSDV
+T_FNEW: xor a
+        ld (FMASK),a
+        ld ix,FCASES
+FNL:    ld a,(ix+0)
+        cp 0FFh
+        jr z,FNE
+        finit
+        push ix
+        pop hl
+        ld de,3
+        add hl,de
+        fldm (hl)                       ; X
+        ld de,8
+        add hl,de
+        fldm (hl)                       ; Y X
+        ld a,(ix+0)                     ; stub address
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,FSTUB
+        add hl,de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ld a,(ix+2)                     ; A = k
+        call JPDE
+        ld (FRES+16),a                  ; A after the instruction
+        ld hl,FRES
+        fstm (hl)                       ; ST0
+        fld st1
+        ld hl,FRES+8
+        fstm (hl)                       ; ST1
+        push ix
+        pop hl
+        ld de,19
+        add hl,de                       ; expected
+        ld de,FRES
+        ld b,17
+FNC:    ld a,(de)
+        cp (hl)
+        jr nz,FNX
+        inc hl
+        inc de
+        djnz FNC
+        jr FNN
+FNX:    ld a,(FMASK)
+        or (ix+1)
+        ld (FMASK),a
+FNN:    ld de,36
+        add ix,de
+        jr FNL
+FNE:    finit
+        ld a,(FMASK)
+        ld l,a
+        ld h,0
+        ret
+JPDE:   push de
+        ret
+FSTUB:  dw FS0, FS1, FS2, FS3, FS4, FS5, FS6, FS7
+FS0:    faddk st0,st0
+        ret
+FS1:    faddk st0,st1
+        ret
+FS2:    fsubk st0,st0
+        ret
+FS3:    fsubk st0,st1
+        ret
+FS4:    fpsdl st0,st0
+        ret
+FS5:    fpsdl st0,st1
+        ret
+FS6:    fpsdv st0,st0
+        ret
+FS7:    fpsdv st0,st1
+        ret
+FRES:   ds 17
+FCASES:
+        include "FNEW.INC"
+
 T_Z80:  ld a,20h                        ; Z80, DRAM
         call GOVERN
         call T_SIEVE
@@ -759,4 +841,5 @@ N_MEGA: db "MegaRAM code fetch  ",0
 N_Z80:  db "sieve (Z80 mode)    ",0
 N_R800: db "sieve (R800 mode)   ",0
 N_FPU:  db "BCD FPU sum 1/k x200",0
+N_FNEW: db "FADDK/FSUBK/FPSD x34",0
         end

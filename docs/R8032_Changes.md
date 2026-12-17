@@ -515,3 +515,12 @@ but that is an estimate, not a measurement. To reproduce: `cd 13_soc/sim/dhry &&
 - **Effect on software (`lnatan.py`, clocks per call, REV12w → REV12x):** tan 2,806 → 2,545; atan 1,712 → 1,482; ln (table) 2,222 → 1,996;
   sin / cos unchanged (no division). Against REV12v (before Booth and this): sin / cos 1.69×, tan 1.65×, atan 1.39×, ln 1.37×.
 
+## fpsd branch (2026-12-17): self-test of the new FPU instructions
+
+- Test 16 of the self-test, `FADDK/FSUBK/FPSD x34` (`T_FNEW`, last in the list so TZ80 / TR800 keep their indexes): 35 cases (10 FADDK,
+  8 FSUBK, 9 FPSDL, 8 FPSDV; n = 0 and 1, k negative, zero, large, rounding carries, cancellation, the 255-step limit). Each case: FINIT,
+  FLDM X, FLDM Y, A = k, the instruction; ST0, ST1 and A are compared with `bcd_model.py` (`FNEW.INC`, written by `build_selftest.py`).
+  Result = classes that failed (bit 0 FADDK, 1 FSUBK, 2 FPSDL, 3 FPSDV); expected 0000.
+- Full SoC simulation of the routine: result 0000 in 26,401 clocks; with two expected values corrupted it reports 000A (FSUBK + FPSDV).
+- Gowin package `gowin/rev12x_fpsd_st36` (self-test, 36 MHz, with FPSD).
+
