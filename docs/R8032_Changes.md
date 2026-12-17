@@ -536,5 +536,8 @@ but that is an estimate, not a measurement. To reproduce: `cd 13_soc/sim/dhry &&
 - **Tests (fast unit):** unit 10 thousand FPSD cases + 160 thousand earlier commands, no error; full SoC with `R8032_FPU_FAST`: test 16
   routine 0000 (22,341 clocks), 120 FADDK / FSUBK and 100 FPSD cases against the model, no mismatch.
 - **Cost (Yosys, fast unit alone):** LUT2–4 3,243 → 3,651 (+408), ALU +18, FF +28.
-- **Software with the fast unit (clocks per call):** ln with FPSDL 1,039; atan with FPSDV 1,341; atan table + series 764; sin 1,059.
+- **Software with the fast unit (clocks per call):** ln with FPSDL 1,039; atan with FPSDV 1,341; atan table + series 764; sin 1,059.- **Gowin `rev12x_fpsd_cart2_36` (cartridge with XB and FPSD, 2026-12-17): does not meet timing.** Logic 20,262/20,736 (98 %), CLS 10,255/10,368
+  (99 %), BSRAM 46/46; Fmax 29.66 MHz against 35.80 (worst slack −5.78 ns, 273 failing endpoints, TNS −509.7 ns). The worst paths are in the core
+  (`u_core_0/ctl_b` → `u_core`), not in the FPU: with CLS at 99 % the placement is congested. Next: compile `rev12x_cart2_36` (main, no FPSD)
+  to see whether REV12x alone fits the cartridge with XB.
 
