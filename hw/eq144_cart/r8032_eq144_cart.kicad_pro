@@ -1,0 +1,22 @@
+{
+  "meta": {
+    "filename": "r8032_eq144_cart.kicad_pro",
+    "version": 1
+  },
+  "sheets": [
+    [
+      "b392adda-a8a7-5e5a-9395-3b5b0c1b1aa1",
+      "Root"
+    ]
+  ],
+  "schematic": {
+    "legacy_lib_dir": "",
+    "legacy_lib_list": []
+  },
+  "boards": [],
+  "libraries": {
+    "pinned_footprint_libs": [],
+    "pinned_symbol_libs": []
+  },
+  "text_variables": {}
+}
