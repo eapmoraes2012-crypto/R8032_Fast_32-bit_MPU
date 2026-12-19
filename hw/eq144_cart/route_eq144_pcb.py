@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); OUT = HERE
 PCB = os.path.join(OUT, 'r8032_eq144_cart.kicad_pcb')
 MM = pcbnew.FromMM
 X0, Y0, W, H, BODY = 100.0, 52.0, 100.0, 64.5, 54.0      # same as gen_eq144_pcb.py
-ISLAND = [(42.5, 12.4), (61.5, 12.4), (61.5, 31.6), (42.5, 31.6), (42.5, 33.5), (24.5, 33.5), (24.5, 30.0), (42.5, 30.0)]   # +1V0 on In2.Cu
+ISLAND = [(42.5, 14.9), (61.5, 14.9), (61.5, 17.6), (60.2, 17.6), (60.2, 19.9), (61.5, 19.9), (61.5, 34.1), (42.5, 34.1), (42.5, 36.0), (24.5, 36.0), (24.5, 32.5), (42.5, 32.5)]   # +1V0 on In2.Cu (FPGA at y 24.5); notch: VCCX pin 103 vias inward on +3V3
 def in_poly(x, y, poly, m=0.0):
     ins = False
     for (xa, ya), (xb, yb) in zip(poly, poly[1:] + poly[:1]):
@@ -161,6 +161,14 @@ if __name__ == '__main__':
                 if nc == netcode and nc > 0: continue
                 if sh.Collide(shape, cl): return False
             return True
+        # re-run safe: drop locked fanout vias too close to the edge (and their stubs); pads that keep a stub are skipped
+        for v in [t for t in b.GetTracks() if t.GetClass() == 'PCB_VIA' and t.IsLocked()]:
+            vx_, vy_ = pcbnew.ToMM(v.GetPosition().x) - X0, pcbnew.ToMM(v.GetPosition().y) - Y0
+            if not in_poly(vx_, vy_, OUTLINE, 0.9):
+                for t in [t for t in b.GetTracks() if t.GetClass() == 'PCB_TRACK' and t.IsLocked() and (t.GetEnd() == v.GetPosition() or t.GetStart() == v.GetPosition())]:
+                    b.Remove(t)
+                b.Remove(v)
+        stubbed = set((t.GetStart().x, t.GetStart().y) for t in b.GetTracks() if t.GetClass() == 'PCB_TRACK' and t.IsLocked())
         nadd = 0; fail = []; seen = set()
         vpos = [t.GetPosition() for t in b.GetTracks() if t.GetClass() == 'PCB_VIA']
         for f in b.GetFootprints():
@@ -170,7 +178,7 @@ if __name__ == '__main__':
             n = p.GetNetname()
             if n not in planes or p.GetAttribute() != pcbnew.PAD_ATTRIB_SMD: continue
             key = (p.GetParent().GetReference(), p.GetPosition().x, p.GetPosition().y)
-            if key in seen: continue          # stacked pads (USB-C A1/B12, A4/B9 ...) share one via
+            if key in seen or (p.GetPosition().x, p.GetPosition().y) in stubbed: continue          # stacked pads (USB-C A1/B12, A4/B9 ...) share one via
             seen.add(key)
             if p.GetParent().GetReference() == 'U1' and p.GetNumber() == '145': continue    # exposed pad: its own thermal vias
             lay = pcbnew.B_Cu if p.IsOnLayer(pcbnew.B_Cu) and not p.IsOnLayer(pcbnew.F_Cu) else pcbnew.F_Cu
@@ -180,13 +188,19 @@ if __name__ == '__main__':
             L = math.hypot(ox, oy) or 1.0
             dirs = []
             ref = p.GetParent().GetReference()
-            if ref == 'U1' and n == '+1V0':                  # QFP core pins: inward, under the chip (on the +1V0 island)
+            if ref == 'U1' and (n in ('+1V0', 'GND') or p.GetNumber() == '103'):   # core and ground pins (and VCCX 103, through the island notch): inward, under the chip
                 dirs = [(-ox / L, -oy / L)]
                 ax = (-1 if abs(ox) > abs(oy) else 0, -1 if abs(oy) >= abs(ox) else 0)
                 dirs = [(-math.copysign(1, ox), 0) if abs(ox) > abs(oy) else (0, -math.copysign(1, oy))]
+            elif ref == 'U1' and p.GetNumber() in ('109', '127'):    # VCCO pins next to the TMDS pins: via to the side, out of the pairs' way
+                dirs = [(1, 0)] if p.GetNumber() == '109' else [(-1, 0)]
+            elif ref == 'J5':                                         # HDMI ground pins: via under the receptacle, away from the TMDS fan
+                dirs = [(0, -1)]
             else:
                 dirs = [(ox / L, oy / L)]
-            for a in range(0, 360, 45):
+            if ref in ('J5',): dirs_only = True
+            else: dirs_only = False
+            for a in ([] if dirs_only else range(0, 360, 45)):
                 dirs.append((math.cos(math.radians(a)), math.sin(math.radians(a))))
             done = False
             for d in [k * 0.1 for k in range(2, 40)]:
@@ -196,7 +210,7 @@ if __name__ == '__main__':
                     if n == '+1V0' and not in_island(bx, by, 0.6): continue
                     if n == '+3V3' and in_island(bx, by, -0.6): continue
                     vp = pcbnew.VECTOR2I(int(vx), int(vy))
-                    if not pol.PointInside(vp, MM(0.9)): continue
+                    if not in_poly(bx, by, OUTLINE, 0.9): continue          # via edge 0.65 mm from the board edge
                     if any((q - vp).EuclideanNorm() < MM(0.8) for q in vpos): continue     # hole to hole, any net
                     if any(z.Outline().Collide(vp, MM(0.45)) for z in rules): continue
                     v = pcbnew.PCB_VIA(b); v.SetPosition(vp); v.SetWidth(VD); v.SetDrill(VDR); v.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu)
@@ -213,12 +227,156 @@ if __name__ == '__main__':
                 if done: break
             if not done: fail.append('%s.%s:%s' % (ref, p.GetNumber(), n))
         print('fanout vias', nadd, 'failed', fail); b.Save(PCB)
-    elif sys.argv[1] == 'join':     # hand fixes after routing: a via where two pieces of the same net cross on F.Cu and B.Cu
-        JOINS = [('+1V8_FT', 21.34, 13.25)]
-        for name, x, y in JOINS:
-            v = pcbnew.PCB_VIA(b); v.SetPosition(pcbnew.VECTOR2I(MM(X0 + x), MM(Y0 + y))); v.SetWidth(MM(0.5)); v.SetDrill(MM(0.25))
-            v.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu); v.SetNet(b.FindNet(name)); v.SetLocked(True); b.Add(v)
-        print('join vias', len(JOINS)); b.Save(PCB)
+    elif sys.argv[1] == 'unroute':  # unroute.py NET [NET...]: drop the router's copper of these nets (locked fanout stays)
+        names = set(sys.argv[2:]); n = 0
+        for t in list(b.GetTracks()):
+            if t.GetNetname() in names and not t.IsLocked(): b.Remove(t); n += 1
+        print('removed', n); b.Save(PCB)
+    elif sys.argv[1] == 'autojoin':  # route what is still open (from drc.rpt) with a small A* on F.Cu/B.Cu; the result is locked
+        import heapq
+        rpt = open(os.path.join(OUT, 'drc.rpt')).read()
+        jobs = re.findall(r'\[unconnected_items\][^\n]*\n[^\n]*\n\s*@\(([\d.]+) mm, ([\d.]+) mm\): (\w+)[^\[]*\[([^\]]+)\][^\n]*\n\s*@\(([\d.]+) mm, ([\d.]+) mm\)', rpt)
+        LAYS = (pcbnew.F_Cu, pcbnew.B_Cu); CLR = 0.152; GRID = float(os.environ.get('AJ_GRID', '0.1')); HW = 1.6
+        pol = OUTLINE
+        keep = [z for z in zones(b) if z.GetIsRuleArea() and z.GetDoNotAllowTracks()]
+        keepv = [z for z in zones(b) if z.GetIsRuleArea() and z.GetDoNotAllowVias()]
+        def V2(x, y): return pcbnew.VECTOR2I(MM(X0 + x), MM(Y0 + y))
+        def items_of(nc):
+            its = []
+            for f in b.GetFootprints():
+                for p in f.Pads():
+                    if p.GetNetCode() == nc: its.append(p)
+            its += [t for t in b.GetTracks() if t.GetNetCode() == nc]
+            return its
+        def touches(a, bb):
+            for lay in LAYS:
+                if a.IsOnLayer(lay) and bb.IsOnLayer(lay) and a.GetEffectiveShape(lay).Collide(bb.GetEffectiveShape(lay), 0): return True
+            return False
+        made = 0
+        for x1, y1, kind, netname, x2, y2 in jobs:
+            ni = b.FindNet(netname); nc = ni.GetNetCode()
+            its = items_of(nc)
+            par = list(range(len(its)))
+            def fnd(i):
+                while par[i] != i: par[i] = par[par[i]]; i = par[i]
+                return i
+            for i in range(len(its)):
+                for j in range(i + 1, len(its)):
+                    if fnd(i) != fnd(j) and touches(its[i], its[j]): par[fnd(i)] = fnd(j)
+            def cluster_at(x, y):
+                pt = pcbnew.VECTOR2I(MM(float(x)), MM(float(y)))
+                best = min(range(len(its)), key=lambda i: (its[i].GetPosition() - pt).EuclideanNorm() if its[i].GetClass() != 'PCB_TRACK' else
+                           min((its[i].GetStart() - pt).EuclideanNorm(), (its[i].GetEnd() - pt).EuclideanNorm()))
+                return fnd(best)
+            ca, cb = cluster_at(x1, y1), cluster_at(x2, y2)
+            if ca == cb: continue
+            def anchors(c):
+                out = []
+                for i, it in enumerate(its):
+                    if fnd(i) != c: continue
+                    pts = [it.GetStart(), it.GetEnd()] if it.GetClass() == 'PCB_TRACK' else [it.GetPosition()]
+                    for p in pts:
+                        for li, lay in enumerate(LAYS):
+                            if it.IsOnLayer(lay): out.append((pcbnew.ToMM(p.x) - X0, pcbnew.ToMM(p.y) - Y0, li))
+                return out
+            A, B = anchors(ca), anchors(cb)
+            W = 0.3 if netname in ('+3V3_FT', '+1V8_FT', '+1V0_PLL', 'VBUS', '+3V3', '+1V0', 'GND') else 0.2
+            xs = [a[0] for a in A + B]; ys = [a[1] for a in A + B]
+            M_ = float(os.environ.get('AJ_MARGIN', '6')); bx1, by1, bx2, by2 = min(xs) - M_, min(ys) - M_, max(xs) + M_, max(ys) + M_
+            obst = {0: [], 1: []}; holes = []
+            box = pcbnew.BOX2I(V2(bx1 - 1, by1 - 1), pcbnew.VECTOR2I(MM(bx2 - bx1 + 2), MM(by2 - by1 + 2)))
+            for f in b.GetFootprints():
+                for p in f.Pads():
+                    if not p.GetBoundingBox().Intersects(box): continue
+                    if p.GetDrillSizeX() > 0: holes.append(p.GetPosition())
+                    if p.GetNetCode() == nc and p.GetNetCode() > 0: continue
+                    for li, lay in enumerate(LAYS):
+                        if p.IsOnLayer(lay) or p.GetDrillSizeX() > 0: obst[li].append(p.GetEffectiveShape(lay))
+            for t in b.GetTracks():
+                if not t.GetBoundingBox().Intersects(box): continue
+                if t.GetClass() == 'PCB_VIA': holes.append(t.GetPosition())
+                if t.GetNetCode() == nc: continue
+                for li, lay in enumerate(LAYS):
+                    if t.IsOnLayer(lay): obst[li].append(t.GetEffectiveShape(lay))
+            def seg_ok(xa, ya, xb, yb, li):
+                if not (in_poly(xa, ya, pol, 0.5 + W / 2) and in_poly(xb, yb, pol, 0.5 + W / 2)): return False
+                pa, pb = V2(xa, ya), V2(xb, yb)
+                if any(z.Outline().Contains(q) or z.Outline().Collide(q, MM(W / 2 + 0.05)) for z in keep for q in (pa, pb)): return False
+                sh = pcbnew.SHAPE_SEGMENT(pa, pb, MM(W))
+                return not any(o.Collide(sh, MM(CLR)) for o in obst[li])
+            def via_ok(x, y):
+                if not in_poly(x, y, pol, 0.9): return False
+                p = V2(x, y)
+                if any(z.Outline().Contains(p) or z.Outline().Collide(p, MM(0.45)) for z in keepv): return False
+                if any((h - p).EuclideanNorm() < MM(0.62) for h in holes): return False     # hole to hole >= 0.3 mm edge to edge
+                sh = pcbnew.SHAPE_SEGMENT(p, p, MM(0.5))
+                return not any(o.Collide(sh, MM(CLR)) for li in (0, 1) for o in obst[li])
+            def snap(v): return round(round(v / GRID) * GRID, 3)
+            goal = {(snap(x), snap(y), li): (x, y) for x, y, li in B}
+            start = {(snap(x), snap(y), li): (x, y) for x, y, li in A}
+            gx, gy = sum(x for x, _, _ in B) / len(B), sum(y for _, y, _ in B) / len(B)
+            h = lambda x, y: math.hypot(x - gx, y - gy)
+            openq = []; came = {}; cost = {}
+            for (sx, sy, li), (ox, oy) in start.items():
+                if seg_ok(ox, oy, sx, sy, li) or (abs(ox - sx) < 1e-6 and abs(oy - sy) < 1e-6):
+                    cost[(sx, sy, li)] = 0; came[(sx, sy, li)] = ('S', ox, oy); heapq.heappush(openq, (HW * h(sx, sy), sx, sy, li))
+            found = None; n_exp = 0
+            D = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)]
+            while openq and n_exp < 250000:
+                f_, x, y, li = heapq.heappop(openq); n_exp += 1
+                node = (round(x, 3), round(y, 3), li)
+                for (gx_, gy_, gl), (ox, oy) in goal.items():
+                    if gl == li and math.hypot(gx_ - x, gy_ - y) < 0.35 and seg_ok(x, y, ox, oy, li): found = (node, (ox, oy)); break
+                if found: break
+                c0 = cost[node]
+                nbrs = [(round(x + dx * GRID, 3), round(y + dy * GRID, 3), li, GRID * math.hypot(dx, dy)) for dx, dy in D]
+                nbrs.append((x, y, 1 - li, 3.0))
+                for nx, ny, nl, step in nbrs:
+                    if not (bx1 < nx < bx2 and by1 < ny < by2): continue
+                    nn = (round(nx, 3), round(ny, 3), nl)
+                    nc_ = c0 + step
+                    if nc_ >= cost.get(nn, 1e9): continue
+                    if nl != li:
+                        if not via_ok(x, y): continue
+                    elif not seg_ok(x, y, nx, ny, li): continue
+                    cost[nn] = nc_; came[nn] = node; heapq.heappush(openq, (nc_ + HW * h(nx, ny), nx, ny, nl))
+            if not found:
+                print('autojoin: no path for', netname, 'expanded', n_exp); continue
+            node, (ox, oy) = found
+            path = [(ox, oy, node[2])]
+            while True:
+                path.append(node)
+                prev = came[node]
+                if prev[0] == 'S': path.append((prev[1], prev[2], node[2])); break
+                node = prev
+            path.reverse()
+            simp = [path[0]]                                   # drop points on straight runs (one segment per direction change)
+            for k in range(1, len(path) - 1):
+                (xa, ya, la), (xb, yb, lb), (xc, yc, lc) = simp[-1], path[k], path[k + 1]
+                if la == lb == lc and abs((xb - xa) * (yc - yb) - (yb - ya) * (xc - xb)) < 1e-9 and (xb - xa) * (xc - xb) + (yb - ya) * (yc - yb) > 0: continue
+                simp.append(path[k])
+            simp.append(path[-1]); path = simp
+            for (xa, ya, la), (xb, yb, lb) in zip(path, path[1:]):
+                if la != lb:
+                    v = pcbnew.PCB_VIA(b); v.SetPosition(V2(xa, ya)); v.SetWidth(MM(0.5)); v.SetDrill(MM(0.25))
+                    v.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu); v.SetNet(ni); v.SetLocked(True); b.Add(v); continue
+                if abs(xa - xb) < 1e-6 and abs(ya - yb) < 1e-6: continue
+                t = pcbnew.PCB_TRACK(b); t.SetStart(V2(xa, ya)); t.SetEnd(V2(xb, yb)); t.SetWidth(MM(W)); t.SetLayer(LAYS[la]); t.SetNet(ni)
+                t.SetLocked(True); b.Add(t)
+            made += 1; print('autojoin:', netname, len(path), 'points, expanded', n_exp)
+        print('autojoin routed', made); b.Save(PCB)
+    elif sys.argv[1] == 'join':     # hand fixes for the few connections Freerouting leaves open (board mm; checked by 'drc')
+        JOINS = [   # (net, layer or 'via', width, points): filled in after a routing run if Freerouting leaves something open
+        ]
+        for name, lay, w, pts in JOINS:
+            ni = b.FindNet(name)
+            if lay == 'via':
+                v = pcbnew.PCB_VIA(b); v.SetPosition(pcbnew.VECTOR2I(MM(X0 + pts[0][0]), MM(Y0 + pts[0][1]))); v.SetWidth(MM(w)); v.SetDrill(MM(w / 2))
+                v.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu); v.SetNet(ni); v.SetLocked(True); b.Add(v); continue
+            for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+                t = pcbnew.PCB_TRACK(b); t.SetStart(pcbnew.VECTOR2I(MM(X0 + x1), MM(Y0 + y1))); t.SetEnd(pcbnew.VECTOR2I(MM(X0 + x2), MM(Y0 + y2)))
+                t.SetWidth(MM(w)); t.SetLayer(b.GetLayerID(lay)); t.SetNet(ni); t.SetLocked(True); b.Add(t)
+        print('join items', len(JOINS)); b.Save(PCB)
     elif sys.argv[1] == 'merge':    # a router via next to a locked fanout via of the same net: its tracks move to the fanout via, it goes away
         locked = [t for t in b.GetTracks() if t.GetClass() == 'PCB_VIA' and t.IsLocked()]
         n = 0

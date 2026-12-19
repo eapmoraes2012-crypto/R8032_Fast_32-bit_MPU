@@ -28,7 +28,14 @@ fp_name[35] = 'IOL45B?(check UG115)'
 sig = {13: 'TMS', 14: 'TCK', 16: 'TDI', 18: 'TDO', 20: 'RECONFIG_N', 21: 'DONE', 22: 'READY',
        93: 'F_CLK', 94: 'F_CS_N', 95: 'F_MOSI', 96: 'F_MISO', 144: 'MODE0', 142: 'MODE1', 143: 'MODE2',
        6: 'CLK14M', 11: 'CLK27', 124: 'LED0', 125: 'LED1', 126: 'LED2', 128: 'LED3',
-       129: 'KEY1', 130: 'KEY2', 110: 'UART_TX', 111: 'UART_RX'}
+       129: 'KEY1', 130: 'KEY2', 118: 'UART_TX', 119: 'UART_RX',
+       # HDMI on the four upper right-side IOR pairs (A = P), top to bottom = connector left to right: D2, D1, D0, CLK.
+       # They fan out to the right and up into the receptacle; DDC and HPD on the top row.
+       106: 'TMDS_D2_P', 105: 'TMDS_D2_N', 102: 'TMDS_D1_P', 101: 'TMDS_D1_N', 100: 'TMDS_D0_P', 99: 'TMDS_D0_N', 98: 'TMDS_CLK_P', 97: 'TMDS_CLK_N',
+       120: 'HDMI_SCL', 121: 'HDMI_SDA', 122: 'HDMI_HPD',
+       # microSD (SPI or 4-bit) on the top-left IOT pins, in the order of its contacts; I2S DAC on the right side
+       133: 'SD_DAT2', 134: 'SD_DAT3', 135: 'SD_CMD', 136: 'SD_CLK', 137: 'SD_DAT0', 138: 'SD_DAT1', 139: 'SD_CD',
+       76: 'I2S_BCK', 78: 'I2S_LRCK', 79: 'I2S_DIN', 80: 'DAC_XSMT'}
 # MSX bus pins in the physical order of the slot fingers (left to right seen from the front), so the buffers route straight:
 # bank 6 (left side, toward the bottom corner): CLOCK, D7..D0; bank 5 (bottom row): A in finger order; bank 4: control in finger order
 BANK6 = [(25, 'F_CLOCK'), (26, 'F_D7'), (27, 'F_D6'), (28, 'F_D5'), (29, 'F_D4'), (30, 'F_D3'), (32, 'F_D2'), (33, 'F_D1'), (34, 'F_D0'), (24, 'DATA_DIR')]
@@ -37,7 +44,6 @@ BANK5 = list(zip((38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 54
 CORD = ['F_RESET_N', 'F_WR_N', 'F_RD_N', 'F_IORQ_N', 'F_MREQ_N', 'F_M1_N', 'BUSDIR_G', 'WAIT_G', 'INT_G', 'F_RFSH_N', 'F_CS12_N', 'F_SLTSL_N', 'F_CS1_N', 'F_CS2_N']
 BANK4 = list(zip(range(56, 70), CORD))
 for p, n in BANK6 + BANK5 + BANK4: sig[p] = n
-for i, p in enumerate(list(range(112, 122)) + list(range(97, 103))): sig[p] = f'GPIO{i}'
 fp_net.update(sig)
 
 # ---------------------------------------------------------------- parts
@@ -175,13 +181,6 @@ cap('100n', '+3V3')
 # JTAG series / bias resistors (Gowin: TCK pull-down)
 R('R32', '33', 'FT_TCK', 'TCK'); R('R33', '33', 'FT_TDI', 'TDI'); R('R34', '33', 'FT_TMS', 'TMS')
 R('R35', '4.7k', 'TCK', 'GND'); R('R36', '4.7k', '+3V3', 'TMS')
-part('J3', 'JTAG 1x6', 'Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical', 'HDR6',
-     [('1', '3V3', '+3V3', 'L'), ('2', 'TCK', 'TCK', 'L'), ('3', 'TMS', 'TMS', 'L'), ('4', 'TDI', 'TDI', 'L'), ('5', 'TDO', 'TDO', 'L'), ('6', 'GND', 'GND', 'L')])
-part('J4', 'GPIO 2x10', 'Connector_PinHeader_2.54mm:PinHeader_2x10_P2.54mm_Vertical', 'HDR20',
-     [('1', '3V3', '+3V3', 'L'), ('2', 'GND', 'GND', 'R')] +
-     [(str(3 + i), f'GPIO{i}', f'GPIO{i}', 'L' if i % 2 == 0 else 'R') for i in range(16)] +
-     [('19', '3V3', '+3V3', 'L'), ('20', 'GND', 'GND', 'R')])
-
 # MSX slot
 slot = {1: '/CS1', 2: '/CS2', 3: '/CS12', 4: '/SLTSL', 5: 'RSV', 6: '/RFSH', 7: '/WAIT', 8: '/INT', 9: '/M1', 10: '/BUSDIR',
         11: '/IORQ', 12: '/MERQ', 13: '/WR', 14: '/RD', 15: '/RESET', 16: 'RSV', 17: 'A9', 18: 'A15', 19: 'A11', 20: 'A10',
@@ -220,6 +219,47 @@ R('R37', '4.7k', 'DATA_DIR', 'GND')
 for i, (g, d) in enumerate((('WAIT_G', 'MSX_WAIT_N'), ('INT_G', 'MSX_INT_N'), ('BUSDIR_G', 'MSX_BUSDIR_N'))):
     part(f'Q{1 + i}', '2N7002', 'Package_TO_SOT_SMD:SOT-23', 'NMOS', [('1', 'G', g, 'L'), ('2', 'S', 'GND', 'L'), ('3', 'D', d, 'R')])
     R(f'R{38 + i}', '10k', g, 'GND')
+
+
+# HDMI (video only when another bitstream, e.g. the V9968, drives it: no logic used by the R8032 build)
+part('J5', 'HDMI A', 'Connector_HDMI:HDMI_A_Molex_208658-1001_Horizontal', 'HDMI',
+     [('1', 'D2+', 'TMDS_D2_P', 'L'), ('2', 'D2S', 'GND', 'L'), ('3', 'D2-', 'TMDS_D2_N', 'L'), ('4', 'D1+', 'TMDS_D1_P', 'L'), ('5', 'D1S', 'GND', 'L'),
+      ('6', 'D1-', 'TMDS_D1_N', 'L'), ('7', 'D0+', 'TMDS_D0_P', 'L'), ('8', 'D0S', 'GND', 'L'), ('9', 'D0-', 'TMDS_D0_N', 'L'), ('10', 'CK+', 'TMDS_CLK_P', 'L'),
+      ('11', 'CKS', 'GND', 'R'), ('12', 'CK-', 'TMDS_CLK_N', 'R'), ('13', 'CEC', None, 'R'), ('14', 'UTIL', None, 'R'), ('15', 'SCL', 'HDMI_SCL5', 'R'),
+      ('16', 'SDA', 'HDMI_SDA5', 'R'), ('17', 'GND', 'GND', 'R'), ('18', '+5V', 'HDMI_5V', 'R'), ('19', 'HPD', 'HDMI_HPD5', 'R'), ('SH', 'SHIELD', 'GND', 'R')])
+# no ESD array on the TMDS lines (as on the Tang Nano 20K): it doubled the routing in the tightest spot of the board
+two('F2', '200mA', 'Fuse:Fuse_0805_2012Metric', 'F', '+5V_IN', 'HDMI_5V')
+cap('100n', 'HDMI_5V')
+for q, lo, hi in (('Q5', 'HDMI_SCL', 'HDMI_SCL5'), ('Q6', 'HDMI_SDA', 'HDMI_SDA5')):     # DDC 3.3 V <-> 5 V (BSS138-style)
+    part(q, '2N7002', 'Package_TO_SOT_SMD:SOT-23', 'NMOS', [('1', 'G', '+3V3', 'L'), ('2', 'S', lo, 'L'), ('3', 'D', hi, 'R')])
+R('R43', '1.8k', 'HDMI_SCL5', 'HDMI_5V'); R('R44', '1.8k', 'HDMI_SDA5', 'HDMI_5V')
+R('R45', '4.7k', '+3V3', 'HDMI_SCL'); R('R46', '4.7k', '+3V3', 'HDMI_SDA')
+R('R47', '10k', 'HDMI_HPD5', 'HDMI_HPD'); R('R48', '20k', 'HDMI_HPD', 'GND')
+
+# microSD
+part('J6', 'microSD', 'Connector_Card:microSD_HC_Molex_104031-0811', 'MICROSD',
+     [('1', 'DAT2', 'SD_DAT2', 'L'), ('2', 'DAT3/CS', 'SD_DAT3', 'L'), ('3', 'CMD/DI', 'SD_CMD', 'L'), ('4', 'VDD', '+3V3', 'L'), ('5', 'CLK', 'SD_CLK', 'L'),
+      ('6', 'VSS', 'GND', 'R'), ('7', 'DAT0/DO', 'SD_DAT0', 'R'), ('8', 'DAT1', 'SD_DAT1', 'R'), ('9', 'CD', 'SD_CD', 'R'), ('10', 'CD_COM', 'GND', 'R'),
+      ('11', 'SHIELD', 'GND', 'R')])
+for i, n in enumerate(('SD_DAT0', 'SD_DAT1', 'SD_DAT2', 'SD_DAT3', 'SD_CMD', 'SD_CD')): R(f'R{49 + i}', '10k', '+3V3', n)
+cap('10u', '+3V3'); cap('100n', '+3V3')
+
+# stereo line out: PCM5102A (I2S, internal PLL: SCK = GND) and a 3.5 mm TRS jack
+part('U17', 'PCM5102APW', 'Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm', 'PCM5102',
+     [('1', 'CPVDD', '+3V3', 'L'), ('2', 'CAPP', 'DAC_CAPP', 'L'), ('3', 'CPGND', 'GND', 'L'), ('4', 'CAPM', 'DAC_CAPM', 'L'), ('5', 'VNEG', 'DAC_VNEG', 'L'),
+      ('6', 'OUTL', 'DAC_L', 'L'), ('7', 'OUTR', 'DAC_R', 'L'), ('8', 'AVDD', '+3V3', 'L'), ('9', 'AGND', 'GND', 'L'), ('10', 'DEMP', 'GND', 'L'),
+      ('11', 'FLT', 'GND', 'R'), ('12', 'SCK', 'GND', 'R'), ('13', 'BCK', 'I2S_BCK', 'R'), ('14', 'DIN', 'I2S_DIN', 'R'), ('15', 'LRCK', 'I2S_LRCK', 'R'),
+      ('16', 'FMT', 'GND', 'R'), ('17', 'XSMT', 'DAC_XSMT', 'R'), ('18', 'LDOO', 'DAC_LDOO', 'R'), ('19', 'DGND', 'GND', 'R'), ('20', 'DVDD', '+3V3', 'R')])
+two('C92', '2.2u', 'Capacitor_SMD:C_0603_1608Metric', 'C', 'DAC_CAPP', 'DAC_CAPM')
+two('C93', '2.2u', 'Capacitor_SMD:C_0603_1608Metric', 'C', 'DAC_VNEG', 'GND')
+two('C94', '2.2u', 'Capacitor_SMD:C_0603_1608Metric', 'C', 'DAC_LDOO', 'GND')
+for _ in range(3): cap('100n', '+3V3')
+cap('10u', '+3V3')
+R('R55', '10k', 'DAC_XSMT', 'GND')                   # muted until a bitstream drives XSMT high
+R('R56', '470', 'DAC_L', 'AUD_L'); R('R57', '470', 'DAC_R', 'AUD_R')
+two('C95', '2.2n', 'Capacitor_SMD:C_0402_1005Metric', 'C', 'AUD_L', 'GND'); two('C96', '2.2n', 'Capacitor_SMD:C_0402_1005Metric', 'C', 'AUD_R', 'GND')
+part('J7', 'Audio 3.5mm', 'Connector_Audio:Jack_3.5mm_CUI_SJ-3523-SMT_Horizontal', 'JACK',
+     [('T', 'T', 'AUD_L', 'L'), ('R', 'R', 'AUD_R', 'L'), ('S', 'S', 'GND', 'R')])
 
 # ---------------------------------------------------------------- symbols
 def q(s): return '"' + s.replace('\\', '\\\\').replace('"', '\\"') + '"'
@@ -282,7 +322,7 @@ def libsym(p):
 order_ic = ['J1', 'U10', 'U11', 'U12', 'U13', 'U14', 'Q1', 'Q2', 'Q3', 'U1', 'U6', 'Y1', 'Y2', 'Q4', 'U4', 'U5', 'Y3', 'J2', 'U7', 'J3', 'J4', 'U2', 'U3']
 byref = {p['ref']: p for p in parts}
 placed = {}
-cols = [['J1'], ['U10', 'U11', 'U12', 'U13', 'U14'], ['Q1', 'Q2', 'Q3', 'Q4', 'Y1', 'Y2', 'Y3', 'U2', 'U3', 'U7'], ['U1'], ['U6', 'U5', 'J3', 'J4', 'J2'], ['U4']]
+cols = [['J1'], ['U10', 'U11', 'U12', 'U13', 'U14', 'U16'], ['Q1', 'Q2', 'Q3', 'Q4', 'Y1', 'Y2', 'Y3', 'U2', 'U3', 'U7'], ['U1'], ['U6', 'U5', 'J2', 'J6', 'J7'], ['U4', 'J5', 'U17']]
 x = 40.64
 for col in cols:
     y = 30.48; wmax = 0

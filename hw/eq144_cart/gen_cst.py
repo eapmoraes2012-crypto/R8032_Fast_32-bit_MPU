@@ -14,7 +14,12 @@ port = {'CLK14M': 'clk14m', 'CLK27': 'clk27', 'KEY1': 'btn_rst', 'F_RESET_N': 's
 for i in range(8): port[f'F_A{i}'] = f'slot_a[{i}]'; port[f'F_A{8 + i}'] = f'slot_ah[{i}]'; port[f'F_D{i}'] = f'slot_d[{i}]'
 opt = {'F_MREQ_N': 'slot_mreq_n', 'F_M1_N': 'slot_m1_n', 'F_RFSH_N': 'slot_rfsh_n', 'F_CS1_N': 'slot_cs1_n', 'F_CS2_N': 'slot_cs2_n',
        'F_CS12_N': 'slot_cs12_n', 'F_CLOCK': 'slot_clk', 'BUSDIR_G': 'slot_busdir', 'LED1': 'led[1]', 'LED2': 'led[2]', 'LED3': 'led[3]',
-       'KEY2': 'btn2', 'UART_TX': 'uart_tx', 'UART_RX': 'uart_rx'}
+       'KEY2': 'btn2', 'UART_TX': 'uart_tx', 'UART_RX': 'uart_rx',
+       'HDMI_SCL': 'hdmi_scl', 'HDMI_SDA': 'hdmi_sda', 'HDMI_HPD': 'hdmi_hpd', 'SD_CLK': 'sd_clk', 'SD_CMD': 'sd_cmd', 'SD_DAT0': 'sd_dat[0]',
+       'SD_DAT1': 'sd_dat[1]', 'SD_DAT2': 'sd_dat[2]', 'SD_DAT3': 'sd_dat[3]', 'SD_CD': 'sd_cd_n', 'I2S_BCK': 'i2s_bclk', 'I2S_LRCK': 'i2s_lrclk',
+       'I2S_DIN': 'i2s_data', 'DAC_XSMT': 'dac_unmute'}
+# HDMI TMDS (LVDS25, TLVDS_OBUF, as in the V9968 Tang build): only the P pin of each pair is constrained
+tmds = {'TMDS_CLK_P': 'tmds_clk_p', 'TMDS_D0_P': 'tmds_d_p[0]', 'TMDS_D1_P': 'tmds_d_p[1]', 'TMDS_D2_P': 'tmds_d_p[2]'}
 
 def attrs(net):
     if net in ('CLK14M', 'CLK27'): return 'IO_TYPE=LVCMOS33 PULL_MODE=NONE'
@@ -34,6 +39,8 @@ for net, name in port.items():
 L.append('// Board signals not yet in r8032_cart2_top: uncomment when the port exists.')
 for net, name in opt.items():
     L.append(f'// IO_LOC "{name}" {pin_of[net]};')
+for net, name in tmds.items():
+    L.append(f'// IO_LOC "{name}" {pin_of[net]};  IO_PORT "{name}" IO_TYPE=LVDS25 PULL_MODE=NONE DRIVE=3.5;')
 L.append('// Embedded SDRAM: no IO_LOC; the I/O standard must still be given (see tangnano20k_cart2.cst).')
 for l in open(os.path.join(REPO, 'modules/13_soc/pnr/tangnano20k_cart2.cst')).read().splitlines():
     if l.startswith('IO_PORT') and 'sdram' in l: L.append(l)

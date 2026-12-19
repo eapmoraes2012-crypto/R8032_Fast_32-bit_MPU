@@ -14,8 +14,7 @@ X0, Y0 = 100.0, 52.0
 W, H, BODY = 100.0, 64.5, 54.0
 OUTLINE = [(0, 0), (W, 0), (W, BODY), (86.0, BODY), (86.0, H), (20.8, H), (20.8, BODY), (8.0, BODY), (8.0, 40.0), (0, 40.0)]
 JX, JY = 53.62, 59.0
-FX, FY = 52.0, 22.0                     # FPGA centre
-ISLAND = (44.6, 14.6, 59.4, 29.4)        # +1V0 island on In2.Cu (inside the FPGA pad ring)
+FX, FY = 52.0, 24.5                     # FPGA centre (2.5 mm lower than rev A: room for the HDMI receptacle above it)
 
 # ---------------------------------------------------------------- netlist
 s = open(os.path.join(HERE, NAME + '.net')).read()
@@ -86,7 +85,7 @@ def put(ref, x, y, rot=0, bottom=False):
 placed = []
 put('J1', JX, JY)
 put('U1', FX, FY)
-put('U4', 20.0, 13.0)
+put('U4', 19.6, 13.0)
 put('J2', 3.1, 12.0, 270)                  # USB-C mouth on the left edge (footprint "PCB Edge" line at local y 3.1)
 # bus buffers above the fingers, B side (slot) down: rotation chosen so A1..A8 run left to right like the fingers they serve
 def finger_x(pin): return JX + 30.48 - 2.54 * ((pin - 1) // 2)
@@ -99,14 +98,18 @@ for ref, x in (('U14', 39.65), ('U10', 49.8), ('U11', 59.97), ('U12', 71.0), ('U
         board.Remove(fp); placed.pop()
     else: raise SystemExit('buffer rotation ' + ref)
 put('U16', 32.4, BUFY + 1.0, 0)
-put('U6', 70.0, 19.0, 90)                  # flash next to MCLK/MCS_N/MO/MI (pins 93-96, right side)
-put('Y1', 35.0, 14.0); put('Y2', 35.0, 19.5)
-put('Y3', 11.0, 3.2); put('U5', 27.5, 3.6, 0)
+put('U6', 70.0, 26.0, 90)                  # flash next to MCLK/MCS_N/MO/MI (pins 93-96, right side), below the TMDS fan
+put('Y1', 35.0, 16.5); put('Y2', 35.0, 22.0)
+put('Y3', 11.0, 3.2); put('U5', 28.0, 22.5, 0)
 put('U2', 13.0, 31.0); put('L1', 13.0, 36.5)       # 3V3 buck
-put('U3', 27.0, 31.0); put('L2', 33.0, 31.5)       # 1V0 buck, close to the FPGA
+put('U3', 27.0, 33.5); put('L2', 33.0, 34.0)       # 1V0 buck, close to the FPGA
 put('D1', 17.0, 50.5); put('F1', 24.5, 50.5, 0); put('D2', 8.0, 22.5, 90)
-put('J4', 74.0, 4.0, 90)                   # GPIO 2x10, top right
-put('J3', 90.0, 15.0, 0)                   # JTAG test header, right edge (optional)
+# top edge, left to right: microSD above the FT2232H/FPGA corner, HDMI right of the FPGA (mouth on the edge: footprint 'PCB Edge' at local x 7.025), microSD (card enters from local +y),
+# 3.5 mm stereo jack (plug enters from local -y); PCM5102A DAC below the jack
+put('J6', 33.5, 6.84, 180)
+put('J5', 72.0, 7.025, 90)
+put('J7', 88.5, 9.0, 0)
+put('U17', 89.0, 25.0, 0)
 put('SW1', 79.0, 30.5); put('SW2', 79.0, 37.0)
 
 # ---------------------------------------------------------------- greedy placement of the small parts
@@ -123,6 +126,9 @@ def occupy(ref):
     else: occ[fp.IsFlipped()].append(b)
 for r in placed: occupy(r)
 occ[True].append((FX - 3.0, FY - 3.0, FX + 3.0, FY + 3.0))     # thermal vias of the exposed pad
+occ[False].append((36.5, 4.5, 61.5, FY - 11.6))   # escape room above the FPGA top row (microSD, DDC, LEDs): no passives here
+occ[False].append((FX + 11.5, 11.8, 80.5, FY - 3.0))  # TMDS fan between the FPGA's right side and the HDMI receptacle
+occ[True].append((FX + 11.5, 11.8, 80.5, FY - 3.0))
 def inside(b):
     x1, y1, x2, y2 = b
     if x1 < 0.6 or y1 < 0.6 or x2 > W - 0.6 or y2 > BODY - 1.0: return False
@@ -151,7 +157,7 @@ def place_near(ref, tx, ty, bottom=False, rots=(0, 90)):
 
 # decoupling: every 100n cap on a supply goes to one supply pin (FPGA and FT2232H caps underneath, on B.Cu)
 supply_pins = []      # (net, ref, pin)
-for ref in ('U1', 'U4', 'U14', 'U10', 'U11', 'U12', 'U13', 'U16', 'U6', 'U5', 'Y1', 'Y2'):
+for ref in ('U1', 'U4', 'U14', 'U10', 'U11', 'U12', 'U13', 'U16', 'U6', 'U5', 'Y1', 'Y2', 'J6', 'U17'):
     for p in fps[ref].Pads():
         n = p.GetNetname()
         if n in ('+3V3', '+1V0', '+1V0_PLL', '+3V3_FT', '+1V8_FT') and (ref, p.GetNumber()) not in [(r, q) for _, r, q in supply_pins]:
@@ -180,7 +186,10 @@ for r in caps:
     # other caps: next to the parts of the same non-ground net
     ax = [pad_xy(o, p.GetNumber()) for o in placed for p in fps[o].Pads() if p.GetNetname() == sn and o[0] in 'UYLFDJQ']
     if sn in ('+1V0',): place_near(r, FX + 5.5, FY - 5.5, bottom=True); continue
-    if sn == '+3V3' and val == '10u': place_near(r, FX - 13.5, FY + 13.0, bottom=True); continue
+    if sn == '+3V3' and val == '10u':
+        bulk3 = bulk3 + 1 if 'bulk3' in globals() else 0
+        if bulk3 == 0: place_near(r, FX - 13.5, FY + 13.0, bottom=True); continue
+        tx, ty = pad_xy(*(('J6', '4') if bulk3 == 1 else ('U17', '8'))); place_near(r, tx, ty); continue
     if sn in ('+3V3_FT', '+1V8_FT'): place_near(r, 20.0, 13.0, bottom=True); continue
     tx, ty = (sum(a[0] for a in ax) / len(ax), sum(a[1] for a in ax) / len(ax)) if ax else (20, 30)
     if sn in ('+5V_IN',): tx, ty = 20.0, 33.0
@@ -188,6 +197,9 @@ for r in caps:
     if sn == '+1V0' and val == '22u': tx, ty = pad_xy('L2', '2')
     place_near(r, tx, ty)
 
+place_near('FB1', FX + 5.0, FY - 5.5, bottom=True)
+for i, sw in ((22, 'SW1'), (23, 'SW2')):              # key pull-downs and their caps next to the keys
+    x_, y_ = pad_xy(sw, '1'); place_near(f'R{i}', x_ - 3.0, y_)     # PLL ferrite under the FPGA, on the +1V0 island (its +1V0 pad vias straight down)
 # the rest: next to the mean of the placed pads they share a signal net with
 rest = sorted([r for r in fps if r not in placed], key=lambda r: (r[0], int(re.sub(r'\D', '', r) or 0)))
 for r in rest:
@@ -215,7 +227,7 @@ print('courtyard overlaps:', [x for x in bad if 'U1' not in x or not any(fps[y].
 def note(t, x, y, size=1.0, layer=pcbnew.F_SilkS):
     o = pcbnew.PCB_TEXT(board); o.SetText(t); o.SetLayer(layer); o.SetPosition(V(X0 + x, Y0 + y)); o.SetTextSize(V(size, size)); o.SetTextThickness(MM(size * 0.15)); o.SetMirrored(layer == pcbnew.B_SilkS); board.Add(o)
 note('R8032 MSX cartridge  GW2AR-18 EQ144  rev A', 52.0, 41.0, 1.0, pcbnew.B_SilkS)
-note('USB', 6.5, 18.0, 0.8)
+note('USB', 6.5, 18.0, 0.8); note('HDMI', 72.0, 13.0, 0.8); note('microSD', 33.4, 14.5, 0.8); note('AUDIO', 88.5, 19.5, 0.8)
 board.Save(os.path.join(HERE, NAME + '.kicad_pcb'))
 
 # ---------------------------------------------------------------- net classes (project file, after board.Save rewrites it)
