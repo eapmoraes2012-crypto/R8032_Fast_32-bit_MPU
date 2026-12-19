@@ -1,0 +1,7178 @@
+(session r8032_eq144_cart
+  (base_design r8032_eq144_cart)
+  (placement
+    (resolution um 10)
+    (component LED_0603_1608Metric
+      (place LED4 1873707 -839103 front 90)
+      (place LED6 1938129 -848327 front 0)
+      (place LED2 1902537 -847383 front 0)
+      (place LED3 1932500 -820000 front 90)
+      (place LED5 1869478 -802870 front 90)
+      (place LED1 1901302 -827386 front 0)
+    )
+    (component R_0402_1005Metric
+      (place R25 1122978 -687262 front 90)
+      (place R9 1456939 -604929 front 90)
+      (place R14 1716112 -766272 front 0)
+      (place R23 1701258 -790623 front 90)
+      (place R40 1578675 -886630 front 0)
+      (place R42 1090300 -657500 front 90)
+      (place R3 1282683 -803049 front 0)
+      (place R13 1653788 -744250 front 0)
+      (place R41 1090300 -627500 front 90)
+      (place R19 1739475 -754661 front 90)
+      (place R33 1392761 -685389 front 90)
+      (place R4 1302170 -797746 front 90)
+      (place R32 1391256 -724964 front 90)
+      (place R27 1116957 -618397 front 0)
+      (place R30 1189439 -566443 front 90)
+      (place R11 1466611 -581114 front 90)
+      (place R8 1546673 -866302 front 0)
+      (place R39 1628695 -885131 front 0)
+      (place R16 1386938 -664625 front 0)
+      (place R17 1386938 -704625 front 0)
+      (place R21 1691825 -767278 front 0)
+      (place R34 1505315 -598788 front 0)
+      (place R15 1683888 -653728 front 0)
+      (place R7 1393052 -776027 front 90)
+      (place R6 1393533 -750007 front 90)
+      (place R10 1391613 -632492 front 90)
+      (place R26 1108242 -682360 front 90)
+      (place R5 1852174 -797604 front 90)
+      (place R22 1654837 -760226 front 0)
+      (place R28 1223500 -572553 front 0)
+      (place R31 1218783 -553551 front 90)
+      (place R35 1646570 -671986 front 90)
+      (place R36 1648863 -644488 front 90)
+      (place R2 1162079 -811774 front 90)
+      (place R38 1602766 -878250 front 0)
+      (place R29 1203875 -565100 front 90)
+      (place R37 1420865 -866824 front 0)
+      (place R1 1142683 -803049 front 0)
+      (place R20 1741529 -705159 front 90)
+      (place R18 1738339 -730381 front 90)
+      (place R12 1963504 -848327 front 90)
+    )
+    (component SW_SPST_TL3342
+      (place SW1 1790000 -825000 front 0)
+      (place SW2 1790000 -890000 front 0)
+    )
+    (component C_0805_2012Metric
+      (place C16 1653042 -715833 front 90)
+      (place C4 1169000 -885000 front 90)
+      (place C5 1147754 -922312 front 0)
+      (place C1 1200000 -850000 front 0)
+      (place C2 1203786 -874712 front 0)
+    )
+    (component "SOIC-8_3.9x4.9mm_P1.27mm"
+      (place U5 1275000 -556000 front 0)
+    )
+    (component C_0402_1005Metric
+      (place C42 1661108 -676507 front 90)
+      (place C90 1121125 -589000 front 90)
+      (place C47 1319658 -654257 front 90)
+      (place C3 1196252 -830354 front 0)
+      (place C38 1646450 -1008625 front 90)
+      (place C39 1756750 -1008625 front 90)
+      (place C36 1443250 -1008625 front 90)
+      (place C44 1503752 -613729 front 0)
+      (place C45 1484661 -609255 front 90)
+      (place C91 1146584 -573142 front 0)
+      (place C46 1345680 -687271 front 0)
+      (place C43 1321686 -541957 front 90)
+      (place C40 1870750 -1008625 front 90)
+      (place C37 1544750 -1008625 front 90)
+      (place C41 1336683 -963049 front 0)
+    )
+    (component Fuse_1206_3216Metric
+      (place F1 1245000 -1025000 front 0)
+    )
+    (component "SOT-23-5"
+      (place U3 1270000 -830000 front 0)
+      (place U16 1324000 -990000 front 0)
+      (place U2 1130000 -830000 front 0)
+    )
+    (component "SOT-23"
+      (place Q2 1694390 -914262 front 90)
+      (place Q1 1652407 -919375 front 0)
+      (place Q3 1609349 -917260 front 90)
+      (place Q4 1671814 -800414 front 0)
+    )
+    (component PinHeader_1x06_P2.54mm_Vertical
+      (place J3 1900000 -670000 front 0)
+    )
+    (component L_0603_1608Metric
+      (place FB2 1120312 -644268 front 90)
+      (place FB1 1536662 -610730 front 0)
+    )
+    (component "TSSOP-20_4.4x6.5mm_P0.65mm"
+      (place U11 1599700 -980000 front 270)
+      (place U13 1824000 -980000 front 270)
+      (place U12 1710000 -980000 front 270)
+      (place U14 1396500 -980000 front 270)
+      (place U10 1498000 -980000 front 270)
+    )
+    (component "LQFP-64_10x10mm_P0.5mm"
+      (place U4 1200000 -650000 front 0)
+    )
+    (component "Oscillator_SMD_Abracon_ASE-4Pin_3.2x2.5mm"
+      (place Y1 1350000 -660000 front 0)
+      (place Y2 1350000 -715000 front 0)
+    )
+    (component D_SMA
+      (place D2 1080000 -745000 front 90)
+      (place D1 1170000 -1025000 front 0)
+    )
+    (component "SOT-23-6"
+      (place U7 1061005 -562898 front 0)
+    )
+    (component "SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm"
+      (place JP3 1437500 -575875 front 0)
+      (place JP1 1429963 -605992 front 0)
+    )
+    (component "Crystal_SMD_3225-4Pin_3.2x2.5mm"
+      (place Y3 1110000 -552000 front 0)
+    )
+    (component "L_Taiyo-Yuden_NR-40xx"
+      (place L2 1330000 -835000 front 0)
+      (place L1 1130000 -885000 front 0)
+    )
+    (component "SOIC-8_5.23x5.23mm_P1.27mm"
+      (place U6 1700000 -710000 front 90)
+    )
+    (component "SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm::1"
+      (place JP2 1395399 -600394 front 90)
+    )
+    (component MSX_Cartridge_Edge_2x25_P2.54
+      (place J1 1536200 -1110000 front 0)
+    )
+    (component "USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal"
+      (place J2 1031000 -640000 front 270)
+    )
+    (component PinHeader_2x10_P2.54mm_Vertical
+      (place J4 1740000 -560000 front 90)
+    )
+    (component "EQFP-144-1EP_20x20mm_P0.5mm_EP5x5mm_ThermalVias"
+      (place U1 1520000 -740000 front 0)
+    )
+    (component C_0402_1005Metric::1
+      (place C9 1445375 -827500 back 180)
+      (place C10 1594625 -827500 back 180)
+      (place C26 1517500 -609375 back 180)
+      (place C33 1169250 -627500 back 180)
+      (place C30 1230750 -642500 back 180)
+      (place C15 1602125 -672500 back 270)
+      (place C18 1389375 -742500 back 180)
+      (place C24 1650625 -677500 back 180)
+      (place C8 1445375 -652500 back 180)
+      (place C23 1650625 -737500 back 180)
+      (place C14 1594625 -787500 back 180)
+      (place C19 1389375 -802500 back 180)
+      (place C21 1522500 -870625 back 180)
+      (place C28 1177500 -680750 back 180)
+      (place C25 1607500 -609375 back 180)
+      (place C31 1202500 -619250 back 180)
+      (place C20 1432500 -870625 back 180)
+      (place C35 1156422 -679403 back 270)
+      (place C22 1650625 -807500 back 180)
+      (place C29 1232500 -680750 back 180)
+      (place C11 1594625 -652500 back 180)
+      (place C13 1445375 -687500 back 180)
+      (place C17 1389375 -672500 back 180)
+    )
+    (component C_0805_2012Metric::1
+      (place C32 1200000 -650000 back 270)
+      (place C34 1167900 -655084 back 180)
+      (place C27 1385000 -870000 back 180)
+      (place C6 1575000 -685000 back 180)
+      (place C7 1578786 -709712 back 180)
+      (place C12 1562742 -660383 back 180)
+    )
+  )
+  (was_is
+  )
+  (routes 
+    (resolution um 10)
+    (parser
+      (host_cad "KiCad's Pcbnew")
+      (host_version "7.0.11+dfsg-1build4")
+    )
+    (library_out 
+      (padstack "Via[0-3]_600:300_um"
+        (shape
+          (circle F.Cu 6000 0 0)
+        )
+        (shape
+          (circle In1.Cu 6000 0 0)
+        )
+        (shape
+          (circle In2.Cu 6000 0 0)
+        )
+        (shape
+          (circle B.Cu 6000 0 0)
+        )
+        (attach off)
+      )
+      (padstack "Via[0-3]_800:400_um"
+        (shape
+          (circle F.Cu 8000 0 0)
+        )
+        (shape
+          (circle In1.Cu 8000 0 0)
+        )
+        (shape
+          (circle In2.Cu 8000 0 0)
+        )
+        (shape
+          (circle B.Cu 8000 0 0)
+        )
+        (attach off)
+      )
+      (padstack "Via[0-3]_500:250_um"
+        (shape
+          (circle F.Cu 5000 0 0)
+        )
+        (shape
+          (circle In1.Cu 5000 0 0)
+        )
+        (shape
+          (circle In2.Cu 5000 0 0)
+        )
+        (shape
+          (circle B.Cu 5000 0 0)
+        )
+        (attach off)
+      )
+      (padstack "Via[0-3]_600:300_um"
+        (shape
+          (circle F.Cu 6000 0 0)
+        )
+        (shape
+          (circle In1.Cu 6000 0 0)
+        )
+        (shape
+          (circle In2.Cu 6000 0 0)
+        )
+        (shape
+          (circle B.Cu 6000 0 0)
+        )
+        (attach off)
+      )
+      (padstack "Via[0-3]_600:300_um"
+        (shape
+          (circle F.Cu 6000 0 0)
+        )
+        (shape
+          (circle In1.Cu 6000 0 0)
+        )
+        (shape
+          (circle In2.Cu 6000 0 0)
+        )
+        (shape
+          (circle B.Cu 6000 0 0)
+        )
+        (attach off)
+      )
+      (padstack "Via[0-3]_800:400_um"
+        (shape
+          (circle F.Cu 8000 0 0)
+        )
+        (shape
+          (circle In1.Cu 8000 0 0)
+        )
+        (shape
+          (circle In2.Cu 8000 0 0)
+        )
+        (shape
+          (circle B.Cu 8000 0 0)
+        )
+        (attach off)
+      )
+    )
+    (network_out 
+      (net GND
+        (wire
+          (path F.Cu 3000
+            1510360 -615532
+            1508550 -613729
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1873710 -848664
+            1873707 -848661
+            1873707 -846978
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1873710 -848664
+            1873710 -846978
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1873710 -850350
+            1873710 -848664
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1894660 -847383
+            1894662 -847383
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1869480 -812431
+            1869478 -812429
+            1869478 -810745
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1869480 -812431
+            1869480 -810745
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1869480 -814118
+            1869480 -812431
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1456940 -598529
+            1456939 -598530
+            1456939 -599829
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1456940 -598529
+            1456940 -599829
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1456940 -597230
+            1456940 -598529
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1701260 -784224
+            1701258 -784226
+            1701258 -785523
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1701260 -784224
+            1701260 -785523
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1701260 -782925
+            1701260 -784224
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1122060 -618397
+            1122057 -618397
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1466610 -574714
+            1466611 -574715
+            1466611 -576014
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1466610 -574714
+            1466610 -576014
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1466610 -573415
+            1466610 -574714
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1633800 -885131
+            1633795 -885131
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1391610 -626093
+            1391613 -626096
+            1391613 -627392
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1391610 -626093
+            1391610 -627392
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1391610 -624795
+            1391610 -626093
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1108240 -675961
+            1108242 -675963
+            1108242 -677260
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1108240 -675961
+            1108240 -677260
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1108240 -674662
+            1108240 -675961
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1659940 -760226
+            1659937 -760226
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1162080 -805374
+            1162079 -805375
+            1162079 -806674
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1162080 -805374
+            1162080 -806674
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1162080 -804075
+            1162080 -805374
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1607870 -878250
+            1607866 -878250
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1653040 -704021
+            1653042 -704023
+            1653042 -706333
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1653040 -704021
+            1653040 -706333
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1653040 -701710
+            1653040 -704021
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1213290 -874712
+            1213286 -874712
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1661110 -670433
+            1661108 -670435
+            1661108 -671707
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1661110 -670433
+            1661110 -671707
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1661110 -669159
+            1661110 -670433
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1121120 -582927
+            1121125 -582932
+            1121125 -584200
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1121120 -582927
+            1121120 -584200
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1121120 -581655
+            1121120 -582927
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1319660 -648183
+            1319658 -648185
+            1319658 -649457
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1319660 -648183
+            1319660 -649457
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1319660 -646909
+            1319660 -648183
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1646450 -1003820
+            1646450 -1003825
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1756750 -1003820
+            1756750 -1003825
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1443250 -1003820
+            1443250 -1003825
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1484660 -603180
+            1484661 -603181
+            1484661 -604455
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1484660 -603180
+            1484660 -604455
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1484660 -601906
+            1484660 -603180
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1321690 -535884
+            1321686 -535888
+            1321686 -537157
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1321690 -535884
+            1321690 -537157
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1321690 -534611
+            1321690 -535884
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1870750 -1003820
+            1870750 -1003825
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1544750 -1003820
+            1544750 -1003825
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1258620 -830000
+            1258625 -830000
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1311240 -1000880
+            1311245 -1000880
+            1312625 -999500
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1311240 -1000880
+            1312620 -999500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1309320 -1002260
+            1309860 -1002260
+            1311240 -1000880
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1118620 -830000
+            1118625 -830000
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1643030 -928897
+            1643032 -928895
+            1643032 -928875
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1643030 -928897
+            1643030 -928875
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1639780 -932176
+            1643030 -928919
+            1643030 -928897
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1620495 -928281
+            1618850 -926635
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1622180 -929927
+            1622140 -929927
+            1620495 -928281
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1620495 -928281
+            1618849 -926635
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1662440 -809935
+            1662439 -809934
+            1662439 -809914
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1662440 -809935
+            1662440 -809914
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1659180 -813210
+            1662440 -809956
+            1662440 -809935
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1846745 -1008620
+            1846750 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1846740 -1008620
+            1846745 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1846745 -1008620
+            1846750 -1008625
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1732750 -1008620
+            1732750 -1008625
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1729440 -1005310
+            1732750 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1413380 -732500
+            1413375 -732500
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1626620 -817500
+            1626625 -817500
+          )
+        )
+        (wire
+          (path B.Cu 3000
+            1450180 -827500
+            1450175 -827500
+          )
+        )
+        (wire
+          (path B.Cu 3000
+            1599420 -828772
+            1599425 -828767
+            1599425 -827500
+          )
+        )
+        (wire
+          (path B.Cu 3000
+            1599420 -828772
+            1599420 -827500
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1599420 -830045
+            1599420 -828772
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1602120 -666427
+            1602125 -666432
+            1602125 -667700
+          )
+        )
+        (wire
+          (path B.Cu 3000
+            1602120 -666427
+            1602120 -667700
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1602120 -665155
+            1602120 -666427
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1394180 -741227
+            1394175 -741232
+            1394175 -742500
+          )
+        )
+        (wire
+          (path B.Cu 3000
+            1394180 -741227
+            1394180 -742500
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1394180 -739955
+            1394180 -741227
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1655420 -676227
+            1655425 -676232
+            1655425 -677500
+          )
+        )
+        (wire
+          (path B.Cu 3000
+            1655420 -676227
+            1655420 -677500
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1655420 -674955
+            1655420 -676227
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1450180 -652500
+            1450175 -652500
+          )
+        )
+        (wire
+          (path B.Cu 3000
+            1394180 -803772
+            1394175 -803767
+            1394175 -802500
+          )
+        )
+        (wire
+          (path B.Cu 3000
+            1394180 -803772
+            1394180 -802500
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1394180 -805045
+            1394180 -803772
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1599420 -651227
+            1599425 -651232
+            1599425 -652500
+          )
+        )
+        (wire
+          (path B.Cu 3000
+            1599420 -651227
+            1599420 -652500
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1599420 -649955
+            1599420 -651227
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1450180 -687500
+            1450175 -687500
+          )
+        )
+        (wire
+          (path B.Cu 3000
+            1395820 -674144
+            1395819 -674144
+            1394175 -672500
+          )
+        )
+        (wire
+          (path B.Cu 3000
+            1395820 -674144
+            1394180 -672500
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1397460 -675788
+            1395820 -674144
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1588290 -709712
+            1588286 -709712
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1827250 -1008625
+            1827250 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1726250 -1008625
+            1726250 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1833750 -1008625
+            1833750 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1840250 -1008625
+            1840250 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1842560 -1012700
+            1840250 -1010380
+            1840250 -1008625
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1820750 -1008625
+            1820750 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1820220 -1013280
+            1820750 -1012750
+            1820750 -1008625
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1599420 -830050
+            1599420 -830045
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1394180 -805050
+            1394180 -805045
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1526000 -746000
+            1520000 -740000
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1602120 -665150
+            1602120 -665155
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1394180 -739950
+            1394180 -739955
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1599420 -649950
+            1599420 -649955
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1655420 -674950
+            1655420 -674955
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1121120 -581650
+            1121120 -581655
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1456940 -597229
+            1456940 -597230
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1701260 -782923
+            1701260 -782925
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1108240 -674660
+            1108240 -674662
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1319660 -646907
+            1319660 -646909
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1466610 -573414
+            1466610 -573415
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1869480 -814120
+            1869480 -814118
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1391610 -624792
+            1391610 -624795
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1526000 -746000
+            1520000 -740000
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1728560 -1012700
+            1726250 -1010380
+            1726250 -1008625
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1873710 -850353
+            1873710 -850350
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1835260 -1013060
+            1833750 -1011550
+            1833750 -1008625
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1321690 -534607
+            1321690 -534611
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1827780 -1013280
+            1827250 -1012750
+            1827250 -1008625
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1162080 -804074
+            1162080 -804075
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1653040 -701708
+            1653040 -701710
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1484660 -601905
+            1484660 -601906
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1661110 -669157
+            1661110 -669159
+          )
+          (type protect)
+        )
+      )
+      (net +3V3
+        (wire
+          (path F.Cu 3000
+            1711010 -766272
+            1711012 -766272
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1189440 -572842
+            1189439 -572841
+            1189439 -571543
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1189440 -572842
+            1189440 -571543
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1189440 -574142
+            1189440 -572842
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1541570 -866302
+            1541573 -866302
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1393050 -782426
+            1393052 -782424
+            1393052 -781127
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1393050 -782426
+            1393050 -781127
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1393050 -783725
+            1393050 -782426
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1393530 -756405
+            1393533 -756402
+            1393533 -755107
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1393530 -756405
+            1393530 -755107
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1393530 -757704
+            1393530 -756405
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1852170 -804002
+            1852174 -803998
+            1852174 -802704
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1852170 -804002
+            1852170 -802704
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1852170 -805300
+            1852170 -804002
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1218780 -559949
+            1218783 -559946
+            1218783 -558651
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1218780 -559949
+            1218780 -558651
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1218780 -561248
+            1218780 -559949
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1203880 -571497
+            1203875 -571492
+            1203875 -570200
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1203880 -571497
+            1203880 -570200
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1203880 -572795
+            1203880 -571497
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1137580 -803049
+            1137583 -803049
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1963500 -854725
+            1963504 -854721
+            1963504 -853427
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1963500 -854725
+            1963500 -853427
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1963500 -856023
+            1963500 -854725
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1138250 -922312
+            1138254 -922312
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1661110 -682581
+            1661108 -682579
+            1661108 -681307
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1661110 -682581
+            1661110 -681307
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1661110 -683855
+            1661110 -682581
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1319660 -660331
+            1319658 -660329
+            1319658 -659057
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1319660 -660331
+            1319660 -659057
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1319660 -661605
+            1319660 -660331
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1321690 -548030
+            1321686 -548026
+            1321686 -546757
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1321690 -548030
+            1321690 -546757
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1321690 -549303
+            1321690 -548030
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1331880 -963049
+            1331883 -963049
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1120310 -653829
+            1120312 -653827
+            1120312 -652143
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1120310 -653829
+            1120310 -652143
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1120310 -655516
+            1120310 -653829
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1630585 -1010260
+            1628950 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1632300 -1011900
+            1632220 -1011900
+            1630585 -1010260
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1630585 -1010260
+            1628950 -1008625
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1854885 -1010260
+            1853250 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1856600 -1011900
+            1856520 -1011900
+            1854885 -1010260
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1854885 -1010260
+            1853250 -1008625
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1740885 -1010260
+            1739250 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1742600 -1011900
+            1742520 -1011900
+            1740885 -1010260
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1740885 -1010260
+            1739250 -1008625
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1427385 -1010260
+            1425750 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1429100 -1011900
+            1429020 -1011900
+            1427385 -1010260
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1427385 -1010260
+            1425750 -1008625
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1528885 -1010260
+            1527250 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1530600 -1011900
+            1530520 -1011900
+            1528885 -1010260
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1528885 -1010260
+            1527250 -1008625
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1395400 -591519
+            1395399 -591520
+            1395399 -593894
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1395400 -591519
+            1395400 -593894
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1395400 -589145
+            1395400 -591519
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1413320 -742555
+            1413375 -742500
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1413320 -742555
+            1413380 -742500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1408690 -742610
+            1413260 -742610
+            1413320 -742555
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1626680 -737445
+            1626625 -737500
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1626680 -737445
+            1626620 -737500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1631310 -737390
+            1626740 -737390
+            1626680 -737445
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1645820 -679272
+            1645825 -679267
+            1645825 -677500
+          )
+        )
+        (wire
+          (path B.Cu 3000
+            1645820 -679272
+            1645820 -677500
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1645820 -681045
+            1645820 -679272
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1645820 -741272
+            1645825 -741267
+            1645825 -737500
+          )
+        )
+        (wire
+          (path B.Cu 3000
+            1645820 -741272
+            1645820 -737500
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1645820 -745045
+            1645820 -741272
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1645820 -808772
+            1645825 -808767
+            1645825 -807500
+          )
+        )
+        (wire
+          (path B.Cu 3000
+            1645820 -808772
+            1645820 -807500
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1645820 -810045
+            1645820 -808772
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1645820 -681050
+            1645820 -681045
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1645820 -810050
+            1645820 -810045
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1645820 -745050
+            1645820 -745045
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1321690 -549307
+            1321690 -549303
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1319660 -661607
+            1319660 -661605
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1203880 -572800
+            1203880 -572795
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1395400 -589144
+            1395400 -589145
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1393530 -757707
+            1393530 -757704
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1661110 -683857
+            1661110 -683855
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1393050 -783727
+            1393050 -783725
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1852170 -805304
+            1852170 -805300
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1218780 -561251
+            1218780 -561248
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1120310 -655518
+            1120310 -655516
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1189440 -574143
+            1189440 -574142
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1963500 -856027
+            1963500 -856023
+          )
+          (type protect)
+        )
+      )
+      (net +1V0
+        (wire
+          (path F.Cu 3000
+            1528790 -610730
+            1539670 -599843
+            1546990 -599843
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1413380 -652500
+            1413375 -652500
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1413380 -827500
+            1413375 -827500
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1626620 -827500
+            1626625 -827500
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1626620 -652500
+            1626625 -652500
+          )
+        )
+        (wire
+          (path B.Cu 3000
+            1589820 -827500
+            1589825 -827500
+          )
+        )
+        (wire
+          (path B.Cu 3000
+            1440580 -653772
+            1440575 -653767
+            1440575 -652500
+          )
+        )
+        (wire
+          (path B.Cu 3000
+            1440580 -653772
+            1440580 -652500
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1440580 -655045
+            1440580 -653772
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1589820 -652500
+            1589825 -652500
+          )
+        )
+        (wire
+          (path B.Cu 3000
+            1553240 -660383
+            1553242 -660383
+          )
+        )
+        (via "Via[0-3]_600:300_um" 1546990 -599843
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1547170 -660383
+            1547170 -600018
+            1546990 -599843
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1440580 -655050
+            1440580 -655045
+          )
+          (type protect)
+        )
+      )
+      (net +5V_IN
+        (wire
+          (path F.Cu 6000
+            1194290 -866486
+            1194286 -866490
+            1194286 -874712
+          )
+        )
+        (wire
+          (path F.Cu 6000
+            1194290 -866486
+            1194290 -853786
+            1190500 -850000
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 6000
+            1194290 -874712
+            1194290 -866486
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 6000
+            1281375 -839500
+            1281380 -839500
+          )
+        )
+        (wire
+          (path F.Cu 6000
+            1141375 -839500
+            1141380 -839500
+          )
+        )
+        (wire
+          (path F.Cu 6000
+            1191450 -828984
+            1191452 -828986
+            1191452 -830354
+          )
+        )
+        (wire
+          (path F.Cu 6000
+            1191450 -828984
+            1191450 -830354
+            1182310 -839500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 6000
+            1258625 -820500
+            1198570 -820500
+            1191450 -827615
+            1191450 -828984
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 6000
+            1118625 -820500
+            1125250 -820500
+            1141380 -836625
+            1141380 -839500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 6000
+            1080000 -765000
+            1118620 -803625
+            1118620 -820500
+            1118625 -820500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 6000
+            1281380 -839500
+            1281380 -836625
+            1265250 -820500
+            1258625 -820500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 6000
+            1150000 -1025000
+            1120980 -995981
+            1120980 -916524
+            1130260 -907245
+            1130260 -850615
+            1141380 -839500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 6000
+            1182310 -839500
+            1182310 -841806
+            1190500 -850000
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 6000
+            1141380 -839500
+            1182310 -839500
+          )
+          (type protect)
+        )
+      )
+      (net +1V0_PLL
+        (wire
+          (path F.Cu 3000
+            1413375 -687500
+            1413380 -687500
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1626625 -787500
+            1626620 -787500
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1626625 -672500
+            1626620 -672500
+          )
+        )
+        (wire
+          (path B.Cu 3000
+            1602123 -677302
+            1603070 -678241
+            1603070 -734499
+            1620270 -751703
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1594260 -674457
+            1599280 -674457
+            1602120 -677300
+            1602123 -677302
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1602125 -677300
+            1602123 -677302
+          )
+        )
+        (wire
+          (path B.Cu 3000
+            1440575 -687500
+            1440580 -687500
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1544540 -610730
+            1544537 -610730
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1544540 -610730
+            1550960 -610730
+            1553510 -608183
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1653040 -725333
+            1653042 -725333
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1589825 -787500
+            1589820 -787500
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1592850 -787500
+            1589825 -787500
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1594260 -674457
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1553510 -608183
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1670050 -732269
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1595640 -795234
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1463570 -695221
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1670050 -732269
+            1670050 -739325
+            1650740 -758637
+            1627200 -758637
+            1620270 -751703
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1463570 -693837
+            1463570 -695221
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1463570 -693837
+            1465750 -693837
+            1485130 -674457
+            1561660 -674457
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1561660 -674457
+            1594260 -674457
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1595640 -795234
+            1592850 -792445
+            1592850 -787500
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1463570 -693837
+            1446910 -693837
+            1440580 -687500
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1620270 -751703
+            1592850 -779126
+            1592850 -787500
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1553510 -608183
+            1561660 -616336
+            1561660 -674457
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1626620 -672500
+            1596220 -672500
+            1594260 -674457
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1653042 -725333
+            1663110 -725333
+            1670050 -732269
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1626620 -787500
+            1613890 -787500
+            1606160 -795234
+            1595640 -795234
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1413380 -687500
+            1446520 -687500
+            1454250 -695221
+            1463570 -695221
+          )
+          (type protect)
+        )
+      )
+      (net +3V3_FT
+        (wire
+          (path F.Cu 3000
+            1120311 -636394
+            1130950 -647032
+            1130950 -650499
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1143250 -627500
+            1129200 -627500
+            1120310 -636393
+            1120311 -636394
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1120312 -636393
+            1120311 -636394
+          )
+        )
+        (wire
+          (path B.Cu 3000
+            1164450 -627500
+            1164450 -629825
+            1143780 -650499
+            1130950 -650499
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1200000 -659500
+            1176820 -636321
+            1173270 -636321
+            1164450 -627500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1130950 -650499
+            1132950 -652500
+            1143250 -652500
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1130950 -650499
+          (type protect)
+        )
+      )
+      (net +1V8_FT
+        (wire
+          (path F.Cu 3000
+            1162500 -593250
+            1162500 -601594
+            1165870 -604961
+            1167450 -604961
+            1170970 -608487
+            1170970 -610067
+            1228410 -667500
+            1256750 -667500
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1156422 -684203
+            1156420 -684203
+          )
+        )
+        (wire
+          (path B.Cu 3000
+            1147440 -667500
+            1147440 -675224
+            1156420 -684203
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1130930 -667500
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1243550 -593250
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1158400 -655084
+            1158400 -662288
+            1164150 -668039
+            1206850 -668039
+            1213400 -661490
+            1213400 -629906
+            1243550 -599757
+            1243550 -593250
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1158400 -655084
+            1147440 -666041
+            1147440 -667500
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 3000
+            1147440 -667500
+            1130930 -667500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1143250 -667500
+            1130930 -667500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1237500 -593250
+            1243550 -593250
+          )
+          (type protect)
+        )
+      )
+      (net KEY1
+        (wire
+          (path F.Cu 2000
+            1649737 -760226
+            1649740 -760226
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1498951 -613730
+            1507500 -622277
+            1507500 -633375
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1498950 -613729
+            1498951 -613730
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1498952 -613729
+            1498951 -613730
+          )
+        )
+        (via "Via[0-3]_600:300_um" 1443580 -678555
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1643720 -787253
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1443580 -678555
+            1440380 -678555
+            1435190 -683747
+            1435190 -699881
+            1508890 -773579
+            1567780 -773579
+            1580340 -786142
+            1580340 -793244
+            1591470 -804370
+            1601260 -804370
+            1618380 -787253
+            1643720 -787253
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1758500 -844000
+            1711480 -844000
+            1670980 -803494
+            1670980 -796562
+            1672350 -795192
+            1672350 -787545
+            1669800 -784997
+            1650900 -784997
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1443580 -678555
+            1470250 -678555
+            1507500 -641303
+            1507500 -633375
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1821500 -844000
+            1758500 -844000
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1649740 -760226
+            1650900 -761390
+            1650900 -784997
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1650900 -784997
+            1648640 -787253
+            1643720 -787253
+          )
+          (type protect)
+        )
+      )
+      (net KEY2
+        (wire
+          (path F.Cu 2000
+            1706685 -801148
+            1706683 -801148
+            1701258 -795723
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1706685 -801148
+            1701260 -795723
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1718580 -806573
+            1712110 -806573
+            1706685 -801148
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1480530 -614055
+            1484660 -614055
+            1492470 -621866
+            1498520 -621866
+            1502500 -625847
+            1502500 -633375
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1476380 -614071
+            1476400 -614055
+            1480530 -614055
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1480530 -614055
+            1484661 -614055
+          )
+        )
+        (via "Via[0-3]_600:300_um" 1476380 -614071
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1718580 -806573
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1750440 -899460
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1718580 -806573
+            1718580 -867593
+            1750440 -899460
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1476380 -614071
+            1476380 -649124
+            1452470 -673036
+            1440930 -673036
+            1431670 -682290
+            1431670 -701338
+            1541740 -811408
+            1606290 -811408
+            1615920 -801779
+            1713780 -801779
+            1718580 -806573
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1758500 -909000
+            1747480 -909000
+            1747480 -902421
+            1750440 -899460
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1821500 -909000
+            1758500 -909000
+          )
+          (type protect)
+        )
+      )
+      (net XTAL_I
+        (wire
+          (path F.Cu 2000
+            1121120 -593800
+            1121120 -603549
+            1135080 -617500
+            1143250 -617500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1099000 -560500
+            1099000 -571675
+            1121120 -593800
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1121125 -593800
+            1121120 -593800
+          )
+        )
+      )
+      (net XTAL_O
+        (wire
+          (path F.Cu 2000
+            1141780 -568713
+            1141784 -568717
+            1141784 -573142
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1141780 -568713
+            1141780 -573142
+            1153810 -585172
+            1153810 -619506
+            1150820 -622500
+            1143250 -622500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1121000 -543500
+            1141780 -564284
+            1141780 -568713
+          )
+          (type protect)
+        )
+      )
+      (net +5V_MSXF
+        (wire
+          (path F.Cu 6000
+            1190000 -1025000
+            1203890 -1038890
+            1245110 -1038890
+            1259000 -1025000
+          )
+          (type protect)
+        )
+      )
+      (net VBUS
+        (wire
+          (path F.Cu 3000
+            1122570 -692773
+            1122978 -692365
+            1122978 -692362
+          )
+        )
+        (wire
+          (path F.Cu 3000
+            1122570 -692773
+            1122980 -692362
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1100690 -693184
+            1122160 -693184
+            1122570 -692773
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1072380 -562898
+            1076120 -562898
+            1082100 -568883
+            1082100 -606169
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1094190 -668324
+            1076970 -668324
+            1072640 -664000
+            1067800 -664000
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1082100 -606169
+            1087740 -606169
+            1097120 -615558
+            1097120 -665388
+            1094190 -668324
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1082100 -606169
+            1072270 -616000
+            1067800 -616000
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1094190 -668324
+            1094190 -686679
+            1100690 -693184
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 3000
+            1100690 -693184
+            1100690 -704306
+            1080000 -725000
+          )
+          (type protect)
+        )
+      )
+      (net +5V_MSX
+        (via "Via[0-3]_800:400_um" 1243720 -1025000
+          (type protect)
+        )
+        (wire
+          (path B.Cu 6000
+            1256800 -1110000
+            1256800 -1050460
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 6000
+            1256800 -1050460
+            1256800 -1038080
+            1243720 -1025000
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 6000
+            1282200 -1110000
+            1282200 -1054980
+            1277680 -1050460
+            1256800 -1050460
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 6000
+            1231000 -1025000
+            1243720 -1025000
+          )
+          (type protect)
+        )
+      )
+      (net MSX_CS1_N
+        (wire
+          (path F.Cu 2000
+            1807750 -1008625
+            1807750 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1822710 -1028170
+            1821050 -1028170
+            1807750 -1014880
+            1807750 -1008625
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1822710 -1028170
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1841000 -1110000
+            1841000 -1046470
+            1822710 -1028170
+          )
+          (type protect)
+        )
+      )
+      (net MSX_CS2_N
+        (wire
+          (path F.Cu 2000
+            1814250 -1008620
+            1814250 -1008625
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1841000 -1110000
+            1841000 -1056150
+            1876580 -1020570
+            1876580 -997406
+            1872790 -993618
+            1822660 -993618
+            1814250 -1002030
+            1814250 -1008620
+          )
+          (type protect)
+        )
+      )
+      (net MSX_CS12_N
+        (wire
+          (path F.Cu 2000
+            1794745 -1008620
+            1794750 -1008625
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1794745 -1008620
+            1788220 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1794750 -1008620
+            1794745 -1008620
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1788220 -1008620
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1815600 -1110000
+            1815600 -1036000
+            1788220 -1008620
+          )
+          (type protect)
+        )
+      )
+      (net MSX_SLTSL_N
+        (wire
+          (path F.Cu 2000
+            1801250 -1008625
+            1801250 -1015010
+            1815600 -1029360
+            1815600 -1110000
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1801250 -1008620
+            1801250 -1008625
+          )
+          (type protect)
+        )
+      )
+      (net MSX_RFSH_N
+        (wire
+          (path F.Cu 2000
+            1719750 -1008620
+            1719750 -1008625
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1719750 -1008620
+            1719750 -1002710
+            1713580 -996536
+            1713390 -996536
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1713390 -996536
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1790980 -1051110
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1713390 -996536
+            1713390 -961621
+            1690960 -939186
+            1690960 -934015
+            1693590 -931380
+            1699480 -931380
+            1711880 -943775
+            1714600 -943775
+            1790980 -1020150
+            1790980 -1051110
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1790200 -1110000
+            1790200 -1051890
+            1790980 -1051110
+          )
+          (type protect)
+        )
+      )
+      (net MSX_WAIT_N
+        (wire
+          (path F.Cu 2000
+            1668950 -926543
+            1676120 -933711
+            1693290 -933711
+            1696480 -936901
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1661780 -919375
+            1668950 -926543
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1668950 -926543
+            1661782 -919375
+          )
+        )
+        (via "Via[0-3]_600:300_um" 1696480 -936901
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1696480 -936901
+            1732400 -972824
+            1738480 -972824
+            1764800 -999146
+            1764800 -1110000
+          )
+          (type protect)
+        )
+      )
+      (net MSX_INT_N
+        (wire
+          (path F.Cu 2000
+            1694390 -904887
+            1714000 -904887
+            1764800 -955692
+            1764800 -1110000
+          )
+          (type protect)
+        )
+      )
+      (net MSX_M1_N
+        (wire
+          (path F.Cu 2000
+            1713250 -1008620
+            1713250 -1008625
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1716530 -1020540
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1739400 -1110000
+            1739400 -1043420
+            1716530 -1020540
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1713250 -1008625
+            1713250 -1017270
+            1716530 -1020540
+          )
+          (type protect)
+        )
+      )
+      (net MSX_BUSDIR_N
+        (wire
+          (path F.Cu 2000
+            1609350 -907885
+            1609349 -907885
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1609350 -907885
+            1616860 -907885
+            1627110 -918135
+            1645430 -918135
+            1656890 -929595
+            1656890 -945930
+            1701170 -990209
+            1733270 -990209
+            1751050 -1007990
+            1751050 -1017440
+            1739400 -1029090
+            1739400 -1110000
+          )
+          (type protect)
+        )
+      )
+      (net MSX_IORQ_N
+        (wire
+          (path F.Cu 2000
+            1700250 -1008625
+            1700250 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1700250 -1020560
+            1700250 -1008625
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1700250 -1020560
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1714000 -1110000
+            1714000 -1034300
+            1700250 -1020560
+          )
+          (type protect)
+        )
+      )
+      (net MSX_MREQ_N
+        (wire
+          (path F.Cu 2000
+            1706750 -1008625
+            1706750 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1714000 -1110000
+            1714000 -1057480
+            1706750 -1050230
+            1706750 -1008625
+          )
+          (type protect)
+        )
+      )
+      (net MSX_WR_N
+        (wire
+          (path F.Cu 2000
+            1687250 -1008625
+            1687250 -1020560
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1687250 -1008620
+            1687250 -1008625
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1687250 -1020560
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1688600 -1110000
+            1688600 -1021910
+            1687250 -1020560
+          )
+          (type protect)
+        )
+      )
+      (net MSX_RD_N
+        (wire
+          (path F.Cu 2000
+            1693750 -1008625
+            1693750 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1688600 -1110000
+            1688600 -1057480
+            1693750 -1052330
+            1693750 -1008625
+          )
+          (type protect)
+        )
+      )
+      (net MSX_RESET_N
+        (wire
+          (path F.Cu 2000
+            1680745 -1008620
+            1680750 -1008625
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1680745 -1008620
+            1680750 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1673190 -1008620
+            1680745 -1008620
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1673190 -1008620
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1663200 -1110000
+            1663200 -1018620
+            1673190 -1008620
+          )
+          (type protect)
+        )
+      )
+      (net MSX_A9
+        (wire
+          (path F.Cu 2000
+            1609450 -1008625
+            1609450 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1609450 -1020840
+            1609450 -1008625
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1609450 -1020840
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1637800 -1110000
+            1637800 -1049190
+            1609450 -1020840
+          )
+          (type protect)
+        )
+      )
+      (net MSX_A15
+        (wire
+          (path F.Cu 2000
+            1615950 -1008625
+            1615950 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1637800 -1110000
+            1637800 -1042670
+            1615950 -1020820
+            1615950 -1008625
+          )
+          (type protect)
+        )
+      )
+      (net MSX_A11
+        (wire
+          (path F.Cu 2000
+            1596450 -1008625
+            1596450 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1596450 -1020570
+            1596450 -1008625
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1596450 -1020570
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1612400 -1110000
+            1612400 -1036520
+            1596450 -1020570
+          )
+          (type protect)
+        )
+      )
+      (net MSX_A10
+        (wire
+          (path F.Cu 2000
+            1602950 -1008625
+            1602950 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1612400 -1110000
+            1612400 -1043310
+            1602950 -1033860
+            1602950 -1008625
+          )
+          (type protect)
+        )
+      )
+      (net MSX_A7
+        (wire
+          (path F.Cu 2000
+            1583450 -1008625
+            1583450 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1582600 -1020740
+            1583450 -1019900
+            1583450 -1008625
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1582600 -1020740
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1587000 -1110000
+            1587000 -1025140
+            1582600 -1020740
+          )
+          (type protect)
+        )
+      )
+      (net MSX_A6
+        (wire
+          (path F.Cu 2000
+            1589950 -1008625
+            1589950 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1587000 -1110000
+            1587000 -1057480
+            1589950 -1054530
+            1589950 -1008625
+          )
+          (type protect)
+        )
+      )
+      (net MSX_A12
+        (wire
+          (path F.Cu 2000
+            1570445 -1008620
+            1570450 -1008625
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1570445 -1008620
+            1563810 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1570450 -1008620
+            1570445 -1008620
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1563810 -1008620
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1561600 -1110000
+            1561600 -1010840
+            1563810 -1008620
+          )
+          (type protect)
+        )
+      )
+      (net MSX_A8
+        (wire
+          (path F.Cu 2000
+            1576950 -1008620
+            1576950 -1008625
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1576950 -1008625
+            1576950 -1024590
+            1561600 -1039940
+            1561600 -1110000
+          )
+          (type protect)
+        )
+      )
+      (net MSX_A14
+        (wire
+          (path F.Cu 2000
+            1507750 -1008625
+            1507750 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1507750 -1020550
+            1507750 -1008625
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1507750 -1020550
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1536200 -1110000
+            1536200 -1049000
+            1507750 -1020550
+          )
+          (type protect)
+        )
+      )
+      (net MSX_A13
+        (wire
+          (path F.Cu 2000
+            1514250 -1008625
+            1514250 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1536200 -1110000
+            1536200 -1043360
+            1514250 -1021410
+            1514250 -1008625
+          )
+          (type protect)
+        )
+      )
+      (net MSX_A1
+        (wire
+          (path F.Cu 2000
+            1494750 -1008625
+            1494750 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1494750 -1020730
+            1494750 -1008625
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1494750 -1020730
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1510800 -1110000
+            1510800 -1036780
+            1494750 -1020730
+          )
+          (type protect)
+        )
+      )
+      (net MSX_A0
+        (wire
+          (path F.Cu 2000
+            1501250 -1008625
+            1501250 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1510800 -1110000
+            1510800 -1043390
+            1501250 -1033840
+            1501250 -1008625
+          )
+          (type protect)
+        )
+      )
+      (net MSX_A3
+        (wire
+          (path F.Cu 2000
+            1481750 -1008625
+            1481750 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1481750 -1020590
+            1481750 -1008625
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1481750 -1020590
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1485400 -1110000
+            1485400 -1024240
+            1481750 -1020590
+          )
+          (type protect)
+        )
+      )
+      (net MSX_A2
+        (wire
+          (path F.Cu 2000
+            1488250 -1008625
+            1488250 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1485400 -1110000
+            1485400 -1057480
+            1488250 -1054630
+            1488250 -1008625
+          )
+          (type protect)
+        )
+      )
+      (net MSX_A5
+        (wire
+          (path F.Cu 2000
+            1468745 -1008620
+            1468750 -1008625
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1468745 -1008620
+            1462110 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1468750 -1008620
+            1468745 -1008620
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1462110 -1008620
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1460000 -1110000
+            1460000 -1010740
+            1462110 -1008620
+          )
+          (type protect)
+        )
+      )
+      (net MSX_A4
+        (wire
+          (path F.Cu 2000
+            1475250 -1008625
+            1475250 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1460000 -1110000
+            1460000 -1042740
+            1475250 -1027490
+            1475250 -1008625
+          )
+          (type protect)
+        )
+      )
+      (net MSX_D1
+        (wire
+          (path F.Cu 2000
+            1406250 -1008625
+            1406250 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1406250 -1020720
+            1406250 -1008625
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1406250 -1020720
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1434600 -1110000
+            1434600 -1049070
+            1406250 -1020720
+          )
+          (type protect)
+        )
+      )
+      (net MSX_D0
+        (wire
+          (path F.Cu 2000
+            1412750 -1008625
+            1412750 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1434600 -1110000
+            1434600 -1043260
+            1412750 -1021410
+            1412750 -1008625
+          )
+          (type protect)
+        )
+      )
+      (net MSX_D3
+        (wire
+          (path F.Cu 2000
+            1393250 -1008625
+            1393250 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1393250 -1020820
+            1393250 -1008625
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1393250 -1020820
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1393250 -1020820
+            1409200 -1036760
+            1409200 -1110000
+          )
+          (type protect)
+        )
+      )
+      (net MSX_D2
+        (wire
+          (path F.Cu 2000
+            1399750 -1008625
+            1399750 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1409200 -1110000
+            1409200 -1036670
+            1399750 -1027220
+            1399750 -1008625
+          )
+          (type protect)
+        )
+      )
+      (net MSX_D5
+        (wire
+          (path F.Cu 2000
+            1380250 -1008625
+            1380250 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1380250 -1020590
+            1380250 -1008625
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1380250 -1020590
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1383800 -1110000
+            1383800 -1024140
+            1380250 -1020590
+          )
+          (type protect)
+        )
+      )
+      (net MSX_D4
+        (wire
+          (path F.Cu 2000
+            1386750 -1008625
+            1386750 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1383800 -1110000
+            1383800 -1057480
+            1386750 -1054530
+            1386750 -1008625
+          )
+          (type protect)
+        )
+      )
+      (net MSX_D7
+        (wire
+          (path F.Cu 2000
+            1365215 -1006590
+            1367250 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1360250 -1004560
+            1363180 -1004560
+            1365215 -1006590
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1365215 -1006590
+            1367250 -1008625
+          )
+        )
+        (via "Via[0-3]_600:300_um" 1360250 -1004560
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1358400 -1110000
+            1358400 -1006410
+            1360250 -1004560
+          )
+          (type protect)
+        )
+      )
+      (net MSX_D6
+        (wire
+          (path F.Cu 2000
+            1373750 -1008625
+            1373750 -1008620
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1358400 -1110000
+            1358400 -1042840
+            1373750 -1027490
+            1373750 -1008625
+          )
+          (type protect)
+        )
+      )
+      (net MSX_CLOCK
+        (wire
+          (path F.Cu 2000
+            1312625 -990000
+            1312620 -990000
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1333000 -1110000
+            1333000 -1057480
+            1331610 -1057480
+            1324000 -1049870
+            1324000 -997683
+            1316320 -990000
+            1312625 -990000
+          )
+          (type protect)
+        )
+      )
+      (net SW_DET
+        (wire
+          (path F.Cu 2000
+            1307600 -1102500
+            1307600 -1057480
+            1304150 -1057480
+            1300070 -1053400
+            1286280 -1053400
+            1282200 -1057480
+            1282200 -1110000
+          )
+          (type protect)
+        )
+      )
+      (net CC1
+        (wire
+          (path F.Cu 2000
+            1067800 -627500
+            1085200 -627500
+            1090300 -632600
+          )
+          (type protect)
+        )
+      )
+      (net USB_DP
+        (via "Via[0-3]_600:300_um" 1088230 -569329
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1186150 -636656
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1186150 -636656
+            1186150 -624164
+            1163480 -601490
+            1120390 -601490
+            1088230 -569329
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1072380 -553398
+            1075770 -553398
+            1088230 -565852
+            1088230 -569329
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1049630 -553398
+            1042610 -553398
+            1035380 -560622
+            1035380 -611233
+            1061650 -637500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1067800 -647500
+            1062320 -647500
+            1059320 -644495
+            1059320 -639833
+            1061650 -637500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1186150 -636656
+            1175300 -647500
+            1143250 -647500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1061650 -637500
+            1067800 -637500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1049630 -553398
+            1072380 -553398
+          )
+          (type protect)
+        )
+      )
+      (net USB_DM
+        (via "Via[0-3]_600:300_um" 1078410 -637868
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1164950 -610980
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1078410 -637868
+            1102980 -613305
+            1162630 -613305
+            1164950 -610980
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1067800 -632500
+            1062330 -632500
+            1048640 -618803
+            1048640 -573391
+            1049630 -572398
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1067800 -642500
+            1073770 -642500
+            1076590 -639680
+            1076590 -637868
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1076590 -637868
+            1076590 -635631
+            1073460 -632500
+            1067800 -632500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1143250 -642500
+            1155610 -642500
+            1167670 -630441
+            1167670 -613699
+            1164950 -610980
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1072380 -572398
+            1049630 -572398
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1076590 -637868
+            1078410 -637868
+          )
+          (type protect)
+        )
+      )
+      (net CC2
+        (wire
+          (path F.Cu 2000
+            1067800 -657500
+            1085200 -657500
+            1090300 -662600
+          )
+          (type protect)
+        )
+      )
+      (net TCK
+        (wire
+          (path F.Cu 2000
+            1392440 -718682
+            1392438 -718682
+            1391256 -719864
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1392440 -718682
+            1393620 -717500
+            1413375 -717500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1391260 -719864
+            1392440 -718682
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1413375 -717500
+            1422710 -717500
+            1423710 -718493
+            1448130 -718493
+            1469500 -697120
+            1469500 -687937
+            1466320 -684756
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1726240 -689071
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1466320 -684756
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1637040 -648090
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1723310 -708876
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1620590 -627281
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1466320 -684756
+            1500430 -650647
+            1500430 -607161
+            1517320 -590265
+            1550510 -590265
+            1591420 -631166
+            1616700 -631166
+            1620590 -627281
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1726240 -689071
+            1704590 -667427
+            1694730 -667427
+            1671410 -644114
+            1641020 -644114
+            1637040 -648090
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1900000 -695400
+            1888980 -695400
+            1875500 -708876
+            1723310 -708876
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1726240 -689071
+            1726240 -705947
+            1723310 -708876
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1637040 -648090
+            1637040 -651445
+            1641020 -655421
+            1641020 -659579
+            1640490 -660106
+            1640490 -671008
+            1646570 -677086
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1637040 -648090
+            1637040 -643737
+            1620590 -627281
+          )
+          (type protect)
+        )
+      )
+      (net TMS
+        (wire
+          (path F.Cu 2000
+            1504280 -592655
+            1507789 -596160
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1507789 -596160
+            1510415 -598786
+            1510415 -598788
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1507789 -596160
+            1510420 -598788
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1413380 -712500
+            1413375 -712500
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1413380 -712500
+            1425500 -712500
+            1425510 -712488
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1648863 -639388
+            1648860 -639388
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1695540 -639388
+            1648863 -639388
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1695540 -639388
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1569420 -582073
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1425510 -712488
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1478390 -592655
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1569420 -582073
+            1618610 -582073
+            1663300 -626767
+            1682920 -626767
+            1695540 -639388
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1478390 -592655
+            1461320 -609722
+            1461320 -654022
+            1452650 -662690
+            1441320 -662690
+            1423890 -680122
+            1423890 -710868
+            1425510 -712488
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1478390 -592655
+            1504280 -592655
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1900000 -720800
+            1900000 -709781
+            1902280 -709781
+            1911370 -700695
+            1911370 -690539
+            1902280 -681445
+            1798920 -681445
+            1756860 -639388
+            1695540 -639388
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1504280 -592655
+            1558840 -592655
+            1569420 -582073
+          )
+          (type protect)
+        )
+      )
+      (net TDI
+        (wire
+          (path F.Cu 2000
+            1392761 -680289
+            1392760 -680289
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1413375 -727500
+            1413380 -727500
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1400720 -688253
+            1392760 -680289
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1604540 -776409
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1425380 -724978
+            1476810 -776409
+            1604540 -776409
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1413380 -727500
+            1413830 -727047
+            1423310 -727047
+            1425380 -724978
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1425380 -724978
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1400720 -688253
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1900000 -746200
+            1900000 -757219
+            1902280 -757219
+            1911320 -766252
+            1911320 -776106
+            1902080 -785344
+            1682960 -785344
+            1675810 -778189
+            1617490 -778189
+            1614930 -780748
+            1608880 -780748
+            1604540 -776409
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1400720 -688253
+            1400720 -700321
+            1425380 -724978
+          )
+          (type protect)
+        )
+      )
+      (net TDO
+        (wire
+          (path F.Cu 2000
+            1413375 -737500
+            1413380 -737500
+            1413860 -737989
+            1421770 -737989
+            1463930 -780150
+            1600470 -780150
+            1602250 -781928
+            1607220 -781928
+            1612370 -776780
+            1612370 -775228
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1401300 -732941
+            1405860 -737500
+            1413375 -737500
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1376190 -681196
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1401300 -732941
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1612370 -775228
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1376190 -681196
+            1401300 -706306
+            1401300 -732941
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1900000 -771600
+            1616000 -771600
+            1612370 -775228
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1167500 -706750
+            1167500 -719372
+            1173520 -725391
+            1284040 -725391
+            1328230 -681196
+            1376190 -681196
+          )
+          (type protect)
+        )
+      )
+      (net GPIO0
+        (via "Via[0-3]_600:300_um" 1717280 -604088
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1765400 -560000
+            1754380 -560000
+            1754380 -566982
+            1717280 -604088
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1592500 -633375
+            1592500 -606916
+            1595330 -604088
+            1717280 -604088
+          )
+          (type protect)
+        )
+      )
+      (net GPIO1
+        (via "Via[0-3]_600:300_um" 1669370 -621247
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1765400 -534600
+            1754380 -534600
+            1754380 -536883
+            1742720 -548539
+            1730880 -548539
+            1669370 -610049
+            1669370 -621247
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1587500 -633375
+            1587500 -606940
+            1596330 -598107
+            1719620 -598107
+            1723080 -601568
+            1723080 -606457
+            1708290 -621247
+            1669370 -621247
+          )
+          (type protect)
+        )
+      )
+      (net GPIO2
+        (via "Via[0-3]_600:300_um" 1744420 -610037
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1790800 -560000
+            1790800 -571019
+            1783440 -571019
+            1744420 -610037
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1582500 -633375
+            1582500 -624312
+            1583980 -622831
+            1583980 -605483
+            1594880 -594588
+            1722320 -594588
+            1737770 -610037
+            1744420 -610037
+          )
+          (type protect)
+        )
+      )
+      (net GPIO3
+        (via "Via[0-3]_600:300_um" 1742500 -598545
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1790800 -534600
+            1790800 -545619
+            1789420 -545619
+            1779780 -555259
+            1779780 -561265
+            1742500 -598545
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1577500 -633375
+            1577500 -616876
+            1580460 -613914
+            1580460 -604026
+            1593420 -591069
+            1723780 -591069
+            1731250 -598545
+            1742500 -598545
+          )
+          (type protect)
+        )
+      )
+      (net GPIO4
+        (via "Via[0-3]_600:300_um" 1783330 -592804
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1816200 -560000
+            1816200 -571019
+            1815770 -571019
+            1813900 -569150
+            1806980 -569150
+            1783330 -592804
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1572500 -633375
+            1572500 -616900
+            1576940 -612457
+            1576940 -602569
+            1591960 -587550
+            1725230 -587550
+            1730490 -592804
+            1783330 -592804
+          )
+          (type protect)
+        )
+      )
+      (net GPIO5
+        (via "Via[0-3]_600:300_um" 1779520 -585799
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1816200 -534600
+            1816200 -545619
+            1814820 -545619
+            1805180 -555259
+            1805180 -561784
+            1781170 -585799
+            1779520 -585799
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1567500 -633375
+            1567500 -616924
+            1573420 -611000
+            1573420 -601112
+            1590500 -584031
+            1777750 -584031
+            1779520 -585799
+          )
+          (type protect)
+        )
+      )
+      (net GPIO6
+        (wire
+          (path F.Cu 2000
+            1841600 -560000
+            1830580 -560000
+            1830580 -563528
+            1813910 -580199
+            1589360 -580199
+            1569900 -599655
+            1569900 -609543
+            1562500 -616948
+            1562500 -633375
+          )
+          (type protect)
+        )
+      )
+      (net GPIO7
+        (via "Via[0-3]_600:300_um" 1811610 -574670
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1841600 -534600
+            1841600 -545619
+            1839320 -545619
+            1827660 -557275
+            1827660 -564635
+            1817630 -574670
+            1811610 -574670
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1557500 -633375
+            1557500 -616973
+            1566390 -608087
+            1566390 -598197
+            1589910 -574670
+            1811610 -574670
+          )
+          (type protect)
+        )
+      )
+      (net GPIO8
+        (via "Via[0-3]_600:300_um" 1571180 -648269
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1571180 -648269
+            1571180 -648043
+            1581020 -638204
+            1619620 -638204
+            1621380 -636444
+            1675460 -636444
+            1690220 -651199
+            1698940 -651199
+            1731760 -684021
+            1731760 -687247
+            1739100 -694590
+            1744740 -694590
+            1751460 -687877
+            1751460 -672248
+            1855980 -567722
+            1855980 -560000
+            1867000 -560000
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1552500 -633375
+            1552500 -640422
+            1560350 -648269
+            1571180 -648269
+          )
+          (type protect)
+        )
+      )
+      (net GPIO9
+        (wire
+          (path F.Cu 2000
+            1547500 -633375
+            1547500 -621997
+            1562870 -606630
+            1562870 -596740
+            1612310 -547300
+            1845560 -547300
+            1855980 -536883
+            1855980 -534600
+            1867000 -534600
+          )
+          (type protect)
+        )
+      )
+      (net GPIO10
+        (wire
+          (path F.Cu 2000
+            1626620 -707500
+            1626625 -707500
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1768070 -663475
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1892400 -560000
+            1881380 -560000
+            1881380 -561376
+            1831360 -611392
+            1820160 -611392
+            1768070 -663475
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1626625 -707500
+            1639850 -707500
+            1646360 -714010
+            1660070 -714010
+            1689090 -684992
+            1697270 -684992
+            1700000 -682265
+            1700000 -666460
+            1702980 -663475
+            1768070 -663475
+          )
+          (type protect)
+        )
+      )
+      (net GPIO11
+        (wire
+          (path F.Cu 2000
+            1626625 -702500
+            1626620 -702500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1892400 -534600
+            1881380 -534600
+            1881380 -536883
+            1870960 -547300
+            1863860 -547300
+            1854300 -556856
+            1854300 -563474
+            1788010 -629765
+            1649480 -629765
+            1642560 -636681
+            1642560 -651988
+            1646310 -655740
+            1657830 -655740
+            1666970 -664876
+            1666970 -687723
+            1662840 -691851
+            1650800 -691851
+            1640160 -702500
+            1626625 -702500
+          )
+          (type protect)
+        )
+      )
+      (net GPIO12
+        (wire
+          (path F.Cu 2000
+            1626620 -697500
+            1626625 -697500
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1626620 -697500
+            1615210 -697500
+            1614690 -698020
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1614690 -698020
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1614690 -698020
+            1622450 -690254
+            1641360 -690254
+            1642700 -691593
+            1710880 -691593
+            1717400 -698109
+            1725320 -698109
+            1728840 -701628
+            1766790 -701628
+            1906780 -561633
+            1906780 -560000
+            1917800 -560000
+          )
+          (type protect)
+        )
+      )
+      (net GPIO13
+        (wire
+          (path F.Cu 2000
+            1626620 -692500
+            1626625 -692500
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1626620 -692500
+            1612040 -692500
+            1609080 -695466
+            1609080 -730105
+            1614540 -735565
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1614540 -735565
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1917800 -534600
+            1928820 -534600
+            1928820 -536883
+            1939240 -547300
+            1946340 -547300
+            1954510 -555464
+            1954510 -656812
+            1903220 -708100
+            1894200 -708100
+            1872910 -729389
+            1675580 -729389
+            1672940 -726750
+            1630830 -726750
+            1622020 -735565
+            1614540 -735565
+          )
+          (type protect)
+        )
+      )
+      (net GPIO14
+        (wire
+          (path F.Cu 2000
+            1626625 -687500
+            1633910 -687500
+            1639080 -692671
+            1639080 -695773
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1626620 -687500
+            1626625 -687500
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1639080 -695773
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1639080 -695773
+            1645860 -702560
+            1656290 -702560
+            1660290 -698560
+            1711420 -698560
+            1714480 -701628
+            1723870 -701628
+            1727390 -705147
+            1789320 -705147
+            1932180 -562283
+            1932180 -560000
+            1943200 -560000
+          )
+          (type protect)
+        )
+      )
+      (net GPIO15
+        (wire
+          (path F.Cu 2000
+            1626620 -682500
+            1626625 -682500
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1626620 -682500
+            1616250 -682500
+            1614620 -684128
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1614620 -684128
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1828340 -616911
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1614620 -684128
+            1631360 -667396
+            1649270 -667396
+            1657220 -659445
+            1681740 -659445
+            1694480 -672183
+            1696740 -672183
+            1719150 -694590
+            1726780 -694590
+            1730300 -698109
+            1747140 -698109
+            1828340 -616911
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1828340 -616911
+            1901870 -616911
+            1954650 -564135
+            1954650 -554784
+            1945480 -545619
+            1943200 -545619
+            1943200 -534600
+          )
+          (type protect)
+        )
+      )
+      (net MODE0
+        (wire
+          (path F.Cu 2000
+            1456939 -610029
+            1456940 -610029
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1423463 -605992
+            1423460 -605992
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1432500 -617272
+            1449700 -617272
+            1456940 -610029
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1432500 -633375
+            1432500 -617272
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1423460 -605992
+            1423460 -609539
+            1431200 -617272
+            1432500 -617272
+          )
+          (type protect)
+        )
+      )
+      (net MODE1
+        (wire
+          (path F.Cu 2000
+            1391612 -637593
+            1391610 -637592
+            1397590 -631617
+            1397590 -609083
+            1395400 -606894
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1442500 -633375
+            1442500 -640861
+            1440000 -643356
+            1397380 -643356
+            1391612 -637593
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1391613 -637592
+            1391612 -637593
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1395399 -606894
+            1395400 -606894
+          )
+        )
+      )
+      (net MODE2
+        (wire
+          (path F.Cu 2000
+            1459867 -586214
+            1466610 -586214
+            1466610 -609522
+            1452660 -623478
+            1439480 -623478
+            1437500 -625456
+            1437500 -633375
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1431000 -575875
+            1431000 -579805
+            1437410 -586214
+            1459867 -586214
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1459867 -586214
+            1466611 -586214
+          )
+        )
+      )
+      (net SW_3V3
+        (wire
+          (path F.Cu 6000
+            1118620 -848048
+            1118625 -848043
+            1118625 -839500
+          )
+        )
+        (wire
+          (path F.Cu 6000
+            1118620 -848048
+            1118620 -839500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 6000
+            1116000 -885000
+            1116000 -861481
+            1118620 -858856
+            1118620 -848048
+          )
+          (type protect)
+        )
+      )
+      (net SW_1V0
+        (wire
+          (path F.Cu 6000
+            1258623 -839502
+            1258620 -839500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 6000
+            1316000 -835000
+            1316000 -858519
+            1277640 -858519
+            1258623 -839502
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 6000
+            1258625 -839500
+            1258623 -839502
+          )
+        )
+      )
+      (net LED0_A
+        (wire
+          (path F.Cu 2000
+            1909180 -825187
+            1909177 -825190
+            1909177 -827386
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1909180 -825187
+            1909180 -822989
+            1885020 -798831
+            1885020 -793855
+            1816440 -725281
+            1738340 -725281
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1909180 -827386
+            1909180 -825187
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1738340 -725281
+            1738339 -725281
+          )
+        )
+      )
+      (net LED1_A
+        (wire
+          (path F.Cu 2000
+            1910412 -847383
+            1910410 -847383
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1739475 -749561
+            1739480 -749561
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1739480 -749561
+            1835750 -749561
+            1880260 -794073
+            1880260 -799173
+            1901550 -820461
+            1901550 -838520
+            1910410 -847383
+          )
+          (type protect)
+        )
+      )
+      (net LED2_A
+        (wire
+          (path F.Cu 2000
+            1741530 -700059
+            1741529 -700059
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1741530 -700059
+            1796260 -700059
+            1880500 -784300
+            1904680 -784300
+            1932500 -812125
+          )
+          (type protect)
+        )
+      )
+      (net LED3_A
+        (wire
+          (path F.Cu 2000
+            1696923 -767280
+            1760880 -831228
+            1873707 -831228
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1696920 -767278
+            1696923 -767280
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1696925 -767278
+            1696923 -767280
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1873707 -831228
+            1873710 -831228
+          )
+          (type protect)
+        )
+      )
+      (net LED_PWR_A
+        (wire
+          (path F.Cu 2000
+            1869479 -794994
+            1869480 -794995
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1852174 -792504
+            1866990 -792504
+            1869479 -794994
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1869478 -794995
+            1869479 -794994
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1852170 -792504
+            1852174 -792504
+          )
+          (type protect)
+        )
+      )
+      (net LED_DONE_K
+        (wire
+          (path F.Cu 2000
+            1930254 -848327
+            1930250 -848327
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1930250 -848327
+            1923700 -854886
+            1888060 -854886
+            1881800 -848622
+            1881800 -842962
+            1877940 -839103
+            1869050 -839103
+            1865550 -835600
+            1716380 -835600
+            1689246 -808469
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1689246 -808469
+            1689244 -808469
+            1681189 -800414
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1689246 -808469
+            1681190 -800414
+          )
+          (type protect)
+        )
+      )
+      (net LED_DONE_A
+        (wire
+          (path F.Cu 2000
+            1946004 -848323
+            1946004 -848327
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1963500 -843227
+            1951100 -843227
+            1946004 -848323
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1946004 -848323
+            1946000 -848327
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1963500 -843227
+            1963504 -843227
+          )
+        )
+      )
+      (net WAIT_G
+        (wire
+          (path F.Cu 2000
+            1643030 -909875
+            1643032 -909875
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1597666 -878250
+            1597670 -878250
+            1597670 -879898
+            1627640 -909875
+            1643030 -909875
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1562500 -846625
+            1562500 -853744
+            1587010 -878250
+            1597666 -878250
+          )
+          (type protect)
+        )
+      )
+      (net INT_G
+        (wire
+          (path F.Cu 2000
+            1626969 -888502
+            1634670 -896207
+            1657460 -896207
+            1684890 -923637
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1626969 -888502
+            1626966 -888502
+            1623595 -885131
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1611930 -886362
+            1622360 -886362
+            1623600 -885131
+            1626969 -888502
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1611930 -886362
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1569460 -834691
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1611930 -886362
+            1569460 -843884
+            1569460 -834691
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1567500 -846625
+            1567500 -836647
+            1569460 -834691
+          )
+          (type protect)
+        )
+      )
+      (net BUSDIR_G
+        (wire
+          (path F.Cu 2000
+            1573580 -886630
+            1557500 -870555
+            1557500 -846625
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1599850 -926635
+            1573580 -900361
+            1573580 -886630
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1573575 -886630
+            1573580 -886630
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1599849 -926635
+            1599850 -926635
+          )
+        )
+      )
+      (net DONE
+        (wire
+          (path F.Cu 2000
+            1551773 -866302
+            1551770 -866302
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1662439 -790914
+            1660370 -792983
+            1638700 -792983
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1662440 -790914
+            1662439 -790914
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1662439 -790914
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1413375 -752500
+            1413380 -752500
+          )
+        )
+        (via "Via[0-3]_600:300_um" 1551210 -858550
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1574820 -789084
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1499720 -787161
+            1501640 -789084
+            1574820 -789084
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1413380 -752500
+            1426890 -752500
+            1461550 -787161
+            1499720 -787161
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1499720 -787161
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1638700 -792983
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1574820 -789084
+            1574820 -792700
+            1590010 -807889
+            1603930 -807889
+            1618840 -792983
+            1638700 -792983
+          )
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1499720 -787161
+            1499720 -807062
+            1551210 -858550
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1551210 -858550
+            1551770 -859113
+            1551770 -866302
+          )
+          (type protect)
+        )
+      )
+      (net FB_3V3
+        (wire
+          (path F.Cu 2000
+            1147782 -803050
+            1161610 -816874
+            1162079 -816874
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1147780 -803049
+            1147782 -803050
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1147783 -803049
+            1147782 -803050
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1141375 -820500
+            1141380 -820500
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1162079 -816874
+            1162080 -816874
+            1158450 -820500
+            1141380 -820500
+          )
+          (type protect)
+        )
+      )
+      (net F_CS_N
+        (wire
+          (path F.Cu 2000
+            1626625 -722500
+            1626620 -722500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1658888 -744250
+            1657600 -744250
+            1635850 -722500
+            1626625 -722500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1680950 -746000
+            1679200 -744250
+            1658888 -744250
+          )
+          (type protect)
+        )
+      )
+      (net F_WP_N
+        (wire
+          (path F.Cu 2000
+            1706350 -746000
+            1706350 -751410
+            1717839 -762901
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1717839 -762901
+            1717841 -762901
+            1721212 -766272
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1717839 -762901
+            1721210 -766272
+          )
+          (type protect)
+        )
+      )
+      (net F_HOLD_N
+        (wire
+          (path F.Cu 2000
+            1688990 -659485
+            1688988 -659483
+            1688988 -653728
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1688990 -659485
+            1688990 -669338
+            1693650 -674000
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1688990 -653728
+            1688990 -659485
+          )
+          (type protect)
+        )
+      )
+      (net Y1_OUT
+        (wire
+          (path F.Cu 2000
+            1381839 -664624
+            1369520 -652306
+            1369520 -651750
+            1360500 -651750
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1381840 -664625
+            1381839 -664624
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1381838 -664625
+            1381839 -664624
+          )
+        )
+      )
+      (net CLK14M
+        (wire
+          (path F.Cu 2000
+            1413375 -677500
+            1413380 -677500
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1392040 -663105
+            1392038 -663107
+            1392038 -664625
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1392040 -663105
+            1392040 -664625
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1413380 -677500
+            1428220 -677500
+            1446030 -659694
+            1446030 -654850
+            1438350 -647177
+            1406450 -647177
+            1392040 -661585
+            1392040 -663105
+          )
+          (type protect)
+        )
+      )
+      (net Y2_OUT
+        (wire
+          (path F.Cu 2000
+            1381839 -704626
+            1381840 -704625
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1360500 -706750
+            1379710 -706750
+            1381839 -704626
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1381838 -704625
+            1381839 -704626
+          )
+        )
+      )
+      (net CLK27
+        (wire
+          (path F.Cu 2000
+            1392038 -704625
+            1392040 -704625
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1413375 -702500
+            1394160 -702500
+            1392040 -704625
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1413380 -702500
+            1413375 -702500
+          )
+          (type protect)
+        )
+      )
+      (net LED0
+        (wire
+          (path F.Cu 2000
+            1738339 -735480
+            1738339 -735481
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1738339 -735480
+            1738340 -735481
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1696410 -656718
+            1769210 -656718
+            1773670 -661178
+            1773670 -665845
+            1769340 -670180
+            1737070 -670180
+            1717790 -689459
+            1717790 -714931
+            1738339 -735480
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1580280 -646750
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1696410 -656718
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1580280 -646750
+            1585310 -641723
+            1621070 -641723
+            1622580 -640213
+            1672510 -640213
+            1689010 -656718
+            1696410 -656718
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1580280 -646750
+            1580280 -647557
+            1573950 -653883
+            1559640 -653883
+            1552540 -646788
+            1538860 -646788
+            1532500 -640427
+            1532500 -633375
+          )
+          (type protect)
+        )
+      )
+      (net LED1
+        (wire
+          (path F.Cu 2000
+            1739477 -759759
+            1739480 -759761
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1679770 -723862
+            1710780 -723862
+            1731810 -744887
+            1731810 -752093
+            1739477 -759759
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1739475 -759761
+            1739477 -759759
+          )
+        )
+        (via "Via[0-3]_600:300_um" 1609380 -662439
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1679770 -723862
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1679770 -723862
+            1679140 -723231
+            1629380 -723231
+            1622610 -729997
+            1612100 -729997
+            1608600 -726494
+            1608600 -663222
+            1609380 -662439
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1527500 -633375
+            1527500 -640475
+            1538370 -651344
+            1547270 -651344
+            1563970 -668050
+            1603770 -668050
+            1609380 -662439
+          )
+          (type protect)
+        )
+      )
+      (net LED2
+        (wire
+          (path F.Cu 2000
+            1741529 -710259
+            1741530 -710259
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1741530 -710259
+            1735620 -704348
+            1735620 -694692
+            1741380 -688929
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1741380 -688929
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1522500 -645297
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1522500 -645297
+            1506760 -629560
+            1506760 -606663
+            1519330 -594098
+            1549310 -594098
+            1589900 -634685
+            1618160 -634685
+            1619920 -632925
+            1676920 -632925
+            1691680 -647680
+            1701470 -647680
+            1741380 -687594
+            1741380 -688929
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1522500 -633375
+            1522500 -645297
+          )
+          (type protect)
+        )
+      )
+      (net LED3
+        (wire
+          (path F.Cu 2000
+            1686720 -773550
+            1686725 -773545
+            1686725 -767278
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1686720 -773550
+            1686720 -779823
+            1678030 -788522
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1686720 -767278
+            1686720 -773550
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1520670 -680782
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1678030 -788522
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1678030 -788522
+            1671210 -781708
+            1618950 -781708
+            1599800 -800851
+            1592920 -800851
+            1583860 -791787
+            1583860 -743970
+            1520670 -680782
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1512500 -633375
+            1512500 -672611
+            1520670 -680782
+          )
+          (type protect)
+        )
+      )
+      (net FT_RST_N
+        (wire
+          (path F.Cu 2000
+            1110890 -684811
+            1108242 -687459
+            1108242 -687460
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1110890 -684811
+            1113540 -682162
+            1122978 -682162
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1108240 -687460
+            1110890 -684811
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1143250 -677500
+            1142310 -676561
+            1128580 -676561
+            1122980 -682162
+            1122978 -682162
+          )
+          (type protect)
+        )
+      )
+      (net FT_REF
+        (wire
+          (path F.Cu 2000
+            1115231 -621770
+            1119640 -626182
+            1121680 -626182
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1115231 -621770
+            1115230 -621770
+            1111857 -618397
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1111860 -618397
+            1115231 -621770
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1162080 -619805
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1121680 -626182
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1121680 -626182
+            1155700 -626182
+            1162080 -619805
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1162080 -619805
+            1162080 -630599
+            1154510 -638172
+            1143920 -638172
+            1143250 -637500
+          )
+          (type protect)
+        )
+      )
+      (net EE_DO
+        (wire
+          (path F.Cu 2000
+            1250250 -575050
+            1246920 -578379
+            1224230 -578379
+            1218400 -572553
+          )
+          (type protect)
+        )
+      )
+      (net EE_DATA
+        (wire
+          (path F.Cu 2000
+            1218782 -548452
+            1235740 -565410
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1218780 -548451
+            1218782 -548452
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1218783 -548451
+            1218782 -548452
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1177500 -593250
+            1177500 -600804
+            1185030 -608332
+            1236630 -608332
+            1262720 -582238
+            1262720 -571915
+            1253160 -562350
+            1250250 -562350
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1250250 -562350
+            1238800 -562350
+            1235740 -565410
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1235740 -565410
+            1228600 -572553
+          )
+          (type protect)
+        )
+      )
+      (net EE_CS
+        (wire
+          (path F.Cu 2000
+            1203880 -558025
+            1203875 -558030
+            1203875 -560000
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1203880 -558025
+            1203880 -560000
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1203880 -556051
+            1203880 -558025
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1250250 -536950
+            1220610 -536950
+            1203880 -553681
+            1203880 -556051
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1167500 -593250
+            1167500 -574149
+            1185600 -556051
+            1203880 -556051
+          )
+          (type protect)
+        )
+      )
+      (net FB_1V0
+        (wire
+          (path F.Cu 2000
+            1287782 -803048
+            1287990 -802846
+            1302170 -802846
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1281377 -820498
+            1272110 -811238
+            1272110 -798993
+            1273860 -797242
+            1281980 -797242
+            1287780 -803049
+            1287782 -803048
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1287783 -803049
+            1287782 -803048
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1281380 -820500
+            1281377 -820498
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1281375 -820500
+            1281377 -820498
+          )
+        )
+      )
+      (net EE_CLK
+        (wire
+          (path F.Cu 2000
+            1189439 -561343
+            1172500 -578282
+            1172500 -593250
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1189440 -561343
+            1189439 -561343
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1189439 -561343
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1172500 -593250
+            1172500 -601395
+            1182980 -611871
+            1238570 -611871
+            1266920 -583522
+            1266920 -563024
+            1253540 -549650
+            1250250 -549650
+          )
+          (type protect)
+        )
+      )
+      (net FT_TCK
+        (wire
+          (path F.Cu 2000
+            1391258 -730066
+            1391260 -730064
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1143250 -687500
+            1143250 -705074
+            1171850 -733671
+            1387650 -733671
+            1391258 -730066
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1391256 -730064
+            1391258 -730066
+          )
+        )
+      )
+      (net FT_TDI
+        (wire
+          (path F.Cu 2000
+            1389870 -693378
+            1389872 -693378
+            1392761 -690489
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1389870 -693378
+            1392760 -690489
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1162500 -706750
+            1162500 -719348
+            1172060 -728910
+            1295250 -728910
+            1327890 -696267
+            1386980 -696267
+            1389870 -693378
+          )
+          (type protect)
+        )
+      )
+      (net FT_TMS
+        (wire
+          (path F.Cu 2000
+            1500217 -598790
+            1500220 -598788
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1492660 -602139
+            1496860 -602139
+            1500217 -598790
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1500215 -598788
+            1500217 -598790
+          )
+        )
+        (via "Via[0-3]_600:300_um" 1282000 -719618
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1492660 -602139
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1492660 -602139
+            1486240 -608551
+            1473510 -608551
+            1464840 -617217
+            1464840 -655688
+            1451020 -669504
+            1439480 -669504
+            1427830 -681157
+            1427830 -706104
+            1431100 -709372
+            1431100 -731544
+            1414490 -748148
+            1310540 -748148
+            1282000 -719618
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1172500 -706750
+            1171590 -707660
+            1171590 -718486
+            1174980 -721872
+            1279750 -721872
+            1282000 -719618
+          )
+          (type protect)
+        )
+      )
+      (net DATA_DIR
+        (wire
+          (path F.Cu 2000
+            1415760 -884571
+            1415765 -884566
+            1415765 -866824
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1415760 -884571
+            1415760 -851359
+            1430400 -836728
+            1433630 -836728
+            1440690 -829669
+            1440690 -783488
+            1424700 -767500
+            1413380 -767500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1425750 -951375
+            1425750 -927769
+            1415760 -917784
+            1415760 -884571
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1413380 -767500
+            1413375 -767500
+          )
+        )
+      )
+      (net RECONFIG_N
+        (wire
+          (path F.Cu 2000
+            1413377 -747502
+            1412440 -748435
+            1397060 -748435
+            1395295 -746671
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1413380 -747500
+            1413377 -747502
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1413375 -747500
+            1413377 -747502
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1395295 -746671
+            1393533 -744909
+            1393533 -744907
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1395295 -746671
+            1393530 -744907
+          )
+          (type protect)
+        )
+      )
+      (net READY
+        (wire
+          (path F.Cu 2000
+            1393050 -770689
+            1393052 -770691
+            1393052 -770927
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1393050 -770689
+            1393050 -770927
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1413375 -757500
+            1406000 -757500
+            1393050 -770451
+            1393050 -770689
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1413380 -757500
+            1413375 -757500
+          )
+          (type protect)
+        )
+      )
+      (net F_CLOCK
+        (wire
+          (path F.Cu 2000
+            1339145 -995734
+            1339141 -995734
+            1335375 -999500
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1339145 -995734
+            1335380 -999500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1342910 -991968
+            1339145 -995734
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1413380 -772500
+            1413375 -772500
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1413380 -772500
+            1424040 -772500
+            1434780 -783242
+            1434780 -817696
+            1429120 -823360
+            1429120 -828330
+            1421700 -835749
+            1405800 -835749
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1405800 -835749
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1342910 -991968
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1405800 -835749
+            1386970 -854580
+            1386970 -947904
+            1342910 -991968
+          )
+          (type protect)
+        )
+      )
+      (net F_D7
+        (wire
+          (path F.Cu 2000
+            1413380 -777500
+            1413375 -777500
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1413380 -777500
+            1421110 -777500
+            1425460 -781853
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1425460 -781853
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1372420 -939182
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1372420 -939182
+            1383240 -928366
+            1383240 -837716
+            1425460 -795496
+            1425460 -781853
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1372420 -939182
+            1372420 -950050
+            1373750 -951375
+          )
+          (type protect)
+        )
+      )
+      (net F_D6
+        (wire
+          (path F.Cu 2000
+            1413375 -782500
+            1403980 -782500
+            1395120 -791358
+            1383000 -791358
+            1374190 -800170
+            1374190 -870742
+            1380250 -876800
+            1380250 -951375
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1413380 -782500
+            1413375 -782500
+          )
+          (type protect)
+        )
+      )
+      (net F_D5
+        (wire
+          (path F.Cu 2000
+            1413375 -787500
+            1405690 -787500
+            1394910 -798280
+            1391180 -798280
+            1384170 -805294
+            1384170 -933265
+            1386750 -935844
+            1386750 -951375
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1413380 -787500
+            1413375 -787500
+          )
+          (type protect)
+        )
+      )
+      (net F_D4
+        (wire
+          (path F.Cu 2000
+            1413375 -792500
+            1406380 -792500
+            1397080 -801800
+            1392640 -801800
+            1387690 -806751
+            1387690 -931515
+            1393250 -937075
+            1393250 -951375
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1413380 -792500
+            1413375 -792500
+          )
+          (type protect)
+        )
+      )
+      (net F_D3
+        (wire
+          (path F.Cu 2000
+            1413380 -797500
+            1413375 -797500
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1413380 -797500
+            1426380 -797500
+            1429080 -800201
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1399750 -939293
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1429080 -800201
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1429080 -800201
+            1413160 -816120
+            1413160 -925880
+            1399750 -939293
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1399750 -939293
+            1399750 -951375
+          )
+          (type protect)
+        )
+      )
+      (net F_D2
+        (wire
+          (path F.Cu 2000
+            1413377 -807502
+            1413380 -807500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1406250 -951375
+            1406250 -935752
+            1391400 -920905
+            1391400 -821716
+            1405600 -807519
+            1413360 -807519
+            1413377 -807502
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1413375 -807500
+            1413377 -807502
+          )
+        )
+      )
+      (net F_D1
+        (wire
+          (path F.Cu 2000
+            1413375 -812500
+            1413380 -812500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1412750 -951375
+            1412750 -933839
+            1394920 -916011
+            1394920 -823907
+            1406330 -812500
+            1413375 -812500
+          )
+          (type protect)
+        )
+      )
+      (net F_D0
+        (wire
+          (path F.Cu 2000
+            1413375 -817500
+            1413380 -817500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1419250 -951375
+            1419250 -930387
+            1398440 -909578
+            1398440 -825399
+            1406340 -817500
+            1413375 -817500
+          )
+          (type protect)
+        )
+      )
+      (net F_A5
+        (wire
+          (path F.Cu 2000
+            1437500 -846625
+            1438000 -847123
+            1438000 -862711
+            1437320 -863385
+            1437320 -902506
+            1475250 -940432
+            1475250 -951375
+          )
+          (type protect)
+        )
+      )
+      (net F_A4
+        (wire
+          (path F.Cu 2000
+            1442500 -846625
+            1442500 -859818
+            1447500 -864818
+            1447500 -899452
+            1481750 -933702
+            1481750 -951375
+          )
+          (type protect)
+        )
+      )
+      (net F_A3
+        (wire
+          (path F.Cu 2000
+            1447500 -846625
+            1447500 -858487
+            1451940 -862930
+            1451940 -892193
+            1488250 -928500
+            1488250 -951375
+          )
+          (type protect)
+        )
+      )
+      (net F_A2
+        (wire
+          (path F.Cu 2000
+            1452500 -846625
+            1452500 -857822
+            1455460 -860784
+            1455460 -890736
+            1494750 -930024
+            1494750 -951375
+          )
+          (type protect)
+        )
+      )
+      (net F_A1
+        (wire
+          (path F.Cu 2000
+            1457500 -846625
+            1457500 -857489
+            1458980 -858970
+            1458980 -889278
+            1501250 -931547
+            1501250 -951375
+          )
+          (type protect)
+        )
+      )
+      (net F_A0
+        (wire
+          (path F.Cu 2000
+            1507750 -951375
+            1507750 -931322
+            1462500 -886072
+            1462500 -846625
+          )
+          (type protect)
+        )
+      )
+      (net F_A14
+        (wire
+          (path F.Cu 2000
+            1514250 -951375
+            1514250 -930631
+            1467500 -883881
+            1467500 -846625
+          )
+          (type protect)
+        )
+      )
+      (net F_A13
+        (wire
+          (path F.Cu 2000
+            1520750 -951375
+            1520750 -925750
+            1472500 -877500
+            1472500 -846625
+          )
+          (type protect)
+        )
+      )
+      (net F_A12
+        (wire
+          (path F.Cu 2000
+            1576950 -951375
+            1576950 -957730
+            1573210 -961473
+            1567760 -961473
+            1477500 -871213
+            1477500 -846625
+          )
+          (type protect)
+        )
+      )
+      (net F_A8
+        (wire
+          (path F.Cu 2000
+            1482500 -846625
+            1482500 -863049
+            1552570 -933117
+            1571510 -933117
+            1583450 -945060
+            1583450 -951375
+          )
+          (type protect)
+        )
+      )
+      (net F_A7
+        (wire
+          (path F.Cu 2000
+            1487500 -846625
+            1487500 -863073
+            1526520 -902096
+            1546840 -902096
+            1589950 -945210
+            1589950 -951375
+          )
+          (type protect)
+        )
+      )
+      (net F_A6
+        (wire
+          (path F.Cu 2000
+            1492500 -846625
+            1492500 -863097
+            1527980 -898577
+            1549670 -898577
+            1596450 -945359
+            1596450 -951375
+          )
+          (type protect)
+        )
+      )
+      (net F_A11
+        (wire
+          (path F.Cu 2000
+            1497500 -846625
+            1497500 -863121
+            1528040 -893662
+            1551680 -893662
+            1602950 -944934
+            1602950 -951375
+          )
+          (type protect)
+        )
+      )
+      (net F_A10
+        (via "Via[0-3]_600:300_um" 1540140 -975732
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1480980 -834726
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1540140 -975732
+            1480980 -916571
+            1480980 -834726
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1502500 -846625
+            1502500 -839624
+            1498020 -835146
+            1481400 -835146
+            1480980 -834726
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1540140 -975732
+            1546070 -969797
+            1597140 -969797
+            1609450 -957489
+            1609450 -951375
+          )
+          (type protect)
+        )
+      )
+      (net F_A9
+        (via "Via[0-3]_600:300_um" 1548900 -979362
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1492760 -829475
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1548900 -979362
+            1548900 -976690
+            1492760 -920554
+            1492760 -829475
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1507500 -846625
+            1507500 -839249
+            1499830 -831577
+            1494870 -831577
+            1492760 -829475
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1548900 -979362
+            1594580 -979362
+            1615950 -957989
+            1615950 -951375
+          )
+          (type protect)
+        )
+      )
+      (net F_A15
+        (via "Via[0-3]_600:300_um" 1500310 -824692
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1607560 -932530
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1607560 -932530
+            1566720 -932530
+            1500310 -866119
+            1500310 -824692
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1622450 -951375
+            1622450 -944664
+            1610320 -932530
+            1607560 -932530
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1517500 -846625
+            1517500 -839404
+            1502790 -824692
+            1500310 -824692
+          )
+          (type protect)
+        )
+      )
+      (net F_RESET_N
+        (via "Via[0-3]_600:300_um" 1568870 -826659
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1670570 -937689
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1670570 -937689
+            1670570 -927974
+            1569260 -826659
+            1568870 -826659
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1527500 -846625
+            1527500 -839420
+            1540260 -826659
+            1568870 -826659
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1687250 -951375
+            1687250 -945453
+            1679490 -937689
+            1670570 -937689
+          )
+          (type protect)
+        )
+      )
+      (net F_WR_N
+        (via "Via[0-3]_600:300_um" 1544530 -888143
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1697230 -975350
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1544530 -888143
+            1581690 -925306
+            1627020 -925306
+            1630520 -928809
+            1637740 -928809
+            1684280 -975350
+            1697230 -975350
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1532500 -846625
+            1532500 -854748
+            1522180 -865071
+            1522180 -878465
+            1531860 -888143
+            1544530 -888143
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1697230 -975350
+            1691290 -975350
+            1686640 -970706
+            1686640 -967069
+            1693750 -959963
+            1693750 -951375
+          )
+          (type protect)
+        )
+      )
+      (net F_RD_N
+        (via "Via[0-3]_600:300_um" 1692720 -968894
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1543800 -879312
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1692720 -968894
+            1682800 -968894
+            1637450 -923540
+            1631980 -923540
+            1619240 -910799
+            1575280 -910799
+            1543800 -879312
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1543800 -879312
+            1528740 -879312
+            1525700 -876265
+            1525700 -867130
+            1537500 -855326
+            1537500 -846625
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1700250 -951375
+            1700250 -961360
+            1692720 -968894
+          )
+          (type protect)
+        )
+      )
+      (net F_IORQ_N
+        (via "Via[0-3]_600:300_um" 1542920 -858550
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1706000 -963281
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1706000 -963281
+            1682170 -963281
+            1638910 -920021
+            1633930 -920021
+            1585650 -871739
+            1556110 -871739
+            1542920 -858550
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1706750 -951375
+            1706750 -962536
+            1706000 -963281
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1542920 -858550
+            1542500 -858131
+            1542500 -846625
+          )
+          (type protect)
+        )
+      )
+      (net F_MREQ_N
+        (via "Via[0-3]_600:300_um" 1713500 -937359
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1547360 -834672
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1547360 -834672
+            1560890 -821140
+            1571220 -821140
+            1612730 -862656
+            1635740 -862656
+            1710440 -937359
+            1713500 -937359
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1713250 -951375
+            1713250 -937606
+            1713500 -937359
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1547500 -846625
+            1547500 -834814
+            1547360 -834672
+          )
+          (type protect)
+        )
+      )
+      (net F_M1_N
+        (via "Via[0-3]_600:300_um" 1556960 -834483
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1719290 -932296
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1719290 -932296
+            1719290 -931648
+            1623030 -835387
+            1623030 -816179
+            1619330 -812481
+            1615170 -812481
+            1610430 -817227
+            1556380 -817227
+            1541840 -831766
+            1541840 -837173
+            1544960 -840295
+            1551150 -840295
+            1556960 -834483
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1719290 -932296
+            1719290 -950913
+            1719750 -951375
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1552500 -846625
+            1552500 -838944
+            1556960 -834483
+          )
+          (type protect)
+        )
+      )
+      (net F_RFSH_N
+        (wire
+          (path F.Cu 2000
+            1726250 -951375
+            1726250 -930805
+            1709120 -913674
+            1699480 -913674
+            1698050 -915098
+            1691310 -915098
+            1648550 -872337
+            1588600 -872337
+            1572500 -856232
+            1572500 -846625
+          )
+          (type protect)
+        )
+      )
+      (net F_CS12_N
+        (wire
+          (path F.Cu 2000
+            1801250 -951375
+            1801250 -945292
+            1794300 -938342
+            1752880 -938342
+            1683350 -868817
+            1590760 -868817
+            1577500 -855556
+            1577500 -846625
+          )
+          (type protect)
+        )
+      )
+      (net F_SLTSL_N
+        (wire
+          (path F.Cu 2000
+            1807750 -951375
+            1807750 -944989
+            1794240 -931477
+            1750980 -931477
+            1684790 -865284
+            1592760 -865284
+            1582500 -855028
+            1582500 -846625
+          )
+          (type protect)
+        )
+      )
+      (net F_CS1_N
+        (wire
+          (path F.Cu 2000
+            1814250 -951375
+            1814250 -944916
+            1797290 -927958
+            1753750 -927958
+            1687550 -861765
+            1594690 -861765
+            1587500 -854573
+            1587500 -846625
+          )
+          (type protect)
+        )
+      )
+      (net F_CS2_N
+        (wire
+          (path F.Cu 2000
+            1820750 -951375
+            1820750 -944689
+            1800500 -924439
+            1756370 -924439
+            1688460 -856522
+            1594480 -856522
+            1592500 -854544
+            1592500 -846625
+          )
+          (type protect)
+        )
+      )
+      (net F_CLK
+        (wire
+          (path F.Cu 2000
+            1626620 -727500
+            1626625 -727500
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1626620 -727500
+            1617860 -727500
+            1614600 -724240
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1690910 -704179
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1614600 -724240
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1614600 -724240
+            1616600 -724240
+            1621120 -719712
+            1675380 -719712
+            1690910 -704179
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1706350 -674000
+            1704750 -675604
+            1704750 -690345
+            1690910 -704179
+          )
+          (type protect)
+        )
+      )
+      (net F_MOSI
+        (wire
+          (path F.Cu 2000
+            1626620 -717500
+            1626625 -717500
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1626620 -717500
+            1615380 -717500
+            1614600 -716720
+          )
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1671550 -710352
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1614600 -716720
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1671550 -710352
+            1620970 -710352
+            1614600 -716720
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1719050 -674000
+            1719050 -675572
+            1708260 -686357
+            1708260 -695089
+            1693000 -710352
+            1671550 -710352
+          )
+          (type protect)
+        )
+      )
+      (net F_MISO
+        (wire
+          (path F.Cu 2000
+            1626625 -712500
+            1638790 -712500
+            1643970 -717680
+            1665790 -717680
+            1677490 -729381
+            1678820 -729381
+            1693650 -744206
+            1693650 -746000
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1626620 -712500
+            1626625 -712500
+          )
+          (type protect)
+        )
+      )
+      (net UART_TX
+        (via "Via[0-3]_600:300_um" 1607110 -621307
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1383670 -628199
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1607110 -621307
+            1603480 -624937
+            1593610 -624937
+            1554930 -586255
+            1476980 -586255
+            1435040 -628199
+            1383670 -628199
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1383670 -628199
+            1298710 -628199
+            1269410 -657500
+            1256750 -657500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1602500 -633375
+            1602500 -625920
+            1607110 -621307
+          )
+          (type protect)
+        )
+      )
+      (net UART_RX
+        (via "Via[0-3]_600:300_um" 1373130 -636307
+          (type protect)
+        )
+        (via "Via[0-3]_600:300_um" 1598830 -619418
+          (type protect)
+        )
+        (wire
+          (path B.Cu 2000
+            1598830 -619418
+            1562090 -582680
+            1420740 -582680
+            1373130 -630281
+            1373130 -636307
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1373130 -636307
+            1304110 -636307
+            1277920 -662500
+            1256750 -662500
+          )
+          (type protect)
+        )
+        (wire
+          (path F.Cu 2000
+            1597500 -633375
+            1597500 -620747
+            1598830 -619418
+          )
+          (type protect)
+        )
+      )
+    )
+  )
+)

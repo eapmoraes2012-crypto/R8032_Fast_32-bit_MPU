@@ -27,13 +27,16 @@ fp_name[145] = 'EPAD/VSS'; fp_net[145] = 'GND'
 fp_name[35] = 'IOL45B?(check UG115)'
 sig = {13: 'TMS', 14: 'TCK', 16: 'TDI', 18: 'TDO', 20: 'RECONFIG_N', 21: 'DONE', 22: 'READY',
        93: 'F_CLK', 94: 'F_CS_N', 95: 'F_MOSI', 96: 'F_MISO', 144: 'MODE0', 142: 'MODE1', 143: 'MODE2',
-       6: 'CLK14M', 11: 'CLK27', 56: 'F_CLOCK', 57: 'F_RESET_N', 66: 'DATA_DIR', 68: 'WAIT_G', 69: 'INT_G', 70: 'BUSDIR_G',
-       71: 'F_RD_N', 72: 'F_WR_N', 23: 'F_MREQ_N', 24: 'F_IORQ_N', 27: 'F_M1_N', 28: 'F_RFSH_N', 29: 'F_SLTSL_N',
-       30: 'F_CS1_N', 32: 'F_CS2_N', 33: 'F_CS12_N', 124: 'LED0', 125: 'LED1', 126: 'LED2', 128: 'LED3',
+       6: 'CLK14M', 11: 'CLK27', 124: 'LED0', 125: 'LED1', 126: 'LED2', 128: 'LED3',
        129: 'KEY1', 130: 'KEY2', 110: 'UART_TX', 111: 'UART_RX'}
-for i in range(8): sig[38 + i] = f'F_A{i}'
-for i, p in enumerate((46, 47, 48, 49, 50, 51, 52, 54)): sig[p] = f'F_A{8 + i}'
-for i in range(8): sig[58 + i] = f'F_D{i}'
+# MSX bus pins in the physical order of the slot fingers (left to right seen from the front), so the buffers route straight:
+# bank 6 (left side, toward the bottom corner): CLOCK, D7..D0; bank 5 (bottom row): A in finger order; bank 4: control in finger order
+BANK6 = [(25, 'F_CLOCK'), (26, 'F_D7'), (27, 'F_D6'), (28, 'F_D5'), (29, 'F_D4'), (30, 'F_D3'), (32, 'F_D2'), (33, 'F_D1'), (34, 'F_D0'), (24, 'DATA_DIR')]
+AORD = ['A5', 'A4', 'A3', 'A2', 'A1', 'A0', 'A14', 'A13', 'A12', 'A8', 'A7', 'A6', 'A11', 'A10', 'A9', 'A15']
+BANK5 = list(zip((38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 54), ['F_' + x for x in AORD]))
+CORD = ['F_RESET_N', 'F_WR_N', 'F_RD_N', 'F_IORQ_N', 'F_MREQ_N', 'F_M1_N', 'BUSDIR_G', 'WAIT_G', 'INT_G', 'F_RFSH_N', 'F_CS12_N', 'F_SLTSL_N', 'F_CS1_N', 'F_CS2_N']
+BANK4 = list(zip(range(56, 70), CORD))
+for p, n in BANK6 + BANK5 + BANK4: sig[p] = n
 for i, p in enumerate(list(range(112, 122)) + list(range(97, 103))): sig[p] = f'GPIO{i}'
 fp_net.update(sig)
 
@@ -62,7 +65,7 @@ nat = lambda t: [int(x) if x.isdigit() else x for x in re.split(r'(\d+)', t)]
 right.sort(key=lambda e: (nat(e[2] or 'zz'), int(e[0])))
 # move unused I/O to the right column to balance the two sides
 while len(left) > len(right) + 1 and left[-1][2] is None: right.append(left.pop())
-part('U1', 'GW2AR-LV18EQ144C8/I7', 'R8032:eLQFP-144-1EP_20x20mm_P0.5mm', 'GW2AR18_EQ144',
+part('U1', 'GW2AR-LV18EQ144C8/I7', 'Package_QFP:EQFP-144-1EP_20x20mm_P0.5mm_EP5x5mm_ThermalVias', 'GW2AR18_EQ144',
      [(n, nm, net, 'L') for n, nm, net in left] + [(n, nm, net, 'R') for n, nm, net in right])
 
 # Power
@@ -188,25 +191,31 @@ slot = {1: '/CS1', 2: '/CS2', 3: '/CS12', 4: '/SLTSL', 5: 'RSV', 6: '/RFSH', 7: 
 def msxnet(nm):
     if nm in ('GND',): return 'GND'
     if nm == '+5V': return '+5V_MSX'
-    if nm in ('RSV', 'SW1', 'SW2', '+12V', '-12V', 'SOUNDIN'): return None
+    if nm in ('SW1', 'SW2'): return 'SW_DET'   # pins 44/46 tied: insertion detect, as on the Tang board
+    if nm in ('RSV', '+12V', '-12V', 'SOUNDIN'): return None
     return 'MSX_' + nm.replace('/', '').replace('MERQ', 'MREQ') + ('_N' if nm.startswith('/') else '')
-part('J1', 'MSX slot edge 50', 'R8032:MSX_CartEdge_2x25_P2.54mm', 'MSXEDGE',
+part('J1', 'MSX slot edge 50', 'R8032:MSX_Cartridge_Edge_2x25_P2.54', 'MSXEDGE',
      [(str(p), nm, msxnet(nm), 'L' if p % 2 else 'R') for p, nm in slot.items()])
 
 def lvc245(ref, pairs, dirnet, oenet='GND'):
-    """pairs: 8 tuples (fpga_net_on_A, slot_net_on_B); A side = FPGA, B side = slot."""
+    """pairs: 8 tuples (fpga_net_on_A, slot_net_on_B) left to right on the board; A side = FPGA, B side = slot."""
     pins = [('1', 'DIR', dirnet, 'L'), ('19', '/OE', oenet, 'L'), ('20', 'VCC', '+3V3', 'L'), ('10', 'GND', 'GND', 'L')]
     for i, (a, b) in enumerate(pairs):
-        pins.append((str(2 + i), f'A{1 + i}', a, 'L'))
-        pins.append((str(18 - i), f'B{1 + i}', b, 'R'))
+        # pairs come in finger order, left to right; on the board (rotation 270, B side down) A8 is the leftmost pin
+        pins.append((str(9 - i), f'A{8 - i}', a, 'L'))
+        pins.append((str(11 + i), f'B{8 - i}', b, 'R'))
     part(ref, '74LVC245APW', 'Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm', 'LVC245', pins)
-lvc245('U10', [(f'F_A{i}', f'MSX_A{i}') for i in range(8)], 'GND')
-lvc245('U11', [(f'F_A{i}', f'MSX_A{i}') for i in range(8, 16)], 'GND')
-lvc245('U12', [('F_RD_N', 'MSX_RD_N'), ('F_WR_N', 'MSX_WR_N'), ('F_MREQ_N', 'MSX_MREQ_N'), ('F_IORQ_N', 'MSX_IORQ_N'),
-               ('F_M1_N', 'MSX_M1_N'), ('F_RFSH_N', 'MSX_RFSH_N'), ('F_SLTSL_N', 'MSX_SLTSL_N'), ('F_RESET_N', 'MSX_RESET_N')], 'GND')
-lvc245('U13', [('F_CS1_N', 'MSX_CS1_N'), ('F_CS2_N', 'MSX_CS2_N'), ('F_CS12_N', 'MSX_CS12_N'), ('F_CLOCK', 'MSX_CLOCK'),
+def ab(names): return [('F_' + n.replace('/', '') , 'MSX_' + n.replace('/', '')) for n in names]
+lvc245('U14', [(f'F_D{i}', f'MSX_D{i}') for i in range(7, -1, -1)], 'DATA_DIR')
+lvc245('U10', [(f'F_{a}', f'MSX_{a}') for a in AORD[:8]], 'GND')
+lvc245('U11', [(f'F_{a}', f'MSX_{a}') for a in AORD[8:]], 'GND')
+lvc245('U12', [('F_RESET_N', 'MSX_RESET_N'), ('F_WR_N', 'MSX_WR_N'), ('F_RD_N', 'MSX_RD_N'), ('F_IORQ_N', 'MSX_IORQ_N'),
+               ('F_MREQ_N', 'MSX_MREQ_N'), ('F_M1_N', 'MSX_M1_N'), ('F_RFSH_N', 'MSX_RFSH_N'), (None, 'GND')], 'GND')
+lvc245('U13', [('F_CS12_N', 'MSX_CS12_N'), ('F_SLTSL_N', 'MSX_SLTSL_N'), ('F_CS1_N', 'MSX_CS1_N'), ('F_CS2_N', 'MSX_CS2_N'),
                (None, 'GND'), (None, 'GND'), (None, 'GND'), (None, 'GND')], 'GND')
-lvc245('U14', [(f'F_D{i}', f'MSX_D{i}') for i in range(8)], 'DATA_DIR')
+part('U16', '74LVC1G34DBV', 'Package_TO_SOT_SMD:SOT-23-5', 'LVC1G34',
+     [('2', 'A', 'MSX_CLOCK', 'L'), ('3', 'GND', 'GND', 'L'), ('1', 'NC', None, 'L'), ('4', 'Y', 'F_CLOCK', 'R'), ('5', 'VCC', '+3V3', 'R')])
+cap('100n', '+3V3')
 R('R37', '4.7k', 'DATA_DIR', 'GND')
 for i, (g, d) in enumerate((('WAIT_G', 'MSX_WAIT_N'), ('INT_G', 'MSX_INT_N'), ('BUSDIR_G', 'MSX_BUSDIR_N'))):
     part(f'Q{1 + i}', '2N7002', 'Package_TO_SOT_SMD:SOT-23', 'NMOS', [('1', 'G', g, 'L'), ('2', 'S', 'GND', 'L'), ('3', 'D', d, 'R')])
