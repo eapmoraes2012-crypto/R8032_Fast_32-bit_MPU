@@ -111,6 +111,12 @@ put('J5', 72.0, 7.025, 90)
 put('J7', 88.5, 9.0, 0)
 put('U17', 89.0, 25.0, 0)
 put('SW1', 79.0, 30.5); put('SW2', 79.0, 37.0)
+# LED row on the top edge between the microSD and the HDMI (seen from outside the slot): PWR, DONE, then the user LEDs,
+# LED1 (led_act) rightmost so the order follows FPGA pins 128..124; series resistors right below, DONE MOSFET underneath
+for led, res, x in (('LED5', 'R5', 43.5), ('LED6', 'R12', 46.5), ('LED4', 'R21', 49.5), ('LED3', 'R20', 52.5), ('LED2', 'R19', 55.5), ('LED1', 'R18', 58.5)):
+    put(led, x, 1.5, 0); put(res, x, 3.6, 0)
+    fps[led].Reference().SetVisible(False); fps[res].Reference().SetVisible(False)   # labels PWR/DONE/L4..L1 printed below instead
+put('Q4', 46.5, 2.5, 0, bottom=True)
 
 # ---------------------------------------------------------------- greedy placement of the small parts
 POWER = {'GND', '+3V3', '+1V0', '+1V0_PLL', '+1V8_FT', '+3V3_FT', '+5V_IN', 'VBUS', '+5V_MSX', '+5V_MSXF'}
@@ -227,7 +233,7 @@ print('courtyard overlaps:', [x for x in bad if 'U1' not in x or not any(fps[y].
 def note(t, x, y, size=1.0, layer=pcbnew.F_SilkS):
     o = pcbnew.PCB_TEXT(board); o.SetText(t); o.SetLayer(layer); o.SetPosition(V(X0 + x, Y0 + y)); o.SetTextSize(V(size, size)); o.SetTextThickness(MM(size * 0.15)); o.SetMirrored(layer == pcbnew.B_SilkS); board.Add(o)
 note('R8032 MSX cartridge  GW2AR-18 EQ144  rev A', 52.0, 41.0, 1.0, pcbnew.B_SilkS)
-note('USB', 6.5, 18.0, 0.8); note('HDMI', 72.0, 13.0, 0.8); note('microSD', 33.4, 14.5, 0.8); note('AUDIO', 88.5, 19.5, 0.8)
+note('USB', 6.5, 18.0, 0.8); [note(t, x, 5.0, 0.6) for t, x in (('PWR', 43.5), ('DONE', 46.5), ('L4', 49.5), ('L3', 52.5), ('L2', 55.5), ('L1', 58.5))]; note('HDMI', 72.0, 13.0, 0.8); note('microSD', 33.4, 14.5, 0.8); note('AUDIO', 88.5, 19.5, 0.8)
 board.Save(os.path.join(HERE, NAME + '.kicad_pcb'))
 
 # ---------------------------------------------------------------- net classes (project file, after board.Save rewrites it)

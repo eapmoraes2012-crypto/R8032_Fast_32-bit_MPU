@@ -365,9 +365,29 @@ if __name__ == '__main__':
                 t.SetLocked(True); b.Add(t)
             made += 1; print('autojoin:', netname, len(path), 'points, expanded', n_exp)
         print('autojoin routed', made); b.Save(PCB)
+    elif sys.argv[1] == 'tidy':     # remove zero-length leftovers (< 0.01 mm) the importers leave behind
+        n = 0
+        for t in list(b.GetTracks()):
+            if t.GetClass() == 'PCB_TRACK' and (t.GetEnd() - t.GetStart()).EuclideanNorm() < MM(0.01): b.Remove(t); n += 1
+        rpt = open(os.path.join(OUT, 'drc.rpt')).read()      # unlocked tracks the last DRC found dangling (router leftovers)
+        for x, y in re.findall(r'\[track_dangling\][^\n]*\n[^@]*@\(([\d.]+) mm, ([\d.]+) mm\)', rpt):
+            pt = pcbnew.VECTOR2I(MM(float(x)), MM(float(y)))
+            for t in list(b.GetTracks()):
+                if t.GetClass() == 'PCB_TRACK' and not t.IsLocked() and min((t.GetStart() - pt).EuclideanNorm(), (t.GetEnd() - pt).EuclideanNorm()) < MM(0.01):
+                    b.Remove(t); n += 1; break
+        print('tidy removed', n); b.Save(PCB)
     elif sys.argv[1] == 'join':     # hand fixes for the few connections Freerouting leaves open (board mm; checked by 'drc')
         JOINS = [   # (net, layer or 'via', width, points): filled in after a routing run if Freerouting leaves something open
+            ('+3V3', 'B.Cu', 0.25, [(62.677, 19.478), (61.725, 19.478), (61.725, 18.25)]),   # C24 (VCCX decap) to pin 103's inner via, around C24's GND pad
         ]
+        DROP_VIAS = [('+3V3', 63.787, 19.478)]                                  # ... and that via (with its stub) goes away
+        for name, x, y in DROP_VIAS:
+            vp = pcbnew.VECTOR2I(MM(X0 + x), MM(Y0 + y))
+            for t in list(b.GetTracks()):
+                if t.GetNetname() != name: continue
+                if (t.GetClass() == 'PCB_VIA' and (t.GetPosition() - vp).EuclideanNorm() < MM(0.01)) or \
+                   (t.GetClass() == 'PCB_TRACK' and ((t.GetEnd() - vp).EuclideanNorm() < MM(0.01) or (t.GetStart() - vp).EuclideanNorm() < MM(0.01))):
+                    b.Remove(t)
         for name, lay, w, pts in JOINS:
             ni = b.FindNet(name)
             if lay == 'via':
