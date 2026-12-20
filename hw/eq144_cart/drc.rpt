@@ -1,5 +1,5 @@
 ** Drc report for /home/claude/R8032/hw/eq144_cart/r8032_eq144_cart.kicad_pcb **
-** Created on 2026-12-20 09:50:40 **
+** Created on 2026-12-20 13:49:41 **
 
 ** Found 448 DRC violations **
 [silk_overlap]: Silkscreen overlap
@@ -387,12 +387,12 @@
     @(145.0175 mm, 85.2500 mm): Pad 2 [GND] of C9 on B.Cu
 [starved_thermal]: Thermal relief connection to zone incomplete (zone min spoke count 2; actual 1)
     Local override; Severity: error
-    @(100.0000 mm, 52.0000 mm): Zone [GND] on F.Cu
-    @(131.1050 mm, 64.2900 mm): Pad 6 [GND] of J6 on F.Cu
-[starved_thermal]: Thermal relief connection to zone incomplete (zone min spoke count 2; actual 1)
-    Local override; Severity: error
     @(100.0000 mm, 52.0000 mm): Zone [GND] on B.Cu
     @(152.2300 mm, 63.4375 mm): Pad 2 [GND] of C26 on B.Cu
+[starved_thermal]: Thermal relief connection to zone incomplete (zone min spoke count 2; actual 1)
+    Local override; Severity: error
+    @(100.0000 mm, 52.0000 mm): Zone [GND] on F.Cu
+    @(131.1050 mm, 64.2900 mm): Pad 6 [GND] of J6 on F.Cu
 [starved_thermal]: Thermal relief connection to zone incomplete (zone min spoke count 2; actual 1)
     Local override; Severity: error
     @(100.0000 mm, 52.0000 mm): Zone [GND] on F.Cu

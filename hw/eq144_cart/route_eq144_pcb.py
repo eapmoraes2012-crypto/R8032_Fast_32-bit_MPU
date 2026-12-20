@@ -227,10 +227,10 @@ if __name__ == '__main__':
                 if done: break
             if not done: fail.append('%s.%s:%s' % (ref, p.GetNumber(), n))
         print('fanout vias', nadd, 'failed', fail); b.Save(PCB)
-    elif sys.argv[1] == 'unroute':  # unroute.py NET [NET...]: drop the router's copper of these nets (locked fanout stays)
+    elif sys.argv[1] == 'unroute':  # unroute NET [NET...]: drop the copper of these nets (on GND/+3V3/+1V0 the locked fanout stays)
         names = set(sys.argv[2:]); n = 0
         for t in list(b.GetTracks()):
-            if t.GetNetname() in names and not t.IsLocked(): b.Remove(t); n += 1
+            if t.GetNetname() in names and (not t.IsLocked() or t.GetNetname() not in ('GND', '+3V3', '+1V0')): b.Remove(t); n += 1   # signal nets: all copper; plane nets: keep the locked fanout
         print('removed', n); b.Save(PCB)
     elif sys.argv[1] == 'autojoin':  # route what is still open (from drc.rpt) with a small A* on F.Cu/B.Cu; the result is locked
         import heapq
@@ -253,7 +253,9 @@ if __name__ == '__main__':
                 if a.IsOnLayer(lay) and bb.IsOnLayer(lay) and a.GetEffectiveShape(lay).Collide(bb.GetEffectiveShape(lay), 0): return True
             return False
         made = 0
+        only = set(filter(None, os.environ.get('AJ_NETS', '').split()))   # optional: just these nets
         for x1, y1, kind, netname, x2, y2 in jobs:
+            if only and netname not in only: continue
             ni = b.FindNet(netname); nc = ni.GetNetCode()
             its = items_of(nc)
             par = list(range(len(its)))
@@ -280,6 +282,9 @@ if __name__ == '__main__':
                             if it.IsOnLayer(lay): out.append((pcbnew.ToMM(p.x) - X0, pcbnew.ToMM(p.y) - Y0, li))
                 return out
             A, B = anchors(ca), anchors(cb)
+            FONLY = os.environ.get('AJ_FONLY') == '1'            # TMDS clean-up: F.Cu only, no vias
+            if FONLY: A, B = [q for q in A if q[2] == 0], [q for q in B if q[2] == 0]
+            if not A or not B: print('autojoin: no F.Cu anchor for', netname); continue
             W = 0.3 if netname in ('+3V3_FT', '+1V8_FT', '+1V0_PLL', 'VBUS', '+3V3', '+1V0', 'GND') else 0.2
             xs = [a[0] for a in A + B]; ys = [a[1] for a in A + B]
             M_ = float(os.environ.get('AJ_MARGIN', '6')); bx1, by1, bx2, by2 = min(xs) - M_, min(ys) - M_, max(xs) + M_, max(ys) + M_
@@ -330,7 +335,7 @@ if __name__ == '__main__':
                 if found: break
                 c0 = cost[node]
                 nbrs = [(round(x + dx * GRID, 3), round(y + dy * GRID, 3), li, GRID * math.hypot(dx, dy)) for dx, dy in D]
-                nbrs.append((x, y, 1 - li, 3.0))
+                if not FONLY: nbrs.append((x, y, 1 - li, 3.0))
                 for nx, ny, nl, step in nbrs:
                     if not (bx1 < nx < bx2 and by1 < ny < by2): continue
                     nn = (round(nx, 3), round(ny, 3), nl)

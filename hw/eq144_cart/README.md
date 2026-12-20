@@ -17,6 +17,7 @@ python3 route_eq144_pcb.py merge && python3 route_eq144_pcb.py fill && python3 r
 python3 route_eq144_pcb.py autojoin                      # A* on F.Cu/B.Cu (+ vias) for what Freerouting leaves open (read from drc.rpt)
 python3 route_eq144_pcb.py fill && python3 route_eq144_pcb.py drc        # AJ_GRID=0.05 AJ_MARGIN=8 for tight spots
 ```
+TMDS clean-up: `sh tmdsfix.sh [NET...]` re-routes TMDS nets on F.Cu only, one at a time (`autojoin` with AJ_FONLY=1, AJ_NETS=...).
 Other steps: `unroute NET...` drops the router's copper of some nets (locked fanout stays), `join` adds hand-listed tracks/vias.
 ```
 ```
