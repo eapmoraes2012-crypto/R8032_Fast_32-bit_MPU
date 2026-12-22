@@ -1,7 +1,7 @@
 // r8032_cart_top.v - MSX CARTRIDGE top for the V9968_Cartridge board (Tang Nano 20K): clkgen + SoC + embedded SDRAM + slot I/O interface (r8032_slot_if).
 // The board connects only A0-A7, D0-D7, /IORQ, /RD, /WR, /RESET, WAIT, INT and DIR/BUSDIR to the FPGA: the R8032 is an MSX I/O peripheral (ports 0Bh/0Ch/0Dh, layer 1 of the protocol:
 // FIFOs + state + length). Layer 2 (16 KB window at 8000h-BFFFh) requires /SLTSL, A8-A15 and /MREQ, which the board does NOT have; window accesses are disabled (sb_* = 0).
-// Clock: the board's 14.31818 MHz crystal (pin 80) -> rPLL x CPT/4 (SRC = 3). Default 42.9545 MHz = 3.579545 x 12 (CPT = 12); macros
+// Clock: the board's 14.31818 MHz crystal (pin 80) -> rPLL (SRC = 7 at CPT 10, else SRC = 3, x CPT/4). Default 35.7955 MHz = 3.579545 x 10 (CPT = 10); macros
 // R8032_CLK57 (57.2727 MHz, CPT 16; the same clocks per instruction, but on the board the REV5 core does NOT run at 57 MHz: Gowin static
 // timing 32.9 MHz worst case, self-test fails) and R8032_CLK28 (28.6364 MHz, CPT 8). The governor scales with CPT (Z80 T-state = CPT clocks,
 // R800 cycle = CPT/2) and the SDRAM refresh with REF_INT.

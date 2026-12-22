@@ -34,7 +34,7 @@ module r8032_selftest_top #(parameter [3:0] SDR_PSDA = `R8032_ST_PSDA)(
     inout  wire [31:0] IO_sdram_dq
 );
     wire clk, clk_sd, locked, rst_pll;
-    // 43.2 MHz (27 MHz x 8/5, CPT 12) by default; -DR8032_ST57 builds the 57.375 MHz self-test (27 MHz x 17/8, CPT 16)
+    // 36 MHz (27 MHz x 4/3, CPT 10) by default (REV12k); -DR8032_ST43 = 43.2 MHz (CPT 12); -DR8032_ST57 builds the 57.375 MHz self-test (27 MHz x 17/8, CPT 16)
 `ifdef R8032_ST57
     localparam ST_SRC = 0, ST_CPT = 16, ST_BAUD = 498, ST_F57 = 1;   // 57.375 MHz / 115200 = 498.05
 `elsif R8032_ST27

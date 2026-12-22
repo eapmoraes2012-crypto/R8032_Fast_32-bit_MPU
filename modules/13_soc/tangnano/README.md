@@ -1,6 +1,8 @@
 # R8032-REV6 — files for testing on the Tang Nano 20K
 
-> **Default clock back to 43 MHz** (cartridge 42.95 MHz, self-test 43.2 MHz, CPT 12): the self-test at 57.375 MHz failed on the board (section 7). The 57 MHz option remains (`R8032_CLK57` / `R8032_ST57`, Gowin packages with `--clk57`) while the slow paths are being shortened.
+> **Current default clock (REV12k and later): 35.8 MHz** (cartridge 35.7955 MHz, self-test 36 MHz, CPT 10). The `.fs` files in this folder are older REV5/REV6 builds at 42.95 / 43.2 MHz.
+>
+> REV5b (history): default clock back to 43 MHz (cartridge 42.95 MHz, self-test 43.2 MHz, CPT 12): the self-test at 57.375 MHz failed on the board (section 7). The 57 MHz option remains (`R8032_CLK57` / `R8032_ST57`, Gowin packages with `--clk57`) while the slow paths are being shortened.
 
 | File | What it is | Needs |
 | --- | --- | --- |

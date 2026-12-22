@@ -2,7 +2,7 @@
 
 > **Edition 1.12 · December 7, 2026 · design revision R8032-REV12k**
 >
-> The R8032 is a 32-bit design: the internal datapath and buses are 32 bits wide, with no 64-bit instructions. REV12 runs the REV6 pipeline (fusion, 1-clock chains) with the REV10 improvements at **42.95 MHz (cartridge) / 43.2 MHz (self-test)**, with the REV12g memory system (burst line fills, speculative D-cache reads) and a **mini-FPU** that computes in the MSX BCD double format (section 5.2). With the FPU the clock is 35.8 MHz (cartridge) / 36 MHz (self-test); without it (REV12g) 42.95 / 43.2 MHz, 14/14 on the board.
+> The R8032 is a 32-bit design: the internal datapath and buses are 32 bits wide, with no 64-bit instructions. REV12 runs the REV6 pipeline (fusion, 1-clock chains) with the REV10 improvements at **35.8 MHz (cartridge, 35.7955 MHz) / 36 MHz (self-test)**, with the REV12g memory system (burst line fills, speculative D-cache reads) and a **mini-FPU** that computes in the MSX BCD double format (section 5.2). With the FPU the clock is 35.8 MHz (cartridge) / 36 MHz (self-test); without it (REV12g) 42.95 / 43.2 MHz, 14/14 on the board.
 
 The R8032 is a 32-bit CPU binary compatible with the Z80 and the R800. It is implemented in the Gowin GW2AR-18 FPGA of the Sipeed Tang Nano 20K and is designed as an MSX cartridge. It executes Z80 and R800 code with the original MSX timing, and adds a native 32-bit mode with an MMU, privilege levels, 16/32-bit integer extensions and a multiply/divide unit.
 
@@ -25,7 +25,7 @@ The R8032 is a 32-bit CPU binary compatible with the Z80 and the R800. It is imp
 
 | Item | R8032 |
 | --- | --- |
-| Clock | **REV12o builds: 28.6364 MHz = 3.579545 × 8 (CPT 8, `R8032_CLK28`)** from the 14.31818 MHz board oscillator (self-test: 27 MHz from the 27 MHz crystal), compact mini-FPU; the RTL default is still 35.7955 MHz (CPT 10, REV12k); 42.9545 MHz (CPT 12, `R8032_CLK43`, with `R8032_NO_FPU`: REV12g, 14/14 on the board at 43.2 MHz), 28.6364 MHz (CPT 8, `R8032_CLK28`) and 57.2727 MHz (CPT 16, `R8032_CLK57`) are optional |
+| Clock | **35.7955 MHz = 3.579545 × 10 (CPT 10, default since REV12k)** from the 14.31818 MHz board oscillator (self-test: 36 MHz from the 27 MHz crystal), compact mini-FPU; 42.9545 MHz (CPT 12, `R8032_CLK43`, with `R8032_NO_FPU`: REV12g, 14/14 on the board at 43.2 MHz), 28.6364 MHz (CPT 8, `R8032_CLK28`) and 57.2727 MHz (CPT 16, `R8032_CLK57`) are optional |
 | LUT (Yosys 0.71 `synth_gowin`) | 12,681 LUT + 1,741 ALU + 199 RAM16 (REV5: 12,349; REV4: 12,924; REV3: 12,269; REV1: 9,167) |
 | Flip-flops (Yosys) | 6,277 (REV5: 5,920; REV4: 6,134) |
 | BSRAM (Yosys) | 40 of 46 (the uop ROM is dual-port since REV6) |
@@ -364,16 +364,18 @@ The clock is a parameter chain. `CPT`, the number of clocks per Z80 T-state, goe
 
 | Build | Source (`r8032_clkgen`, SRC) | System clock | CPT | Z80 T-state | R800 cycle |
 | --- | --- | --- | --- | --- | --- |
+| **Cartridge (default, REV12k)** | SRC 7: 14.31818 MHz × 5/2 | 35.7955 MHz | 10 | 10 clocks (3.579545 MHz) | 5 clocks |
+| **Self-test (default, REV12k)** | SRC 6: 27 MHz × 4/3 | 36 MHz | 10 | 10 clocks (3.6 MHz) | 5 clocks |
 | Cartridge, `R8032_CLK43` | SRC 3: 14.31818 MHz × 3 | 42.9545 MHz | 12 | 12 clocks (3.579545 MHz) | 6 clocks |
 | Cartridge, `R8032_CLK57` (optional) | SRC 3: 14.31818 MHz × 4 (rPLL) | 57.2727 MHz | 16 | 16 clocks | 8 clocks |
 | Self-test, `R8032_ST43` | SRC 4: 27 MHz × 8/5 | 43.2 MHz | 12 | 12 clocks (3.6 MHz) | 6 clocks |
-| **Self-test (REV8 default)** | SRC 5: 27 MHz × 1 | 27 MHz | 8 | 8 clocks (3.375 MHz) | 4 clocks |
+| Self-test (REV8–REV10 default) | SRC 5: 27 MHz × 1 | 27 MHz | 8 | 8 clocks (3.375 MHz) | 4 clocks |
 | Self-test, `R8032_ST57` (optional) | SRC 0: 27 MHz × 17/8 | 57.375 MHz | 16 | 16 clocks (3.586 MHz) | 8 clocks |
-| **Cartridge (REV8 default)** | SRC 3: 14.31818 MHz × 2 | 28.6364 MHz | 8 | 8 clocks (3.579545 MHz) | 4 clocks |
+| Cartridge, `R8032_CLK28` (REV8–REV10 default) | SRC 3: 14.31818 MHz × 2 | 28.6364 MHz | 8 | 8 clocks (3.579545 MHz) | 4 clocks |
 
-Other `r8032_clkgen` sources: SRC 0 (27 MHz × 17/8 = 57.375 MHz), SRC 1 (external 3.579545 MHz × 16), SRC 2 (direct 57.2727 MHz oscillator), SRC 4 (27 MHz × 8/5 = 43.2 MHz), SRC 5 (27 MHz × 1). The cartridge runs from its own 14.31818 MHz oscillator; all exchanges with the MSX are asynchronous I/O cycles, synchronized inside the FPGA.
+Other `r8032_clkgen` sources: SRC 0 (27 MHz × 17/8 = 57.375 MHz), SRC 6 (27 MHz × 4/3 = 36 MHz), SRC 7 (14.31818 MHz × 5/2 = 35.7955 MHz), SRC 1 (external 3.579545 MHz × 16), SRC 2 (direct 57.2727 MHz oscillator), SRC 4 (27 MHz × 8/5 = 43.2 MHz), SRC 5 (27 MHz × 1). The cartridge runs from its own 14.31818 MHz oscillator; all exchanges with the MSX are asynchronous I/O cycles, synchronized inside the FPGA.
 
-REV5 added a 57.27 MHz option (CPT 16) **without changing the timing of any instruction**. It was the REV5 default for a day, but the 57.375 MHz self-test fails on the board (section 11), so the default is back to 42.95 / 43.2 MHz (CPT 12) and 57 MHz is selected with `R8032_CLK57` / `R8032_ST57` while the slow paths are being shortened (REV5b). At CPT 16: the pipeline takes the same number of clocks per instruction (chapter 6.2), so native code runs 57.27 / 42.95 = 1.33 times faster in time; the governor counts CPT clocks per Z80 T-state (and CPT/2 per R800 cycle), so Z80 and R800 software keeps its exact original timing; the SDRAM refresh interval scales with CPT (`REF_INT` = 25 × CPT = 6.98 µs); the slot interface samples a write 8 clocks after the synchronized /WR (140 ns instead of 186 ns, while /WR is still low). The cartridge build routes at 62.0 MHz in nextpnr (8 % margin); the 42.95 MHz build is the default. CPT 14 (50.1 MHz) is not offered: the 14.31818 MHz PLL path multiplies by CPT/4.
+REV5 added a 57.27 MHz option (CPT 16) **without changing the timing of any instruction**. It was the REV5 default for a day, but the 57.375 MHz self-test fails on the board (section 11), so the default is back to 42.95 / 43.2 MHz (CPT 12) and 57 MHz is selected with `R8032_CLK57` / `R8032_ST57` while the slow paths are being shortened (REV5b). At CPT 16: the pipeline takes the same number of clocks per instruction (chapter 6.2), so native code runs 57.27 / 42.95 = 1.33 times faster in time; the governor counts CPT clocks per Z80 T-state (and CPT/2 per R800 cycle), so Z80 and R800 software keeps its exact original timing; the SDRAM refresh interval scales with CPT (`REF_INT` = 25 × CPT = 6.98 µs); the slot interface samples a write 8 clocks after the synchronized /WR (140 ns instead of 186 ns, while /WR is still low). The cartridge build routes at 62.0 MHz in nextpnr (8 % margin); the 42.95 MHz build is the default. CPT 14 (50.1 MHz) is not offered: the 14.31818 MHz PLL path multiplies by CPT/4. Since REV12k the default is **35.7955 MHz (cartridge) / 36 MHz (self-test), CPT 10**: with the mini-FPU the design does not close 43 MHz in Gowin; 42.95 / 43.2 MHz remain with `R8032_CLK43` / `R8032_ST43` and `R8032_NO_FPU`.
 
 **Timing in the governed modes**
 
@@ -495,7 +497,7 @@ After reset the SoC holds the core while it initializes the SDRAM (`INIT_CYC` = 
 
 ### 7.6 Boot copier (no DMA)
 
-REV5 removes the DMA (REV4 and earlier: 2 or 4 channels, registers CR19–CR30, ports EDh–EFh). What remains is `r8032_boot`, the lowest-priority memory master: after the SDRAM initialization it copies `BOOT_WORDS` 32-bit words from the exchange buffer to SDRAM address 0, one word at a time (about 10 clocks per word, 0.7 ms for the 4,096 words at 57.27 MHz), invalidates both caches and releases the core (section 7.5). CR19–CR30 are free control registers and ports EDh–EFh are not answered. Removing the DMA saved 833 LUTs, 214 flip-flops and 82 ALUs.
+REV5 removes the DMA (REV4 and earlier: 2 or 4 channels, registers CR19–CR30, ports EDh–EFh). What remains is `r8032_boot`, the lowest-priority memory master: after the SDRAM initialization it copies `BOOT_WORDS` 32-bit words from the exchange buffer to SDRAM address 0, one word at a time (about 10 clocks per word, 1.1 ms for the 4,096 words at 35.8 MHz), invalidates both caches and releases the core (section 7.5). CR19–CR30 are free control registers and ports EDh–EFh are not answered. Removing the DMA saved 833 LUTs, 214 flip-flops and 82 ALUs.
 
 ## 8. Interfaces
 
@@ -522,7 +524,7 @@ The pin file is `modules/13_soc/pnr/tangnano20k_cart.cst`.
 
 ### 8.2 Slot I/O cycles (`r8032_slot_if`)
 
-/IORQ, /RD, /WR and A0–A7 are synchronized (2 flip-flops); only ports 0Bh–0Dh are answered. A read is ready about 3 system clocks after /RD; a write is sampled 8 clocks after the synchronized /WR falls (`WR_DLY`, about 186 ns at 42.95 MHz). WAIT is not used. The FIFO interrupt drives /INT. The slot /RESET, KEY1 and the "restart the R8032" command each reset the SoC (SDRAM initialization and boot again).
+/IORQ, /RD, /WR and A0–A7 are synchronized (2 flip-flops); only ports 0Bh–0Dh are answered. A read is ready about 3 system clocks after /RD; a write is sampled 8 clocks after the synchronized /WR falls (`WR_DLY`, about 223 ns at 35.8 MHz). WAIT is not used. The FIFO interrupt drives /INT. The slot /RESET, KEY1 and the "restart the R8032" command each reset the SoC (SDRAM initialization and boot again).
 
 ### 8.3 MSX ↔ R8032 protocol
 
@@ -591,7 +593,7 @@ In user mode every I/O instruction is privileged (cause 7).
 
 ## 9. Interrupts and exceptions
 
-**Interrupt sources:** the SoC `irq` input (level); the **32-bit timer**, a counter of system clocks from reset (not readable) that requests an interrupt when it equals CR08 (it wraps every 2^32 clocks, 75 s at 57.27 MHz). The FIFO interrupt goes to the MSX slot /INT, not to the core.
+**Interrupt sources:** the SoC `irq` input (level); the **32-bit timer**, a counter of system clocks from reset (not readable) that requests an interrupt when it equals CR08 (it wraps every 2^32 clocks, 120 s at 35.8 MHz). The FIFO interrupt goes to the MSX slot /INT, not to the core.
 
 **Acceptance:** at an instruction boundary when IFF1 = 1, after the one-instruction delay of EI. In supervisor mode the Z80 behavior applies (IM 0/1 and the mode after reset push the PC and jump to 0038h; IM 2 reads the vector at \[I:FFh\]); entry clears IFF1 and IFF2. In user mode the interrupt enters as an exception of cause 0.
 
@@ -651,7 +653,7 @@ The R8032-REV4 leaves about 21 % of the LUT4 free.
 | `R8032_CLK57` | cartridge clock 57.27 MHz (CPT 16); not yet working on the board | no |
 | `R8032_ST57` | self-test at 57.375 MHz (CPT 16, SDRAM phase 5) instead of 43.2 MHz | no (Gowin package `--clk57`) |
 
-The macros `R8032_DMA2` and `R8032_NO_DMA` of REV4 no longer exist (no DMA). The REV5 macros `R8032_CLK43` and `R8032_ST43` were removed when 42.95 / 43.2 MHz became the default again.
+The macros `R8032_DMA2` and `R8032_NO_DMA` of REV4 no longer exist (no DMA). The REV5 macros `R8032_CLK43` and `R8032_ST43` were removed when 42.95 / 43.2 MHz became the default again (REV5b) and came back in REV12k, when the default became 35.8 / 36 MHz.
 
 ### 10.3 Performance
 
@@ -712,7 +714,7 @@ All results below come from the R8032 regression (`modules/rt_core.sh`, iverilog
 | Device | Gowin GW2AR-LV18QN88C8/I7 (Tang Nano 20K) |
 | I/O level | 3.3 V (LVCMOS33 / LVTTL33) |
 | Clock inputs | 14.31818 MHz (pin 80, cartridge board); 27 MHz crystal (pin 4) |
-| System clock | 28.6364 MHz (REV12o cartridge build, `R8032_CLK28`); 35.7955 MHz (RTL default, REV12k); 42.9545 MHz with `R8032_CLK43` (with `R8032_NO_FPU`), 28.6364 MHz with `R8032_CLK28`, 57.2727 MHz with `R8032_CLK57` |
+| System clock | 35.7955 MHz (default, CPT 10; self-test 36 MHz); 42.9545 MHz with `R8032_CLK43` (with `R8032_NO_FPU`), 28.6364 MHz with `R8032_CLK28`, 57.2727 MHz with `R8032_CLK57` |
 | SDRAM clock phase | `SDR_PSDA` 5 at CPT 16 (REV5, measured), 12 at CPT 12, 14 at CPT 8 |
 | Physical memory | 8 MB (embedded 32-bit SDRAM) |
 
