@@ -25,18 +25,20 @@ module tb_blk;
     task emit(input [7:0] x); begin by[p] = x; p = p + 1; end endtask
     task ldrr(input [2:0] rr, input [15:0] v); begin emit(8'hED); emit(8'h3B); emit(8'h40 | (rr << 3) | 8'h01); emit(v[7:0]); emit(v[15:8]); end endtask
     // op: 0 = empty, 1 = LDIR, 2 = CPIR, 3 = LDI, 4 = CPI, 5 = LDDR, 6 = CPDR
-    task kase(input integer op, input integer n, input integer over); begin
+    task kase(input integer op, input integer n, input integer over); integer r; begin
         cop[ncase] = op; cn[ncase] = n; covr[ncase] = over; ncase = ncase + 1;
         for (j = 0; j < 2; j = j + 1) begin
             if (op >= 5) begin emit(8'h21); emit(8'hFF); emit(8'h1F); emit(8'h11); emit(8'hFF); emit(8'h2F); end   // HL = 1FFFh, DE = 2FFFh
-            else begin emit(8'h21); emit(8'h00); emit(8'h10); emit(8'h11); emit(over ? 8'h01 : 8'h00); emit(over ? 8'h10 : 8'h20); end   // HL = 1000h, DE = 2000h (or 1001h)
+            else begin emit(8'h21); emit(8'h00); emit(8'h10); emit(8'h11); emit((over == 1) ? 8'h01 : 8'h00); emit((over == 1) ? 8'h10 : 8'h20); end   // HL = 1000h, DE = 2000h (or 1001h)
             emit(8'h01); emit(n[7:0]); emit(n[15:8]);        // LD BC,n
             emit(8'h3E); emit(8'hAA);                        // LD A,AAh (CPIR: matched at 1000h+match)
             emit(8'hD3); emit(8'h40);                        // OUT (40h),A
+            for (r = 0; r < ((op == 3 || op == 4 || op == 7 || op == 8) ? over : 1); r = r + 1)
             case (op)
             1: begin emit(8'hED); emit(8'hB0); end 2: begin emit(8'hED); emit(8'hB1); end
             3: begin emit(8'hED); emit(8'hA0); end 4: begin emit(8'hED); emit(8'hA1); end
             5: begin emit(8'hED); emit(8'hB8); end 6: begin emit(8'hED); emit(8'hB9); end
+            7: begin emit(8'hED); emit(8'hA8); end 8: begin emit(8'hED); emit(8'hA9); end
             endcase
             emit(8'hD3); emit(8'h41);                        // OUT (41h),A
         end
@@ -48,12 +50,10 @@ module tb_blk;
         for (k = 0; k < 16; k = k + 1) emit(8'h00);
         emit(8'h31); emit(8'h00); emit(8'h30);        // LD SP,3000h
         kase(0, 1, 0);
-        kase(1, 1, 0); kase(1, 2, 0); kase(1, 4, 0); kase(1, 16, 0); kase(1, 64, 0); kase(1, 256, 0); kase(1, 1024, 0);
-        kase(1, 256, 1);                                // fill: DE = HL+1
-        kase(5, 256, 0);                                // LDDR
-        kase(2, 1, 0); kase(2, 2, 0); kase(2, 4, 0); kase(2, 16, 0); kase(2, 64, 0); kase(2, 256, 0); kase(2, 1024, 0);
-        kase(6, 256, 0);                                // CPDR
-        kase(3, 1, 0); kase(4, 1, 0);                   // LDI, CPI
+        kase(1, 256, 0); kase(1, 1024, 0); kase(5, 256, 0); kase(5, 1024, 0);
+        kase(2, 256, 0); kase(2, 1024, 0); kase(6, 256, 0); kase(6, 1024, 0);
+        kase(3, 2000, 64); kase(7, 2000, 64); kase(4, 2000, 64); kase(8, 2000, 64);    // 64 LDI / LDD / CPI / CPD in a row
+        kase(3, 2000, 128); kase(7, 2000, 128); kase(4, 2000, 128); kase(8, 2000, 128);
         emit(8'h18); emit(8'hFE);                       // JR $
         for (k = 0; k < 1024; k = k + 1) mdl.mem[k] = {by[4*k+3], by[4*k+2], by[4*k+1], by[4*k]};
         for (k = 1024; k < 4096; k = k + 1) mdl.mem[k] = 32'h03020100 + 32'h04040404 * (k & 31);  // data 1000h-3FFFh, never AAh

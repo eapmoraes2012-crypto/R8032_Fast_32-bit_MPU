@@ -405,12 +405,14 @@ The REV1 column is the REV1 tree measured with the same testbench (REV2 fixes th
 
 Block instructions (REV12s, `modules/13_soc/sim/tb_blk.v`: full SoC, code and data in SDRAM through the caches; the time between two OUTs around the instruction minus the empty case). Each repetition is predicted (target = the instruction itself), so the front end is not flushed:
 
-| Instruction | Clocks per byte (steady) | BC = 16 | BC = 256 | BC = 1024 |
-| --- | --- | --- | --- | --- |
-| LDIR / LDDR | 9 | 150 | 2,319 | 9,232 |
-| CPIR / CPDR (no match) | 8 | 134 | 2,071 | 8,204 |
+| Instruction | Clocks, data in the D-cache | Clocks, data from SDRAM (cache misses) |
+| --- | --- | --- |
+| LDI / LDD | 7 | 7 (sequential run) |
+| LDIR / LDDR | 9 per byte + ~10 | 9.75 per byte + ~95 |
+| CPI / CPD | 6 | 6 (sequential run) |
+| CPIR / CPDR | 8 per byte + ~12 | 8 per byte + ~12 |
 
-An overlapping LDIR (fill, DE = HL + 1) takes the same time. The fixed part is about 16 clocks (LDIR) and 12 (CPIR); a cold D-cache adds up to about 10 % on long copies.
+LDI/LDD/CPI/CPD: 64 and 128 copies in a row. LDIR/LDDR/CPIR/CPDR: BC = 256 and 1024. An overlapping LDIR (fill, DE = HL + 1) takes the same time. The misses cost LDIR/LDDR about 0.75 clock per byte (destination lines); CPIR/CPDR only read and hide the line fills.
 
 ### 6.3 Benchmark programs
 
