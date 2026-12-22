@@ -403,6 +403,15 @@ Measured in simulation on the full SoC (MMU off, code and data in the caches; `m
 
 The REV1 column is the REV1 tree measured with the same testbench (REV2 fixes the iteration count of `tb_wait.v`, which missed loop passes once branches are predicted; the REV1 datasheet's CALLL + RETL figure, 26.35, came from the old count). The loop figures include the JR that closes the loop every 16 instructions (a NOP alone takes 1 clock). REV6 issues the micro-operations of a chain 1 clock apart (PUSH + POP, CALL + RET, CALLL + RETL above). The remaining limits (REV6): 2 clocks after a branch micro-operation inside a chain and after a flag writer for a flag reader; 3 clocks per ED-page instruction (decoder); 4 clocks from a load to its use; one extra M clock per load (synchronous cache read); about 6 clocks from a branch resolved in X2 to the first micro-operation of its target (REV2: about 9).
 
+Block instructions (REV12s, `modules/13_soc/sim/tb_blk.v`: full SoC, code and data in SDRAM through the caches; the time between two OUTs around the instruction minus the empty case). Each repetition is predicted (target = the instruction itself), so the front end is not flushed:
+
+| Instruction | Clocks per byte (steady) | BC = 16 | BC = 256 | BC = 1024 |
+| --- | --- | --- | --- | --- |
+| LDIR / LDDR | 9 | 150 | 2,319 | 9,232 |
+| CPIR / CPDR (no match) | 8 | 134 | 2,071 | 8,204 |
+
+An overlapping LDIR (fill, DE = HL + 1) takes the same time. The fixed part is about 16 clocks (LDIR) and 12 (CPIR); a cold D-cache adds up to about 10 % on long copies.
+
 ### 6.3 Benchmark programs
 
 Six Z80 programs (`modules/13_soc/sim/bench/bench.asm`, assembled with sjasmplus) run in native mode on the full SoC (`tb_bench.v`: MMU off, mapper RAM, caches on); the testbench counts the clocks from the program start to its end and checks the result against a Python computation. They are compiled Z80 code: the 32-bit extensions are not used.
