@@ -295,6 +295,18 @@ Opcodes ED 40 to 7F are the instructions inherited from the Z80. `rr` is a regis
 | DD | LDW, LDL with (IX+dd), register or immediate |
 | FD | LDW, LDL with (IY+dd), register or immediate |
 
+**Free ED opcodes** (from the RTL decode ROMs, `rom_ed_a.mem` / `rom_ed_b.mem`; a free opcode runs as a 2-byte NOP, or raises cause 7 with CR14.TE = 1):
+
+| Status | Second byte after ED |
+| --- | --- |
+| **Free (55)** | 08, 0F, A7, BD, BE, BF; C0, C2, C5\~C8, CA\~CF; D0, D2, D3, D5\~D8, DA\~DC, DE, DF; E0, E2, E3, E5\~E8, EA\~EF; F0\~F2, F4\~F8, FA, FB, FE, FF |
+| Undefined, kept for the R8064 (24; do not use) | 05, 2B, 34, 39 (old 64-bit Q forms of the R8064); 23 (WAKE); 10\~13, 15\~17, 81, 83\~87, 90, 91, 93, 95\~97 (R8064 FPU opcodes not in the mini-FPU: a program using them would not run the same on the R8064) |
+| Not in the ROM, but taken | 0B, 0D, 0E (bank prefixes, handled before the ROM) |
+
+In C0\~FF only MLTUB (C1, C9, D1, D9, E1, E9, F9), MLTUW (C3, F3), PGINV (C4, D4, E4, FC) and the DD / FD forms are used; on a Z80 those free codes are 2-byte NOPs too.
+
+Many used second bytes still leave third bytes free (ROM_B pages), so new forms can be added without a new second byte. The largest: ED 03 (RETL cc) 248 of 256 free; ED AE (SVCTX/LDCTX) and ED AF (FSAVE/FRSTR) 248 each; ED 28 / 06 / 07 (shifts and rotates by size) 237 each; ED 26 (CPL/NEG by size) 234; ED 27 (INW/INL/OUTW/OUTL) 232; ED AC / AD / DD / FD 220 each; ED 29 218; ED BC (FPU page) 194; ED 2F 192; ED 2A 186; ED 02 / 36 184 each; ED 38 172; ED 3D 166; ED 3F 165; ED 3E 160; ED 3C 154; ED 37 148; ED 3A / 3B 130 each; ED 30\~33 128 each; ED 20 / 21 (LDCR/STCR) 64 each.
+
 ### 5.2 Mini-FPU (MSX BCD doubles)
 
 REV12h adds a **mini-FPU** that computes directly in the **MSX double** format (the MSX-BASIC math-pack format): 8 bytes in memory, byte 0 =
