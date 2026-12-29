@@ -502,6 +502,15 @@ but that is an estimate, not a measurement. To reproduce: `cd 13_soc/sim/dhry &&
   8.07× the R800 mode. REV12x is the new stable base.
 
 
+## REV14b (2026-12-29): bit unit removed (area)
+
+The bit unit `r8032_bitu` was the largest REV14 block (Yosys, block alone: about 936 LUTs + 508 ALU; the shifter about 560 LUTs, the bit-field masks about 190 LUTs + 485 ALU). It is removed together with the instructions that used it:
+shifts / rotates by n or by a register (SHL, SHR, SAR, ROL, ROR W/L), CLZL, POPCL, BSWAP, BFEXT, BFEXS, BFINS, LDSB, LDSW and the aliases SEXB, SEXW. Their opcodes are undefined again (ED F0, F2, F6, F7, FB, BD; CB kk 00..10; CC kk 01 / 11). Everything else of REV14 stays (RDCYC keeps ED CB 11 ddd 000). uop bit 103 is free again.
+
+Area (Yosys 0.71 + nextpnr-himbaechel, cartridge, after packing): REV13 21,749 LUT4 (104 %), REV14 23,641 (114 %), **REV14b 21,919 (105 %)**, 2,514 ALU, 9,108 DFF, 39 BSRAM. The open-source flow does not fit any of them in the GW2AR-18; the Gowin EDA build is the reference (REV12s: 87 % logic in Gowin).
+
+Verification: random native programs (seeds 1–5 and the regression seeds), `s_rev14` (`bench32_8.asm`, now 15 self-checks), `verify_rom.py` 566 forms, R8032AS crosstest, quick regression.
+
 ## REV14 (2026-12-29): modern instructions and faster existing forms
 
 ### New instructions (all mnemonics ≤ 5 letters; ids 319–430)

@@ -1,6 +1,6 @@
-; bench32_8.asm - REV14 instruction test on the full SoC (not a benchmark): bit unit (shifts / rotates by n, CLZL, POPCL, BSWAP, bit fields),
+; bench32_8.asm - REV14 instruction test on the full SoC (not a benchmark) (REV14b: the bit-unit checks were removed with the unit):
 ; ALU immediates, CMOVL, MULL immediate, MACL, PUSHM/POPM, word-mode LDIR, LDIRL, FILLL, XADDL, DJNZL, CALLR, LDSB/LDZW, scaled index,
-; LEAL forms, ICINV (self-modifying code in native mode), DCINV, RDCYC. Each check that passes adds 1: RESULT = 24 (0018h) when all pass.
+; LEAL forms, ICINV (self-modifying code in native mode), DCINV, RDCYC. Each check that passes adds 1: RESULT = 15 (000Fh) when all pass.
 ; Assemble: python3 ../../msx/asm/asmref.py bench32_8.asm b.bin; -> b28.hex (32-bit words)
         org 0
         xor a
@@ -31,42 +31,7 @@ pass:   push af
         ld (cnt),a
         pop af
         ret
-start:  ldl hl,00010000h        ; 1 CLZL
-        clzl de,hl
-        cpl de,15
-        call z,pass
-        ldl hl,0F0F0F0Fh        ; 2 POPCL
-        popcl de,hl
-        cpl de,16
-        call z,pass
-        ldl hl,12345678h        ; 3 BSWAP
-        bswap de,hl
-        ldl bc,78563412h
-        cmpl de,bc
-        call z,pass
-        ldl hl,80000001h        ; 4 SARL by 4
-        sarl de,hl,4
-        ldl bc,0F8000000h
-        cmpl de,bc
-        call z,pass
-        rorl de,hl,4            ; 5 RORL by 4
-        ldl bc,18000000h
-        cmpl de,bc
-        call z,pass
-        ldl hl,1                ; 6 SHLL by a register
-        ldl bc,31
-        shll hl,bc
-        ldl bc,80000000h
-        cmpl hl,bc
-        call z,pass
-        ldl hl,12345678h        ; 7 BFEXT
-        bfext de,hl,8,12
-        cpl de,456h
-        call z,pass
-        bfins hl,de,24,4        ; 8 BFINS: bits 27..24 := 6
-        ldl bc,16345678h
-        cmpl hl,bc
-        call z,pass
+start:
         ldl hl,1000h            ; 9 ADDL / ANDL immediate, CPL immediate
         addl de,hl,-1
         andl de,de,0F0h
@@ -149,11 +114,7 @@ c17:    addl hl,hl,2
         callr sub18
         cpl ax,99
         call z,pass
-        ldl hl,tmp+4            ; 19 LDSB / LDZW
-        ldsb de,(hl)
-        ldl bc,0FFFFFF80h
-        cmpl de,bc
-        jr nz,c19
+        ldl hl,tmp+4            ; 19 LDZW
         ldzw de,(hl)
         ldl bc,0FF80h           ; (CPL with an immediate sign-extends it: 0FF80h would be -128)
         cmpl de,bc
@@ -193,12 +154,7 @@ c21:    ldl hl,tmp              ; 22 DCINV (write-through cache: the data stays)
         jr c,c23
         cpl de,200
         call c,pass
-c23:    ldl hl,1234h            ; 24 ROLW / SHRW by n, SEXW
-        rolw hl,hl,4            ; 2341h
-        shrw hl,hl,1            ; 11A0h
-        sexw de,hl
-        cpl de,11A0h
-        call z,pass
+c23:
         ld a,(cnt)
         ld l,a
         ld h,0

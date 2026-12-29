@@ -194,19 +194,8 @@ for m, c, i in (('FCHS', 0x40, 200), ('FABS', 0x41, 201), ('FLD1', 0x42, 202)): 
 for m, c, i in (('FLDM', 0x50, 299), ('FSTM', 0x51, 300), ('FSPM', 0x52, 301)): X(m, '(HL)', 'E BC %02X' % c, i)
 
 # ======================================================================= REV14: modern instructions
-# bit unit: CLZL POPCL BSWAP (d,a), RDCYC d; shifts / rotates by n (immediate) or by a register (d := d op b)
-X('CLZL', 'rr,rr', 'E CB 00|1<<3|2', 319); X('POPCL', 'rr,rr', 'E CB 40|1<<3|2', 320); X('BSWAP', 'rr,rr', 'E CB 80|1<<3|2', 321)
-X('CLZL', 'rr', 'E CB 00|1<<3|1', 319); X('POPCL', 'rr', 'E CB 40|1<<3|1', 320); X('BSWAP', 'rr', 'E CB 80|1<<3|1', 321)
+# REV14b: the bit unit (shifts by n, CLZL, POPCL, BSWAP, bit fields, LDSB/LDSW, SEXB/SEXW) was removed for area; RDCYC d remains
 X('RDCYC', 'rr', 'E CB C0|1<<3', 322)
-for j, (ops, ids) in enumerate(((('SHLW SLAW', 'SHLL SLAL'), (335, 339, 343, 347)), (('SHRW SRLW', 'SHRL SRLL'), (336, 340, 431, 348)),
-                                (('SARW', 'SARL'), (337, 341, 432, 349)), (('ROLW', 'ROLL'), (338, 342, 346, 350)))):
-    for s_, mn in enumerate(ops):
-        X(mn, 'rr,rr,n', 'E %02X %02X|1<<3|2 I3:1' % ((0xF0, 0xF2)[s_], j << 6), ids[s_])
-        X(mn, 'rr,n', 'E %02X %02X|1<<3|1 I2:1' % ((0xF0, 0xF2)[s_], j << 6), ids[s_])
-        X(mn, 'rr,rr', 'E %02X %02X|1<<3|2' % ((0xF6, 0xF7)[s_], j << 6), ids[2 + s_])
-for s_, mn in enumerate(('RORW', 'RORL')):
-    X(mn, 'rr,rr,n', 'E FB %02X|1<<3|2 I3:1' % (s_ << 6), 427 + s_); X(mn, 'rr,n', 'E FB %02X|1<<3|1 I2:1' % (s_ << 6), 427 + s_)
-    X(mn, 'rr,rr', 'E FB %02X|1<<3|2' % ((2 + s_) << 6), 429 + s_)
 # ALU with a 16-bit immediate (L: ADD / CP / LEAL / MUL sign-extend it, AND / OR / XOR zero-extend it); "op d,nn" = "op d,d,nn"
 for mn, b2, kk, i in (('ADDW', 0xC8, 0, 323), ('ADDL', 0xC8, 1, 324), ('ANDW', 0xCA, 0, 327), ('ANDL', 0xCA, 1, 328), ('ORW', 0xCA, 2, 329),
                       ('ORL', 0xCA, 3, 330), ('XORW', 0xCE, 0, 331), ('XORL', 0xCE, 1, 332), ('LEAL', 0xCE, 2, 333), ('MULL', 0xCE, 3, 334)):
@@ -215,16 +204,11 @@ for mn, b2, kk, i in (('ADDW', 0xC8, 0, 323), ('ADDL', 0xC8, 1, 324), ('ANDW', 0
 X('CMPW CPW', 'rr,nn', 'E C8 80|1 I2:2', 325); X('CMPL CPL', 'rr,nn', 'E C8 C0|1 I2:2', 326)
 X('ZEXB', 'rr,rr', 'E CA 40|1<<3|2 FF 00', 328); X('ZEXW', 'rr,rr', 'E CA 40|1<<3|2 FF FF', 328)          # = ANDL d,a,00FFh / 0FFFFh
 X('ZEXB', 'rr', 'E CA 40|1<<3|1 FF 00', 328); X('ZEXW', 'rr', 'E CA 40|1<<3|1 FF FF', 328)
-X('SEXB', 'rr,rr', 'E BD 40|1<<3|2 00 08', 414); X('SEXW', 'rr,rr', 'E BD 40|1<<3|2 00 10', 414)          # = BFEXS d,a,0,8 / 0,16
-X('SEXB', 'rr', 'E BD 40|1<<3|1 00 08', 414); X('SEXW', 'rr', 'E BD 40|1<<3|1 00 10', 414)
-# bit fields d, a, pos, len (pos 0-31, len 1-32)
-X('BFEXT', 'rr,rr,n,n', 'E BD 00|1<<3|2 I3:1 I4:1', 413); X('BFEXS', 'rr,rr,n,n', 'E BD 40|1<<3|2 I3:1 I4:1', 414)
-X('BFINS', 'rr,rr,n,n', 'E BD 80|1<<3|2 I3:1 I4:1', 415)
 # conditional move (32 bits): CMOVL cc,d,a
 for c, ccn in enumerate(('NZ', 'Z', 'NC', 'C', 'PO', 'PE', 'P', 'M')):
     X('CMOVL', ccn + ',rr,rr', 'E %02X %02X|2<<3|3' % (0xBE + (c >> 2), (c & 3) << 6), 351 + c)
-# loads with zero / sign extension to 32 bits
-for k, mn in enumerate(('LDZB', 'LDSB', 'LDZW', 'LDSW')): X(mn, 'rr,(rr)', 'E CC %02X|1<<3|2' % (k << 6), 359 + k)
+# loads with zero extension to 32 bits
+for k, mn in ((0, 'LDZB'), (2, 'LDZW')): X(mn, 'rr,(rr)', 'E CC %02X|1<<3|2' % (k << 6), 359 + k)
 # PUSHM / POPM first,last (order AX BC DE HL IX IY; first <= last), or one register
 NMS = ['AX', 'BC', 'DE', 'HL', 'IX', 'IY']; ODC = [7, 0, 2, 4, 5, 3]; j = 0
 for f in range(6):

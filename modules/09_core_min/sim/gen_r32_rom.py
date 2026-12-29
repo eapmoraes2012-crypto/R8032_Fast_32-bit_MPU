@@ -8,13 +8,13 @@
 #   [97] ccinv (opposite condition: skip branch of CALL cc / RET cc).  immsel with isz = 1 / 2: bit number in b3[6:3] / b3[7:3].
 #   [98] mdu (multiplication/division; the alu field becomes the command: 0-3 triggers MULU/MULS/DIVU/DIVS, 8+n reads result n, 16 keeps the high part of the dividend),
 #   [99] r8b (source B = 8-bit Z80 register), [100] bb2 (source B field in the 2nd byte), [101] crk (LDCR/STCR: CR in b3[7:3]).
-#   [102] priv (privileged instruction: exception in user mode), [103] bu (REV14: the alu field is a bit-unit operation, result from M),
+#   [102] priv (privileged instruction: exception in user mode), [103] (free; REV14 bit unit removed in REV14b),
 #   [104] scall (the instruction is a system call: always an exception), [105] ju (JP USER: register by the 2 low bits of the 2nd byte).
 #   [106] fpu (with [98]: the command goes to the FPU unit 08_fpu/rtl/fpu_u32.v; see the FPU block below).
 # Sizes: sz / isz 0 = 8, 1 = 16, 2 = 32 bits (the R8032 has no 64-bit size; the value 3 is an alias of 32 in the hardware and is not used here).
 # Privilege and exception model: ../PRIVILEGE_MODEL.txt.
 from gen_z80_rom import POS, ADD, ADC, SUB, SBC, AND, OR, XOR, CP, INC, DEC, SHL, SHR, SAR, ROL, ROR, SP, TMP, ZERO
-POS.update(r8=95, ccf=96, ccinv=97, mdu=98, r8b=99, bb2=100, crk=101, priv=102, bu=103, scall=104, ju=105, fpu=106)   # REV14: [103] bu = bit unit (r8032_bitu)
+POS.update(r8=95, ccf=96, ccinv=97, mdu=98, r8b=99, bb2=100, crk=101, priv=102, scall=104, ju=105, fpu=106)
 IX, IY, BC, AX, DE, HL, T2, T3 = 9, 10, 1, 0, 2, 3, 12, 24
 def uop(**k):
     v = 0
@@ -82,29 +82,17 @@ def aplica(uops, livre):
     chain(317, [dict(wr=1, bF=1, r8b=1, sz=0, **PE)])                                                            # LD (PC+dd), r
     chain(318, [dict(alu=ADD, use_imm=1, wren=1, sz=FULL, dF=1, fpos=0, **PE)])                                  # LEAL rr, (PC+dd): rr := PC + dd
     # ---- REV14 ----
-    BSHL, BSHR, BSAR, BROL, BROR, BCLZ, BPOP, BSWP, BSXB, BSXW, BFX, BFS, BFI = 0, 2, 4, 5, 6, 7, 11, 12, 13, 14, 15, 16, 19   # r8032_bitu ops
     IMM16 = dict(use_imm=1, ioff=3, isz=1)
-    for i, op, fw in ((319, BCLZ, 1), (320, BPOP, 1), (321, BSWP, 0)):
-        chain(i, [dict(bu=1, alu=op, aF=1, wren=1, fwe=fw, sz=FULL, **D1)])                                     # CLZL / POPCL / BSWAP d, a
     chain(322, [dict(aI=30, wren=1, sz=FULL, **MOV, **D1)])                                                      # RDCYC d (index 30 = clock counter)
     for i, a, z, sx in ((323, ADD, 1, 0), (324, ADD, 2, 1), (327, AND, 1, 0), (328, AND, 2, 0), (329, OR, 1, 0), (330, OR, 2, 0), (331, XOR, 1, 0), (332, XOR, 2, 0)):
         chain(i, [dict(alu=a, aF=1, wren=1, fwe=1, sz=z, sext=sx, **IMM16, **D1)])                              # op d, a, nn (L: ADD sign-, logic zero-extended)
     for i, z in ((325, 1), (326, 2)): chain(i, [dict(alu=CP, aF=1, fpos=1, fwe=1, sz=z, sext=1, **IMM16)])        # CPW / CPL a, nn
     chain(333, [dict(alu=ADD, aF=1, wren=1, sz=FULL, sext=1, **IMM16, **D1)])                                    # LEAL d, (a+dd): no flags
     chain(334, [dict(mdu=1, alu=4, aF=1, wren=1, fwe=1, sz=FULL, sext=1, **IMM16, **D1)])                        # MULL d, a, nn
-    for k, op in enumerate((BSHL, BSHR, BSAR, BROL)):
-        for z, base in ((1, 335), (2, 339)):
-            chain(base + k, [dict(bu=1, alu=op, aF=1, use_imm=1, ioff=3, isz=0, wren=1, fwe=1, sz=z, **D1)])     # op d, a, n
-        for z, ids in ((1, (343, 431, 432, 346)), (2, (347, 348, 349, 350))):   # (not 344 / 345: uop 600 / 601 are the interrupt-entry chains)
-            chain(ids[k], [dict(bu=1, alu=op, aD=1, bF=1, wren=1, fwe=1, sz=z, **D1)])                        # op d, b   (d := d op b)
-    for z, i in ((1, 427), (2, 428)): chain(i, [dict(bu=1, alu=BROR, aF=1, use_imm=1, ioff=3, isz=0, wren=1, fwe=1, sz=z, **D1)])   # RORx d, a, n
-    for z, i in ((1, 429), (2, 430)): chain(i, [dict(bu=1, alu=BROR, aD=1, bF=1, wren=1, fwe=1, sz=z, **D1)])                      # RORx d, b
     for k, (c, x) in enumerate(((2, 0), (1, 0), (4, 0), (3, 0), (6, 0), (5, 0), (0, 1), (7, 0))):              # NZ Z NC C PO PE P M
         chain(351 + k, [dict(aF=1, wren=1, sz=FULL, cond=c, condx=x, **MOV, **D1)])                              # CMOVL cc, d, a
     chain(359, [dict(rd=1, aF=1, immz=1, wren=1, sz=0, zx=1, **D1)])                                             # LDZB d, (a)
     chain(361, [dict(rd=1, aF=1, immz=1, wren=1, sz=1, zx=1, **D1)])                                             # LDZW d, (a)
-    for i, z, op in ((360, 0, BSXB), (362, 1, BSXW)):
-        chain(i, [dict(rd=1, aF=1, fpos=1, immz=1, wren=1, dI=T2, sz=z, zx=1), dict(bu=1, alu=op, aI=T2, wren=1, sz=FULL, **D1)])   # LDSB / LDSW
     OD = [AX, BC, DE, HL, IX, IY]; RNG = [(f, l) for f in range(6) for l in range(f, 6)]
     for j, (f, l) in enumerate(RNG):                                                  # PUSHM / POPM: TMP walks the stack, SP is written last (restartable)
         ul = [dict(aI=SP, wren=1, dI=TMP, sz=FULL, **MOV)]
@@ -122,8 +110,6 @@ def aplica(uops, livre):
             ea = sc + [dict(alu=ADD, aI=T2, bI=x, wren=1, dI=TMP, sz=FULL)]
             chain(base + 2 * q, ea + [dict(rd=1, aI=TMP, immz=1, wren=1, sz=z, dF=1, fpos=0)])                  # LDx d, (xy+rr*k)
             chain(base + 2 * q + 1, ea + [dict(wr=1, aI=TMP, immz=1, bF=1, sz=z)])                               # LDx (xy+rr*k), d
-    for i, op in ((413, BFX), (414, BFS), (415, BFI)):
-        chain(i, [dict(bu=1, alu=op, aF=1, wren=1, fwe=1, sz=FULL, **IMM16, **D1)])                              # BFEXT / BFEXS / BFINS d, a, pos, len
     chain(416, [dict(alu=ADD, aI=ZERO, bF=1, wren=1, dI=29, sz=FULL)])                                           # ICINV (a): index 29 -> I-cache line
     chain(417, [dict(alu=ADD, aI=ZERO, bF=1, wren=1, dI=28, sz=FULL)])                                           # DCINV (a): index 28 -> D-cache line
     chain(418, [dict(wr=1, aI=SP, immc=1, isz=2, bpcn=1, sz=2, wren=1, dI=SP), dict(br=1, cond=0, rel=1, ioff=2, isz=1, sext=1)])                                        # CALLR nn (relative to the next instruction)

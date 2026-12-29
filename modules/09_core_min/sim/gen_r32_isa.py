@@ -118,19 +118,16 @@ def kpage(p, ids, ok_d=R6, ok_a=R6):            # b3 = kk ddd aaa: ids[kk] (None
     page(p, lambda b: (ids[b >> 6] or 0) if ((b >> 3 & 7) in (ok_d(b >> 6) if callable(ok_d) else ok_d) and (b & 7) in (ok_a(b >> 6) if callable(ok_a) else ok_a)) else 0)
 OD = [7, 0, 2, 4, 5, 3]                          # PUSHM / POPM order: AX BC DE HL IX IY
 RNG = [(f, l) for f in range(6) for l in range(f, 6)]
-PG14 = {0xCB: (40, lambda: kpage(40, (319, 320, 321, 322), R6, lambda k: (0,) if k == 3 else R6)),
+# REV14b: the bit unit was removed (area): no shifts by n, CLZL, POPCL, BSWAP, bit fields, LDSB/LDSW; pages F0 F2 F6 F7 FB BD are free again
+PG14 = {0xCB: (40, lambda: kpage(40, (None, None, None, 322), R6, lambda k: (0,) if k == 3 else R6)),
         0xC8: (41, lambda: kpage(41, (323, 324, 325, 326), lambda k: (0,) if k >= 2 else R6)),
         0xCA: (42, lambda: kpage(42, (327, 328, 329, 330))),
         0xCE: (43, lambda: kpage(43, (331, 332, 333, 334))),
-        0xF0: (44, lambda: kpage(44, (335, 336, 337, 338))), 0xF2: (45, lambda: kpage(45, (339, 340, 341, 342))),
-        # (ids 344 / 345 are not used: uop 600 / 601 are the interrupt-entry chains)
-        0xF6: (46, lambda: kpage(46, (343, 431, 432, 346))), 0xF7: (47, lambda: kpage(47, (347, 348, 349, 350))),
         0xBE: (48, lambda: kpage(48, (351, 352, 353, 354))), 0xBF: (49, lambda: kpage(49, (355, 356, 357, 358))),
-        0xCC: (50, lambda: kpage(50, (359, 360, 361, 362))),
+        0xCC: (50, lambda: kpage(50, (359, None, 361, None))),
         0xE3: (51, lambda: page(51, lambda b: 363 + RNG.index((OD.index(b >> 3 & 7), OD.index(b & 7))) if (b >> 6 == 0 and (b >> 3 & 7) in OD and (b & 7) in OD and OD.index(b >> 3 & 7) <= OD.index(b & 7)) else 0)),
         0xE5: (52, lambda: page(52, lambda b: 384 + RNG.index((OD.index(b >> 3 & 7), OD.index(b & 7))) if (b >> 6 == 0 and (b >> 3 & 7) in OD and (b & 7) in OD and OD.index(b >> 3 & 7) <= OD.index(b & 7)) else 0)),
         0xF4: (53, lambda: kpage(53, (405, 406, 407, 408))), 0xF5: (54, lambda: kpage(54, (409, 410, 411, 412))),
-        0xBD: (55, lambda: kpage(55, (413, 414, 415, None))), 0xFB: (56, lambda: kpage(56, (427, 428, 429, 430))),
         0xCD: (16, lambda: kpage(16, (416, 417, None, None), (0,)))}
 assert len(RNG) == 21
 for b2, (p, fill) in PG14.items():
@@ -153,10 +150,10 @@ def cw(ids, src, ln):
     for i in ids:
         assert c2[i] == 0, i
         c2[i] = (ctrl[src] & ~15) | ln; cb2[i] = c2[i] & ~(1 << 28); LEN14[i] = ln
-cw((319, 320, 321, 322), 77, 3); cw(range(323, 335), 76, 5); cw(range(335, 343), 77, 4); cw([343, 431, 432] + list(range(346, 359)), 77, 3)
-cw((359, 360, 361, 362), 75, 3); cw(range(363, 384), 105, 3); cw(range(384, 405), 103, 3)
-cw((405, 407, 409, 411), 75, 3); cw((406, 408, 410, 412), 72, 3); cw((413, 414, 415), 77, 5); cw((416, 417), 77, 3)
-cw((418,), 118, 4); cw((419, 420), 77, 2); cw((421,), 187, 3); cw((422,), 132, 5); cw((423, 424), 28, 3); cw((425, 426), 77, 3); cw((427, 428), 77, 4); cw((429, 430), 77, 3)
+cw((322,), 77, 3); cw(range(323, 335), 76, 5); cw(range(351, 359), 77, 3)
+cw((359, 361), 75, 3); cw(range(363, 384), 105, 3); cw(range(384, 405), 103, 3)
+cw((405, 407, 409, 411), 75, 3); cw((406, 408, 410, 412), 72, 3); cw((416, 417), 77, 3)
+cw((418,), 118, 4); cw((419, 420), 77, 2); cw((421,), 187, 3); cw((422,), 132, 5); cw((423, 424), 28, 3); cw((425, 426), 77, 3)
 c2[1] = c2[31] = cb2[1] = cb2[31] = 0
 NEW14 = [(319, 'CLZL rr, rr’', 'ED CB --'), (320, 'POPCL rr, rr’', 'ED CB --'), (321, 'BSWAP rr, rr’', 'ED CB --'), (322, 'RDCYC rr', 'ED CB --'),
          (323, 'ADDW rr, rr’, nn', 'ED C8 -- nn nn'), (324, 'ADDL rr, rr’, nn', 'ED C8 -- nn nn'), (325, 'CPW rr, nn', 'ED C8 -- nn nn'), (326, 'CPL rr, nn', 'ED C8 -- nn nn'),
@@ -178,6 +175,8 @@ NEW14 += [(405, 'LDW rr, (IX+rr’*2)', 'ED F4 --'), (406, 'LDW (IX+rr’*2), rr
           (425, 'LEAL rr, (xy+rr’)', 'ED DB/EB --'), (426, 'LEAL rr, (xy+rr’*4)', 'ED DB/EB --'),
           (427, 'RORW rr, rr’, n', 'ED FB -- n'), (428, 'RORL rr, rr’, n', 'ED FB -- n'), (429, 'RORW rr, rr’', 'ED FB --'), (430, 'RORL rr, rr’', 'ED FB --')]
 out = [row for row in out if row[0] not in ('1', '31')]
+GONE14 = {319, 320, 321, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 360, 362, 413, 414, 415, 427, 428, 429, 430, 431, 432}   # REV14b: bit-unit instructions removed
+NEW14 = [x for x in NEW14 if x[0] not in GONE14]
 for i, mn, hx in NEW14: out.append([str(i), mn, hx] + [''] * (len(hdr) - 3))
 open('amb_idx.mem', 'w').write('\n'.join('%02X' % x for x in amb2) + '\n')
 w = lambda f, v, fmt: open(f, 'w').write('\n'.join(fmt % x for x in v) + '\n')

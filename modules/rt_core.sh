@@ -53,8 +53,8 @@ iverilog -g2012 -o $O/s_mega.vvp tb_bench.v $SOC && run s_mega_fetch sh -c "vvp 
 run s_jrw_back sh -c "vvp -n $O/s_mega.vvp +b=8 +exp=0005 | grep '^bench'"
 # REV13: three-operand ALU, MULL, (IX+rr) / (IY+rr), (PC+dd), LEAL on the full SoC (bench/bench32_7.asm, result checked against a Python model)
 run s_rev13 sh -c "vvp -n $O/s_mega.vvp +b=27 +exp=5858 | grep '^bench'"
-# REV14: bit unit, immediates, CMOVL, MACL, PUSHM/POPM, word LDIR, LDIRL/FILLL, XADDL, DJNZL, CALLR, scaled index, ICINV/DCINV, RDCYC (bench/bench32_8.asm: 24 self-checks)
-run s_rev14 sh -c "vvp -n $O/s_mega.vvp +b=28 +exp=0018 | grep '^bench'"
+# REV14: immediates, CMOVL, MACL, PUSHM/POPM, word LDIR, LDIRL/FILLL, XADDL, DJNZL, CALLR, scaled index, ICINV/DCINV, RDCYC (bench/bench32_8.asm: 15 self-checks)
+run s_rev14 sh -c "vvp -n $O/s_mega.vvp +b=28 +exp=000f | grep '^bench'"
 # the Tang Nano self-test (fw/selftest.asm) on the SoC with the SDRAM model: about 50 minutes, only with SELFTEST=1
 if [ "$SELFTEST" = 1 ]; then { iverilog -g2012 -s tb_selftest -o $O/s_selftest.vvp tb_selftest.v ../rtl/r8032_selftest_top.v $SOC && run s_selftest vvp -n $O/s_selftest.vvp; }; fi
 if [ "$Q" != quick ]; then

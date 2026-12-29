@@ -169,7 +169,7 @@ def t_cmov():                                   # REV14: CMOVL cc, d, a (ED BE /
     if cond(cc): r[REG[d]] = r[REG[a]]
     b2, kk = CCN[cc]; seq([0xED, b2, kk << 6 | d << 3 | a])
 def t_ldext():                                  # REV14: LDZB / LDSB / LDZW / LDSW d, (a) (ED CC kk ddd aaa): 32-bit result
-    j = rnd.randrange(4); d, p = rnd.choice(R6), rnd.choice(R6); n = (8, 8, 16, 16)[j]
+    j = rnd.choice([0, 2]); d, p = rnd.choice(R6), rnd.choice(R6); n = (8, 8, 16, 16)[j]   # REV14b: LDSB / LDSW removed
     ldl(p, data_addr(n)); v = rdm(r[REG[p]], n)
     r[REG[d]] = (sgn(v, n) & M32) if j & 1 else v
     seq([0xED, 0xCC, j << 6 | d << 3 | p])
@@ -451,7 +451,7 @@ def t_cr():
     elif j == 2: cr[k] = r['AX']; seq([0xED, 0x0C, k])                                                       # MTCR n
     else: r['AX'] = cr[k]; seq([0xED, 0x0A, k])                                                              # MFCR n
 # reserved opcodes that decode as 2-byte undefined ED opcodes whatever the next byte is (whole ED page row removed)
-REMOVED2 = [[0xED, 0x39], [0xED, 0x2B], [0xED, 0x34], [0xED, 0x05], [0xED, 0x23], [0xED, 0xD3], [0xED, 0xF1], [0xED, 0xCF]]   # REV14: ED 36 / C8 / F7 are used now   # REV13: ED 36 (was XORW/XORL) and the unused codes of the 3-operand columns   # ED 23: WAKE, removed in REV7b          # (the FPU opcodes are implemented since the R8032 FPU)
+REMOVED2 = [[0xED, 0x39], [0xED, 0x2B], [0xED, 0x34], [0xED, 0x05], [0xED, 0x23], [0xED, 0xD3], [0xED, 0xF1], [0xED, 0xCF], [0xED, 0xF0], [0xED, 0xBD], [0xED, 0xFB]]   # REV14 (b: bit-unit opcodes F0 BD FB undefined again): ED 36 / C8 / F7 are used now   # REV13: ED 36 (was XORW/XORL) and the unused codes of the 3-operand columns   # ED 23: WAKE, removed in REV7b          # (the FPU opcodes are implemented since the R8032 FPU)
 NOFPU = False                                   # REV12h: mini-FPU (BCD); the FPU opcodes it does not have are 2-byte undefined ED opcodes
 REMOVED2 += [[0xED, x] for x in (0x81, 0x83, 0x84, 0x85, 0x86, 0x87, 0x90, 0x91, 0x93, 0x95, 0x96, 0x97, 0x10, 0x11, 0x12, 0x13, 0x15, 0x16, 0x17)]
 nrem = [0]
@@ -627,7 +627,7 @@ def t_user():                                   # enters user mode (JP USER), ru
         if i == rounds - 1: handler(exp, force=0)                        # last: returns in supervisor mode
         else: handler(exp, nextvec=True); H = code[0] + GAP; assert cr[18] == 1                               # returns to user mode
     if te: ldcr(14, 0)
-USERPOOL = [t_alu, t_mul3, t_bu, t_aluimm, t_cmov, t_mac, t_ldpc, t_incdec, t_shift, t_bit, t_ldrr, t_ldimm, t_mul, t_ldabs]
+USERPOOL = [t_alu, t_mul3, t_aluimm, t_cmov, t_mac, t_ldpc, t_incdec, t_shift, t_bit, t_ldrr, t_ldimm, t_mul, t_ldabs]
 io = {'n': 0, 'chk': 0}
 def io_rd8(): v = ((r['BC'] & 0xFF) + 37 * io['n'] + io['chk']) & 0xFF; io['n'] = (io['n'] + 1) & 0xFF; return v
 def io_wr8(d): io['chk'] = ((((io['chk'] << 1) | (io['chk'] >> 7)) & 0xFF) ^ d ^ (r['BC'] & 0xFF))
@@ -642,7 +642,7 @@ def t_io():                                      # INW/INL rr,(C) and OUTW/OUTL 
         v = r[REG[rr]] & msk(z)
         for k in range(z // 8): io_wr8((v >> (8 * k)) & 0xFF)
         seq([0xED, 0x27, t << 6 | rr << 3 | 6])
-TESTS = [(t_io, 8), (t_fpu, 0 if NOFPU else int(os.environ.get('FPU_PESO', '14'))), (t_trap, 3), (t_user, 3), (t_ctx, 2), (t_mul, 10), (t_div, 8), (t_xchg, 3), (t_cas, 4), (t_cr, 3), (t_nop2, 3), (t_alu, 22), (t_mul3, 5), (t_bu, 14), (t_aluimm, 10), (t_cmov, 6), (t_ldext, 6), (t_pushm, 5), (t_ldsc, 6), (t_xadd, 3), (t_mac, 4), (t_br14, 5), (t_blk, 4), (t_ldxr, 8), (t_ldpc, 8), (t_incdec, 6), (t_shift, 10), (t_bit, 8), (t_ldrr, 5), (t_ldimm, 8), (t_ldmem, 8), (t_ldabs, 6), (t_ldidx, 8), (t_stack, 6),
+TESTS = [(t_io, 8), (t_fpu, 0 if NOFPU else int(os.environ.get('FPU_PESO', '14'))), (t_trap, 3), (t_user, 3), (t_ctx, 2), (t_mul, 10), (t_div, 8), (t_xchg, 3), (t_cas, 4), (t_cr, 3), (t_nop2, 3), (t_alu, 22), (t_mul3, 5), (t_aluimm, 10), (t_cmov, 6), (t_ldext, 6), (t_pushm, 5), (t_ldsc, 6), (t_xadd, 3), (t_mac, 4), (t_br14, 5), (t_blk, 4), (t_ldxr, 8), (t_ldpc, 8), (t_incdec, 6), (t_shift, 10), (t_bit, 8), (t_ldrr, 5), (t_ldimm, 8), (t_ldmem, 8), (t_ldabs, 6), (t_ldidx, 8), (t_stack, 6),
          (t_jr, 5), (t_jpimm, 4), (t_jpreg, 4), (t_call, 4), (t_ret, 4)]
 pool = [t for t, w in TESTS for _ in range(w)]
 ld_sp(0xF000)
