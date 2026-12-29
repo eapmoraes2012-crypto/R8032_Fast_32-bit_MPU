@@ -1,10 +1,10 @@
 id;mnemonic;hex
 0;(illegal);
-1;ADCW rr, rr’;ED 3F --
-2;ADCL rr, rr’;ED 3F --
+1;ADCW rr, rr’, rr’’;ED C2+ --
+2;ADCL rr, rr’, rr’’;ED C2+ --
 3;(removed in R8032: Q (64-bit)) ADCQ QA, rr;ED 3F --
-4;ADDW rr, rr’;ED 3E --
-5;ADDL rr, rr’;ED 3E --
+4;ADDW rr, rr’, rr’’;ED C0+ --
+5;ADDL rr, rr’, rr’’;ED C0+ --
 6;(removed in R8032: Q (64-bit)) ADDQ rr, rr’;ED 3E --
 7;DECW rr;ED 3C --
 8;DECL rr;ED 3C --
@@ -30,11 +30,11 @@ id;mnemonic;hex
 28;MLTUW HL, rr;ED 3E --
 29;MLTUL LAX, rr;ED 3E --
 30;(removed in R8032: Q (64-bit)) MLTUQ QA, rr;ED 3E --
-31;SUBCW rr, rr’;ED 3D --
-32;SUBCL rr, rr’;ED 3D --
+31;SUBCW rr, rr’, rr’’;ED C2+ --
+32;SUBCL rr, rr’, rr’’;ED C2+ --
 33;(removed in R8032: Q (64-bit)) SUBCQ rr, rr’;ED 3D --
-34;SUBW rr, rr’;ED 3C --
-35;SUBL rr, rr’;ED 3C --
+34;SUBW rr, rr’, rr’’;ED C0+ --
+35;SUBL rr, rr’, rr’’;ED C0+ --
 36;(removed in R8032: Q (64-bit)) SUBQ rr, rr’;ED 3C --
 37;CPW rr, rr’;ED 02 --
 38;CPL rr, rr’;ED 02 --
@@ -106,14 +106,14 @@ id;mnemonic;hex
 104;(removed in R8032: Q (64-bit)) POPQ rr;ED 38 --
 105;PUSHL rr;ED 38 --
 106;(removed in R8032: Q (64-bit)) PUSHQ rr;ED 38 --
-107;ANDW rr, rr’;ED 38 --
-108;ANDL rr, rr’;ED 38 --
+107;ANDW rr, rr’, rr’’;ED C6+ --
+108;ANDL rr, rr’, rr’’;ED C6+ --
 109;(removed in R8032: Q (64-bit)) ANDQ rr, rr’;ED 38 --
-110;ORW rr, rr’;ED 37 --
-111;ORL rr, rr’;ED 37 --
+110;ORW rr, rr’, rr’’;ED C6+ --
+111;ORL rr, rr’, rr’’;ED C6+ --
 112;(removed in R8032: Q (64-bit)) ORQ rr, rr’;ED 37 --
-113;XORW rr, rr’;ED 36 --
-114;XORL rr, rr’;ED 36 --
+113;XORW rr, rr’, rr’’;ED C7+ --
+114;XORL rr, rr’, rr’’;ED C7+ --
 115;(removed in R8032: Q (64-bit)) XORQ rr, rr’;ED 36 --
 116;CALLL (rr);ED 37 --
 117;CALLL cc,(rr);ED 37 --
@@ -300,3 +300,18 @@ id;mnemonic;hex
 301;FSPM (HL);ED BC 52
 302;FADDK ST0, STn;ED BC --
 303;FSUBK ST0, STn;ED BC --
+304;MULW rr, rr’, rr’’;ED C7+ --
+305;MULL rr, rr’, rr’’;ED C7+ --
+306;LDW rr, (xy+rr’);ED DC/EC --
+307;LDL rr, (xy+rr’);ED DC/EC --
+308;LDW (xy+rr’), rr;ED DC/EC --
+309;LDL (xy+rr’), rr;ED DC/EC --
+310;LD r, (xy+rr);ED DB/EB --
+311;LD (xy+rr), r;ED DB/EB --
+312;LDW rr, (PC+dd);ED A7 -- -- --
+313;LDL rr, (PC+dd);ED A7 -- -- --
+314;LDW (PC+dd), rr;ED A7 -- -- --
+315;LDL (PC+dd), rr;ED A7 -- -- --
+316;LD r, (PC+dd);ED A7 -- -- --
+317;LD (PC+dd), r;ED A7 -- -- --
+318;LEAL rr, (PC+dd);ED A7 -- -- --

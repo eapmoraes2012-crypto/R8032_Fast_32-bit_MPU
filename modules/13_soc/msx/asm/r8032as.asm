@@ -49,12 +49,16 @@ C_BIT   equ 17
 C_ST    equ 18
 C_RST   equ 19
 C_VAL   equ 20
+C_IDXRX equ 21                  ; REV13: (IX+rr)
+C_IDXRY equ 22                  ; REV13: (IY+rr)
+C_IDXPC equ 23                  ; REV13: (PC+dd)
 ; operand kinds
 K_KW    equ 0
 K_IND   equ 1
 K_IDX   equ 2
 K_MEM   equ 3
 K_IMM   equ 4
+K_IDXR  equ 5                   ; REV13: (IX+rr) / (IY+rr): kw = IX / IY, value byte 0 = the rr keyword
 OPSZ    equ 12                  ; operand record: kind, kw, known, value (8), spare
 ; keyword attribute offsets (KWATTR, 10 bytes per id)
 A_R8    equ 0
@@ -1761,7 +1765,28 @@ op_xs:  ld a,(hl)
         jr op_x
 op_xok: ld (ix+0),K_IDX
         ld (ix+1),b
-        push ix
+        cp '+'                  ; REV13: "+rr" (a register keyword) -> (IX+rr) / (IY+rr)
+        jr nz,op_xe
+        push hl
+        push bc
+        inc hl
+        call skipsp
+        call kwfind             ; NZ: the rest is a keyword (A = its number)
+        jr z,op_xr
+        ld c,a
+        call kwattr
+        inc hl                  ; A_RR
+        ld a,(hl)
+        cp 0FFh
+        jr z,op_xr
+        ld (ix+0),K_IDXR
+        ld (ix+3),c
+        pop bc
+        pop hl
+        ret
+op_xr:  pop bc
+        pop hl
+op_xe:  push ix
         call eval
         pop ix
         jr op_val
@@ -1805,6 +1830,7 @@ idxnames:
         db "QIY",0,KW_IY
         db "IX",0,KW_IX
         db "IY",0,KW_IY
+        db "PC",0,KW_PC         ; REV13: (PC+dd)
         db 0
 
 ; closes_end: ITEM starts with "(": Z if its matching ")" is the last character
@@ -2026,6 +2052,7 @@ noattr: db 0FFh,0FFh,0FFh,0FFh,0FFh,0FFh,0,0,0FFh,0FFh
 
 clstab: dw cl_kw,cl_ind,cl_r8,cl_xh,cl_ss,cl_qq,cl_xy,cl_rr,cl_indrr,cl_u4
         dw cl_cc,cl_imm,cl_mem,cl_rel,cl_idx,cl_idx,cl_bit,cl_st,cl_rst,cl_val
+        dw cl_idxrx,cl_idxry,cl_idxpc
 
 ; class routines: IX = operand, (parg), (attrp), (opn). Z = ok, NZ = no
 nomatch: or 1
@@ -2261,9 +2288,46 @@ cx_ok:  ld a,(ix+1)
         ld de,A_XY
         add hl,de
         ld a,(hl)
+        or a                    ; REV13: (PC+dd) is not an IX/IY displacement
+        jp z,nomatch
         call setpfx
         xor a
         ret
+; REV13: (PC+dd) / (PC)
+cl_idxpc:
+        ld a,(ix+0)
+        cp K_IDX
+        jr z,cp_k
+        cp K_IND
+        ret nz
+        ld a,(ix+1)
+        cp KW_PC
+        ret nz
+        push ix
+        pop hl
+        ld de,3
+        add hl,de
+        call zero8
+        xor a
+        ret
+cp_k:   ld a,(ix+1)
+        cp KW_PC
+        ret
+; REV13: (IX+rr) / (IY+rr): the attributes of the rr keyword, then as cl_rr
+cl_idxrx:
+        ld a,KW_IX
+        jr ci_r
+cl_idxry:
+        ld a,KW_IY
+ci_r:   cp (ix+1)
+        ret nz
+        ld a,(ix+0)
+        cp K_IDXR
+        ret nz
+        ld a,(ix+3)
+        call kwattr
+        ld (attrp),hl
+        jp cl_r2
 cl_bit: ld a,(ix+0)
         cp K_IMM
         ret nz

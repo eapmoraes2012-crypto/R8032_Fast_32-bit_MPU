@@ -88,14 +88,19 @@ def ld_sp(v):                                   # LD SP,nn (Z80): writes 16 bits
     wr_reg('SP', v, 16); seq([0x31] + le(v, 2))
 def hi16(p=.3): return rnd.getrandbits(16) << 16 if rnd.random() < p else 0
 def data_addr(n): return rnd.randrange(0x8000, 0xFFF0 - 8) | hi16()
-def t_alu():
-    op = rnd.choice(['ADD', 'ADC', 'SUB', 'SUBC', 'AND', 'OR', 'XOR', 'CP']); s = rnd.choice('WL'); n = BITS[s]
-    d, sc = rnd.choice(R6), rnd.choice(R6); a, b = r[REG[d]], r[REG[sc]]; c = st['f'] & FC
-    b2 = {'ADD': 0x3E, 'ADC': 0x3F, 'SUB': 0x3C, 'SUBC': 0x3D, 'AND': 0x38, 'OR': 0x37, 'XOR': 0x36, 'CP': 0x02}[op]
+ALU3 = {'ADD': (0xC0, 0), 'SUB': (0xC0, 2), 'ADC': (0xC2, 0), 'SUBC': (0xC2, 2), 'AND': (0xC6, 0), 'OR': (0xC6, 2), 'XOR': (0xC7, 0)}
+def t_alu():                                    # REV13: three-operand ALU d := a op b (ED 11 bbb ccc, kk ddd aaa); CPx keeps its 2 operands (ED 02)
+    op = rnd.choice(['ADD', 'ADC', 'SUB', 'SUBC', 'AND', 'OR', 'XOR', 'CP']); s = rnd.choice('WL'); n = BITS[s]; c = st['f'] & FC
+    if op == 'CP':
+        d, sc = rnd.choice(R6), rnd.choice(R6)
+        res, f = arith(r[REG[d]], r[REG[sc]], n, True, 0, xy_from_b=True); st['f'] = f; seq([0xED, 0x02, TT[s] << 6 | d << 3 | sc]); return
+    d, ra, rb = rnd.choice(R6), rnd.choice(R6), rnd.choice(R6)
+    if rnd.random() < .3: ra = d                                                                             # the 2-operand shorthand (ADDL HL,BC)
+    a, b = r[REG[ra]], r[REG[rb]]
     if op in ('AND', 'OR', 'XOR'): res, f = logic(op, a, b, n)
-    else: res, f = arith(a, b, n, op in ('SUB', 'SUBC', 'CP'), c if op in ('ADC', 'SUBC') else 0, xy_from_b=(op == 'CP'))
-    if op != 'CP': wr_reg(REG[d], res, n)
-    st['f'] = f; seq([0xED, b2, TT[s] << 6 | d << 3 | sc])
+    else: res, f = arith(a, b, n, op in ('SUB', 'SUBC'), c if op in ('ADC', 'SUBC') else 0)
+    wr_reg(REG[d], res, n); st['f'] = f
+    b2, kk = ALU3[op]; seq([0xED, b2 | rb << 3, (kk + TT[s]) << 6 | d << 3 | ra])
 def t_incdec():
     inc = rnd.random() < .5; s = rnd.choice('WL'); n = BITS[s]; d = rnd.choice(R6)
     res, f = arith(r[REG[d]], 1, n, not inc, 0, keepc=True)
@@ -279,7 +284,7 @@ def t_cr():
     elif j == 2: cr[k] = r['AX']; seq([0xED, 0x0C, k])                                                       # MTCR n
     else: r['AX'] = cr[k]; seq([0xED, 0x0A, k])                                                              # MFCR n
 # reserved opcodes that decode as 2-byte undefined ED opcodes whatever the next byte is (whole ED page row removed)
-REMOVED2 = [[0xED, 0x39], [0xED, 0x2B], [0xED, 0x34], [0xED, 0x05], [0xED, 0x23]]   # ED 23: WAKE, removed in REV7b          # (the FPU opcodes are implemented since the R8032 FPU)
+REMOVED2 = [[0xED, 0x39], [0xED, 0x2B], [0xED, 0x34], [0xED, 0x05], [0xED, 0x23], [0xED, 0x36]]   # ED 23: WAKE, removed in REV7b          # (the FPU opcodes are implemented since the R8032 FPU)
 NOFPU = True                                    # REV8: the R8032 has no FPU: the FPU opcodes are reserved ids = 2-byte undefined ED opcodes
 REMOVED2 += [[0xED, 0x80], [0xED, 0x85], [0xED, 0x88 | rnd.randrange(8)], [0xED, 0x91], [0xED, 0x97], [0xED, 0x10], [0xED, 0x14], [0xED, 0x18 | rnd.randrange(8)],
              [0xED, 0xAF], [0xED, 0xBC], [0xED, 0x83], [0xED, 0x12], [0xED, 0x98 | rnd.randrange(8)], [0xED, 0x95]]

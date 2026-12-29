@@ -501,3 +501,31 @@ but that is an estimate, not a measurement. To reproduce: `cd 13_soc/sim/dhry &&
   Booth FMUL and the new FDIV); native sieve 582,591 (= REV12p), Z80 sieve 28,478,893, R800 sieve 4,705,318; native sieve 48.88× the Z80 mode and
   8.07× the R800 mode. REV12x is the new stable base.
 
+
+## REV13 (2026-12-29): three-operand ALU, (xy+rr) and (PC+dd) addressing
+
+### Instruction set
+- **Three-operand ALU** `op d, a, b` (d := a op b) for ADD, ADC, SUB, SUBC (alias SBC), AND, OR, XOR and the new **MUL** (low half,
+  unsigned), sizes W and L: `ED 11 bbb ccc · kk ddd aaa` (b in the second byte; columns ccc = 000, 010, 110, 111). Any of BC, DE, IY,
+  HL, IX, AX in each place; bank prefixes accepted. Example: `ADDL HL,DE,BC` = `ED C0 62`.
+- **The two-operand ALU forms are removed** (ED 3E/3F/3C/3D/38/37/36 with 0s rr rr'); ED 36 is now free. The assembler still accepts
+  `ADDL HL,BC` and emits `ADDL HL,HL,BC` (same length and clocks). The ids of the removed forms are those of the new forms.
+- **(IX+rr) / (IY+rr):** LDW/LDL rr,(xy+rr') and (xy+rr'),rr (`ED DC/EC kk bbb ddd`), LD r,(xy+rr) and (xy+rr),r (`ED DB/EB`).
+  Two micro-operations (TMP := xy + rr, then the access; the 8-bit load adds a byte move).
+- **(PC+dd):** LDW/LDL/LD r with the PC of the next instruction + a signed 16-bit displacement, and `LEAL rr,(PC+dd)` (`ED A7 kk mmm rrr dd dd`).
+- New ids 304–318 (MULW, MULL, 6 indexed, 7 PC-relative).
+
+### Hardware
+- Core: register-file index 31 (never written) reads as the next PC as source A (one 2:1 multiplexer in the XR stage).
+- Decoder: ROM_B pages 32–39 are logic (`r8032_rom_bx`, generated); the BSRAM ROM_B is unchanged (pages 0–31).
+- Microcode: 1551 of 2048 entries used.
+
+### Verification
+| Test | Result |
+| --- | --- |
+| Random native programs (model updated: 3-operand ALU, MUL, (xy+rr), (PC+dd)), seeds 101–120 + 201–203 + fixed vectors p1/p2, step by step and free-running | 0 divergences |
+| `verify_rom.py` (every assembler form against the decode ROMs) | 459 forms, 0 errors |
+| R8032AS.COM against asmref.py (crosstest, 33,179 extension lines) and `/G` | all OK |
+| New SoC test `bench32_7.asm` (b27: every new form, checked against a Python model) | RESULT 5858 OK |
+| Full regression (`rt_core.sh`, 21 min): modules 09, 10 and 13, random Z80 seeds 1–100, benchmarks, monitor and cartridge tests | all OK |
+| Clocks (tb_wait kinds 10–17) | ADDL HL,DE,BC 2.12; LDL HL,(IX+BC) 2.12; LD A,(IX+BC) 4.83; LDL HL,(PC+dd) 2.33 (aligned); MULL 8.56 |

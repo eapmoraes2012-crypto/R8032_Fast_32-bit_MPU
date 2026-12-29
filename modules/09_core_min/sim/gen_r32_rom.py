@@ -44,9 +44,10 @@ def aplica(uops, livre):
     SZ = {'W': 1, 'L': 2}
     FULL = 2                                      # full register (32 bits)
     def duo(ids): return zip('WL', ids)
-    # ---- ALU rr, rr' (destination b3[5:3], source b3[2:0]); flags by size ----
+    # ---- REV13: three-operand ALU d, a, b (destination b3[5:3], source A b3[2:0], source B b2[5:3]); flags by size.
+    #      The two-operand forms (ED 36..3F) are removed: "ADDL HL,BC" is assembled as ADDL HL,HL,BC (same length and time) ----
     for a, ids in ((ADD, (4, 5)), (ADC, (1, 2)), (SUB, (34, 35)), (SBC, (31, 32)), (AND, (107, 108)), (OR, (110, 111)), (XOR, (113, 114))):
-        for s, i in duo(ids): chain(i, [dict(alu=a, aD=1, bF=1, wren=1, fwe=1, sz=SZ[s], **D1)])
+        for s, i in duo(ids): chain(i, [dict(alu=a, aF=1, bF=1, bb2=1, wren=1, fwe=1, sz=SZ[s], **D1)])
     for s, i in duo((37, 38)): chain(i, [dict(alu=CP, aD=1, bF=1, fwe=1, sz=SZ[s], **D1)])                       # CPx: only flags
     for s, i in duo((18, 19)): chain(i, [dict(alu=INC, aD=1, wren=1, fwe=1, sz=SZ[s], **D1)])                    # INCx rr (C kept)
     for s, i in duo((7, 8)):   chain(i, [dict(alu=DEC, aD=1, wren=1, fwe=1, sz=SZ[s], **D1)])                    # DECx rr
@@ -59,6 +60,26 @@ def aplica(uops, livre):
         chain(ib,  [dict(alu=AND, use_imm=1, immsel=2, isz=w, ioff=2, aD=1, fwe=1, fop=7, sz=SZ[s], **D0)])       # BIT: Z = bit is 0 (flags as Z80 BIT)
         chain(ir,  [dict(alu=AND, use_imm=1, immsel=3, isz=w, ioff=2, aD=1, wren=1, sz=SZ[s], **D0)])             # RES
         chain(ist, [dict(alu=OR,  use_imm=1, immsel=2, isz=w, ioff=2, aD=1, wren=1, sz=SZ[s], **D0)])             # SET
+    # ---- REV13: (xy+rr) addressing, xy = IX / IY in b2[5:3] (source B), rr in b3[5:3]: TMP := rr + xy, then the access through TMP.
+    #      Data register in b3[2:0] (8-bit forms: Z80 r code). 8-bit load: into T2, then into r through the ALU (high byte of B/D/H). ----
+    PCI = 31                                      # REV13: register-file index 31 reads as the PC of the next instruction (r8032_core_min.v)
+    EAX = dict(alu=ADD, aF=1, fpos=0, bF=1, bb2=1, wren=1, dI=TMP, sz=FULL)                                      # TMP := b3[5:3] + b2[5:3]
+    TOR8 = dict(alu=ADD, aI=ZERO, bI=T2, wren=1, sz=0, r8=1, fpos=0)                                             # r (b3[2:0]) := T2[7:0]
+    for s, ild, ist in (('W', 306, 308), ('L', 307, 309)):
+        z = SZ[s]
+        chain(ild, [EAX, dict(rd=1, aI=TMP, immz=1, wren=1, sz=z, dF=1, fpos=0)])                                # LDx rr, (xy+rr')
+        chain(ist, [EAX, dict(wr=1, aI=TMP, immz=1, bF=1, sz=z)])                                                 # LDx (xy+rr'), rr
+    chain(310, [EAX, dict(rd=1, aI=TMP, immz=1, wren=1, dI=T2, sz=0, zx=1), TOR8])                               # LD r, (xy+rr)
+    chain(311, [EAX, dict(wr=1, aI=TMP, immz=1, bF=1, r8b=1, sz=0)])                                             # LD (xy+rr), r
+    # ---- REV13: (PC+dd) addressing: address = PC of the next instruction + dd (signed 16 bits at offset 3); data register in b3[2:0] ----
+    PE = dict(aI=PCI, ioff=3, isz=1, sext=1)
+    for s, ild, ist in (('W', 312, 314), ('L', 313, 315)):
+        z = SZ[s]
+        chain(ild, [dict(rd=1, wren=1, sz=z, dF=1, fpos=0, **PE)])                                               # LDx rr, (PC+dd)
+        chain(ist, [dict(wr=1, bF=1, sz=z, **PE)])                                                                # LDx (PC+dd), rr
+    chain(316, [dict(rd=1, wren=1, dI=T2, sz=0, zx=1, **PE), TOR8])                                              # LD r, (PC+dd)
+    chain(317, [dict(wr=1, bF=1, r8b=1, sz=0, **PE)])                                                            # LD (PC+dd), r
+    chain(318, [dict(alu=ADD, use_imm=1, wren=1, sz=FULL, dF=1, fpos=0, **PE)])                                  # LEAL rr, (PC+dd): rr := PC + dd
     # ---- LDx: register, immediate, (rr'), (nnnn), (IX+dd), (IY+dd) ----
     for s, (rr, imm, ld, st, stabs, ldabs) in (('W', (77, 76, 75, 72, 67, 78)), ('L', (89, 88, 87, 84, 79, 90))):
         z = SZ[s]
@@ -107,6 +128,9 @@ def aplica(uops, livre):
         if ib: chain(ib, [START(sg, 0, aI=AX, r8b=1), READ(0, AX, 1)])                                            # MLTSB AL,u   -> AX (16 bits)
         chain(iw, [START(sg, 1, aI=HL, bF=1), READ(0, HL, 1), READ(2, DE, 1)])                                    # MLTxW HL,rr  -> DE:HL
         chain(il, [START(sg, 2, aI=AX, bF=1), READ(0, AX, 2), READ(1, DE, 2)])                                    # MLTxL DE:AX,rr -> DE:AX = AX * rr (64 bits)
+    # REV13: MULW / MULL d, a, b: d := low half of a * b (unsigned; the flags are those of MLTUW / MLTUL); a = b3[2:0], b = b2[5:3]
+    for z, i in ((1, 304), (2, 305)):
+        chain(i, [START(0, z, aF=1, fpos=1, bF=1, bb2=1), dict(mdu=1, alu=8, wren=1, sz=z, dF=1, fpos=1)])
     for sg, (ib, iw, il) in ((0, (14, 15, 16)), (1, (10, 11, 12))):
         chain(ib, [SETHI(AX, 0, ashr8=1), START(2 | sg, 0, aI=AX, r8b=1), READ(0, AX, 0), READ(1, AX, 0, hb=1)])  # DIVxB AX,t   -> AL = quotient, AH = remainder
         chain(iw, [SETHI(DE, 1), START(2 | sg, 1, aI=AX, bF=1), READ(0, AX, 1), READ(1, DE, 1)])                  # DIVxW DE:AX  -> AX = quotient, DE = remainder (16 bits)

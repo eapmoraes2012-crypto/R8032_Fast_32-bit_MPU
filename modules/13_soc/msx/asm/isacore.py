@@ -16,17 +16,17 @@ def rom_decode(b2, b3):
 def rom_bankable(i): return (_C[i] >> 28) & 1
 
 # ---------------------------------------------------------------- pattern classes (same codes as the Z80 table)
-C_KW, C_IND, C_R8, C_XH, C_SS, C_QQ, C_XY, C_RR, C_INDRR, C_U4, C_CC, C_IMM, C_MEM, C_REL, C_IDX8, C_IDXQ, C_BIT, C_ST, C_RST, C_VAL = range(1, 21)
+C_KW, C_IND, C_R8, C_XH, C_SS, C_QQ, C_XY, C_RR, C_INDRR, C_U4, C_CC, C_IMM, C_MEM, C_REL, C_IDX8, C_IDXQ, C_BIT, C_ST, C_RST, C_VAL, C_IDXRX, C_IDXRY, C_IDXPC = range(1, 24)
 KWIDS = sorted(set(a['id'] for a in KW.values()), key=lambda s: (len(s), s))
 KWNUM = {k: i + 1 for i, k in enumerate(KWIDS)}            # keyword id -> number 1..
-CANDS = {C_U4: [0, 1, 2, 3], C_R8: [0, 1, 2, 3, 4, 5, 7], C_RR: [0, 2, 3, 4, 5, 7], C_INDRR: [0, 2, 3, 4, 5, 7], C_CC: list(range(8)), C_ST: list(range(8))}
+CANDS = {C_U4: [0, 1, 2, 3], C_R8: [0, 1, 2, 3, 4, 5, 7], C_RR: [0, 2, 3, 4, 5, 7], C_INDRR: [0, 2, 3, 4, 5, 7], C_CC: list(range(8)), C_ST: list(range(8)), C_IDXRX: [0, 2, 3, 4, 5, 7], C_IDXRY: [0, 2, 3, 4, 5, 7]}
 
 def parse_pat(p):
     simple = {'r': (C_R8, 0xBF), 'r-hl': (C_R8, 0x8F), 'xh': (C_XH, 0), 'ss': (C_SS, 0), 'qq': (C_QQ, 0), 'xy': (C_XY, 0), 'rr': (C_RR, 0xBD),
               '(rr)': (C_INDRR, 0xBD), '(u4)': (C_U4, 0x0F), 'cc': (C_CC, 0xFF), 'jcc': (C_CC, 0x0F), 'n': (C_IMM, 1), 'nn': (C_IMM, 2), 'n32': (C_IMM, 4),
               'e': (C_REL, 1), 'ee': (C_REL, 2), '(n)': (C_MEM, 1), '(nn)': (C_MEM, 2), '(a32)': (C_MEM, 4), '(xy+d)': (C_IDX8, 0),
               '(qxy+dd)': (C_IDXQ, 0), '(xy)': (C_IND, KWNUM['IX']), 'b3': (C_BIT, 7), 'b4': (C_BIT, 15), 'b5': (C_BIT, 31), 'k5': (C_BIT, 31),
-              'st': (C_ST, 0xFF), 'rst': (C_RST, 0)}
+              'st': (C_ST, 0xFF), 'rst': (C_RST, 0), '(IX+rr)': (C_IDXRX, 0xBD), '(IY+rr)': (C_IDXRY, 0xBD), '(PC+dd)': (C_IDXPC, 0)}
     if p in simple: return list(simple[p])
     if p.startswith('='): return [C_VAL, int(p[1:])]
     if p.startswith('(') and p.endswith(')'): return [C_IND, KWNUM[KW[p[1:-1]]['id']]]
@@ -106,7 +106,7 @@ BYMN = {m: [f for f in COMPILED if f.mn == m] for m in MNEMS}
 # ---------------------------------------------------------------- operands
 class Op:
     def __init__(s, kind, kw=None, val=None, known=True): s.kind, s.kw, s.val, s.known = kind, kw, val, known
-K_KW, K_IND, K_IDX, K_MEM, K_IMM = range(5)
+K_KW, K_IND, K_IDX, K_MEM, K_IMM, K_IDXR = range(6)     # K_IDXR: (IX+rr) / (IY+rr), kw = IX / IY, val = the rr keyword
 
 def match(form, ops):
     """returns (codes, prefixes, values, bank) or None"""
@@ -154,9 +154,20 @@ def match(form, ops):
             if op.kind != K_MEM: return None
             vals[k] = op.val
         elif c in (C_IDX8, C_IDXQ):
-            if op.kind == K_IDX: pfx[k], vals[k] = KW[op.kw]['xy'], op.val
+            if op.kind == K_IDX and KW[op.kw].get('xy'): pfx[k], vals[k] = KW[op.kw]['xy'], op.val
             elif op.kind == K_IND and at.get('xy'): pfx[k], vals[k] = at['xy'], 0
             else: return None
+        elif c == C_IDXPC:                                                    # REV13: (PC+dd) / (PC)
+            if op.kind == K_IDX and op.kw == 'PC': vals[k] = op.val
+            elif op.kind == K_IND and at.get('id') == 'PC': vals[k] = 0
+            else: return None
+        elif c in (C_IDXRX, C_IDXRY):                                         # REV13: (IX+rr) / (IY+rr)
+            if op.kind != K_IDXR or op.kw != ('IX' if c == C_IDXRX else 'IY'): return None
+            ia = KW[op.val]
+            if 'rr' not in ia or not (a >> ia['rr'] & 1): return None
+            codes[k] = ia['rr']
+            if ia.get('bank'): banks.add(ia['bank'])
+            elif ia['rr'] not in (3, 5): plain = True
         elif c == C_BIT:
             if op.kind != K_IMM: return None
             codes[k] = op.val & 0xFF; vals[k] = op.val

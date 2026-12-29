@@ -879,7 +879,9 @@ module r8032_core_min #(
     // OPT1: the ALU result is merged with the old destination value in X3 -> M (res_m is the COMPLETE register value) and the W value is
     // forwarded after the merge (w_data): partial (8/16-bit, high byte) writes forward like full ones, without the partial-write interlock.
     // OPT5: M forwards m_val = the complete value (loads / IN / MUL-DIV reads merged in M; XR only advances when M has its data)
-    wire [31:0] fa_a = sy_a ? x2_mrg : sx_a ? x3_fv : sm_a ? m_val : sw_a ? w_data : rf_a;
+    wire [31:0] fa_a0 = sy_a ? x2_mrg : sx_a ? x3_fv : sm_a ? m_val : sw_a ? w_data : rf_a;
+    // REV13: register-file index 31 is never written; as source A it reads as the PC of the next instruction ((PC+dd) addressing, LEAL)
+    wire [31:0] fa_a = (a_xr == 6'd31) ? pcn_xr : fa_a0;
     wire [31:0] fa_b = sy_b ? x2_mrg : sx_b ? x3_fv : sm_b ? m_val : sw_b ? w_data : rf_b;
     wire [31:0] fa_d = sy_d ? x2_mrg : sx_d ? x3_fv : sm_d ? m_val : sw_d ? w_data : rf_d;
     // load-use interlock: instruction in XR depends on a load in X1/X2/M -> hold in XR

@@ -53,7 +53,7 @@ module tb_wait;
         case (kind)
         0: begin emit(8'h00); NI = NI + 1; end                                   // NOP
         1: begin emit(8'h78); NI = NI + 1; end                                   // LD A,B
-        2: begin emit(8'hED); emit(8'h3E); emit(8'h60); NI = NI + 1; end         // ADDL HL,BC
+        2: begin emit(8'hED); emit(8'hC0); emit(8'h64); NI = NI + 1; end         // ADDL HL,BC (REV13: ADDL HL,HL,BC)
         3: begin emit(8'hED); emit(8'h3A); emit(8'h22); NI = NI + 1; end         // LDL HL,(DE)
         4: begin emit(8'hED); emit(8'h3A); emit(8'h41); emit(8'h11); emit(8'h22); emit(8'h33); emit(8'h44); NI = NI + 1; end // LDL BC,imm32
         5: begin emit(8'hED); emit(8'h3A); emit(8'hC4); NI = NI + 1; end         // LDL (BC),HL (store: 11 aaa sss)
@@ -61,6 +61,14 @@ module tb_wait;
         7: begin emit(8'h09); NI = NI + 1; end                                   // ADD HL,BC
         8: begin emit(8'hED); emit(8'h35); emit(8'h00); emit(8'h00); emit(8'h00); emit(8'h00); NI = NI + 2; end   // CALLL sub (patched) + RETL in sub
         9: begin emit(8'hCD); emit(8'h00); emit(8'h00); NI = NI + 2; end         // CALL sub (patched) + RET in sub
+        10: begin emit(8'hED); emit(8'hC0); emit(8'h62); NI = NI + 1; end       // ADDL HL,DE,BC
+        11: begin emit(8'hED); emit(8'hC7); emit(8'hE2); NI = NI + 1; end       // MULL HL,DE,BC
+        12: begin emit(8'hED); emit(8'hEC); emit(8'h44); NI = NI + 1; end       // LDL HL,(IX+BC)
+        13: begin emit(8'hED); emit(8'hEB); emit(8'h07); NI = NI + 1; end       // LD A,(IX+BC)
+        14: begin emit(8'hED); emit(8'hA7); emit(8'h44); emit(8'h00); emit(8'h02); NI = NI + 1; end   // LDL HL,(PC+200h)
+        15: begin emit(8'hED); emit(8'hA7); emit(8'h14); emit(8'h00); emit(8'h02); NI = NI + 1; end   // LEAL HL,(PC+200h)
+        16: begin emit(8'hED); emit(8'hDD); emit(8'h86); emit(8'h10); emit(8'h00); NI = NI + 1; end   // LDL HL,(IX+10h) (for comparison)
+        17: begin emit(8'hED); emit(8'hEC); emit(8'hC4); NI = NI + 1; end       // LDL (IX+BC),HL
         endcase
     end endtask
     initial begin
@@ -72,7 +80,7 @@ module tb_wait;
         ldrr(2, 16'h0100); ldrr(0, 16'h0110);         // DE = 0100h, BC = 0110h (data addresses)
         while (p % 8) emit(8'h00);
         loop0 = p; NI = 0;
-        for (j = 0; j < ((kind == 4) ? 8 : 16); j = j + 1) body1;
+        for (j = 0; j < ((kind == 4 || kind == 14 || kind == 15 || kind == 16) ? 8 : 16); j = j + 1) body1;
         emit(8'h18); emit(8'h00); by[p-1] = loop0 - p; NI = NI + 1;   // JR loop0
         sub = p;
         if (kind == 8) begin emit(8'hED); emit(8'h04); end else begin emit(8'hC9); end   // RETL / RET

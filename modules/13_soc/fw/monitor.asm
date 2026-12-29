@@ -214,8 +214,8 @@ dmacpu:
         db 0EDh,3Ah,59h,04h,00h,00h,00h   ; LDL IY,4
 cpl:    db 0EDh,3Ah,3Ch       ; LDL AX,(HL)
         db 0EDh,3Ah,0D7h      ; LDL (DE),AX
-        db 0EDh,3Eh,63h       ; ADDL HL,IY
-        db 0EDh,3Eh,53h       ; ADDL DE,IY
+        db 0EDh,0D8h,64h      ; ADDL HL,HL,IY (REV13: 3-operand form)
+        db 0EDh,0D8h,52h      ; ADDL DE,DE,IY
         dec bc
         ld a,b
         or c

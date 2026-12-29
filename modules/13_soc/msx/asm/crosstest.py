@@ -2,7 +2,7 @@
 # host reference asmref.py, and compares the BIN files and the error lists line by line.
 # Usage: python3 crosstest.py <msxsim> <R8032AS.COM> <work dir>
 import sys, os, subprocess, shutil, itertools, re
-from isacore import COMPILED, CANDS, C_KW, C_IND, C_R8, C_XH, C_SS, C_QQ, C_XY, C_RR, C_INDRR, C_U4, C_CC, C_IMM, C_MEM, C_REL, C_IDX8, C_IDXQ, C_BIT, C_ST, C_RST, C_VAL, KWNUM
+from isacore import COMPILED, CANDS, C_KW, C_IND, C_R8, C_XH, C_SS, C_QQ, C_XY, C_RR, C_INDRR, C_U4, C_CC, C_IMM, C_MEM, C_REL, C_IDX8, C_IDXQ, C_BIT, C_ST, C_RST, C_VAL, C_IDXRX, C_IDXRY, C_IDXPC, KWNUM
 from asmref import Asm
 SIM, COM, W = sys.argv[1], sys.argv[2], sys.argv[3]
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -35,6 +35,10 @@ def ext_lines():
             if c == C_MEM: return {4: ['(12345678h)', '(start+8)']}[a]
             if c == C_REL: return ['start', '$+300h', '$-100h']
             if c == C_IDXQ: return ['(IX+1234h)', '(IY-2)', '(IX)', '(IY+7FFFh)']
+            if c in (C_IDXRX, C_IDXRY):                                   # REV13
+                x = 'IX' if c == C_IDXRX else 'IY'
+                return ['(%s+%s)' % (x, n) for code in range(8) if a >> code & 1 for n in RRN[code][:2]] + ['(%s + hl)' % x.lower()]
+            if c == C_IDXPC: return ['(PC+1234h)', '(PC-2)', '(PC)', '(pc+7FFFh)', '(PC+start)']
             if c == C_BIT: return [str(i) for i in range(a + 1)]
             if c == C_VAL: return [str(a)]
             raise KeyError(c)

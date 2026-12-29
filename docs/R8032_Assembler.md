@@ -11,7 +11,7 @@ and calls, multiply/divide, atomics, system and MMU; the mini-FPU of REV12h: FAD
 | --- | --- |
 | [`modules/13_soc/msx/asm/R8032AS.COM`](../modules/13_soc/msx/asm/R8032AS.COM) | Ready-to-use binary (17 KB) |
 | [`r8032as.asm`](../modules/13_soc/msx/asm/r8032as.asm) | Source (Z80 assembly) |
-| [`r8tab.asm`](../modules/13_soc/msx/asm/r8tab.asm) | Instruction table (166 mnemonics, 389 operand forms), generated |
+| [`r8tab.asm`](../modules/13_soc/msx/asm/r8tab.asm) | Instruction table (193 mnemonics, 459 operand forms), generated |
 | [`r8isa.py`](../modules/13_soc/msx/asm/r8isa.py) | The instruction set definition the table is generated from |
 | [`asmref.py`](../modules/13_soc/msx/asm/asmref.py) | The same assembler in Python (PC cross-assembler and test reference) |
 
@@ -127,6 +127,13 @@ The standard Zilog syntax: `LD A,(IX+5)`, `EX AF,AF'`, `JR NZ,loop`, `OUT (C),A`
 
 ### R8032 extensions
 
+**REV13.** The 16/32-bit ADD, ADC, SUB, SUBC (also written SBC), AND, OR, XOR and the new MUL take **three operands**,
+`op d,a,b` (d := a op b, any of the six registers in each place). The two-operand writing `op d,b` is still accepted and is
+assembled as `op d,d,b` (same length and speed): the old two-operand opcodes no longer exist. New addressing:
+`(IX+rr)` / `(IY+rr)` (register index, W/L and 8-bit `LD`) and `(PC+dd)` (signed 16-bit displacement from the address of
+the next instruction; the assembler takes it literally, so a label is written `(PC+label-($+5))`, 5 = length of the
+instruction); `LEAL rr,(PC+dd)` gives that address.
+
 The size is in the mnemonic: **W** = 16, **L** = 32 bits (`ADDL`, `LDL`, `CMPW`, `PUSHL`…), as in
 Appendix A of the [datasheet](R8032_Datasheet.md). There are no 64-bit (Q) forms (*unknown instruction*). The register operand `rr` is one of `BC DE HL IX IY AX`; the size-prefixed names
 `LBC LDE LHL LIX LIY LAX` are accepted as well.
@@ -136,7 +143,13 @@ Appendix A of the [datasheet](R8032_Datasheet.md). There are no 64-bit (Q) forms
         ldl bc,(hl)                 ; 32-bit load through a register   ED 3A 04
         ldl (ix+1234h),de           ; 16-bit displacement       ED DD 16 34 12
         ldl ax,(00123456h)          ; 32-bit absolute address   ED 3A B9 56 34 12 00
-        addl hl,bc
+        addl hl,de,bc               ; REV13: HL := DE + BC        ED C0 62
+        addl hl,bc                  ; = ADDL HL,HL,BC             ED C0 64
+        mull iy,ax,de               ; IY := low 32 bits of AX * DE
+        ldl hl,(ix+bc)              ; REV13: IX + register        ED EC 44
+        ld a,(iy+de)                ; 8-bit form                  ED DB 17
+        ldl de,(pc+tab-($+5))       ; REV13: PC-relative          ED A7 42 dd dd
+        leal ix,(pc+tab-($+5))      ; IX := address of tab
         cmpl hl,de
         jrw nz,loop                 ; 16-bit relative jump
         jpl (hl)
@@ -152,7 +165,7 @@ Appendix A of the [datasheet](R8032_Datasheet.md). There are no 64-bit (Q) forms
 
 **Banks.** The bank registers are written by name and the assembler adds the bank prefix (ED 0Eh, ED 0Dh,
 ED 0Bh) itself: `N0`–`N3` and `N4`–`N7` (in place of BC, DE, HL, AX) and the shadow registers `BC'`, `DE'`, `HL'`,
-`AX'`. Example: `ADDL N2,N3` → `ED 0E 3E 67`. All banked registers of one instruction must be in the same bank, and
+`AX'`. Example: `ADDL N2,N3` → `ED 0E F8 64` (= `ADDL N2,N2,N3`). All banked registers of one instruction must be in the same bank, and
 cannot be mixed with the unbanked BC, DE, HL or AX (IX and IY are never banked); otherwise the error is
 *bank registers mixed*. Only instructions that accept the prefix (datasheet) can use banked registers.
 

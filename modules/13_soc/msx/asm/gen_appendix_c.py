@@ -2,7 +2,7 @@
 # gen_appendix_c.py - writes docs/R8032_Datasheet_Appendix_C.md: every R8032 ED-page extension form accepted by the assembler
 # (r8isa.py, checked against the RTL decode ROMs by verify_rom.py), with its encoding template, length and instruction id,
 # plus the list of reserved ids (09_core_min/sim/removed_ids.txt).
-import os, collections
+import os, collections, re
 from isacore import COMPILED
 from r8isa import FORMS
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -19,6 +19,7 @@ def enc(t):
     out = []
     for it in t.split():
         if it == 'E': out.append('[pfx] ED')
+        elif not re.fullmatch(r'[IRDP]\d(:\d)?', it): out.append(it.replace('|1<<3', '+op1<<3').replace('|2<<3', '+op2<<3').replace('|3<<3', '+op3<<3').replace('|1', '+op1').replace('|2', '+op2').replace('|3', '+op3'))
         elif it.startswith('I'): out.append('imm%d' % (8 * int(it.split(':')[1])))
         elif it.startswith('R'): out.append('rel%d' % (8 * int(it.split(':')[1])))
         elif it.startswith('D'): out.append('disp%d' % (8 * int(it.split(':')[1])))

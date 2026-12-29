@@ -1,7 +1,7 @@
 # asmref.py - host reference implementation of the R8032AS assembler (same syntax and rules as R8032AS.COM).
 # Used to test R8032AS.COM byte by byte and as a cross-assembler on the PC.  Usage: python3 asmref.py file.asm [out.bin]
 import sys, os
-from isacore import BYMN, match, encode, Op, K_KW, K_IND, K_IDX, K_MEM, K_IMM, AsmError
+from isacore import BYMN, match, encode, Op, K_KW, K_IND, K_IDX, K_MEM, K_IMM, K_IDXR, AsmError
 from r8isa import KW
 M64 = (1 << 64) - 1
 IDCH = set('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.?@$')
@@ -132,8 +132,11 @@ class Asm:
         if t.startswith('(') and t.endswith(')') and s.closes_at_end(t):
             inner = t[1:-1].strip(); iu = inner.upper()
             if iu in KW: return Op(K_IND, iu)
-            for x in ('QIX', 'QIY', 'IX', 'IY'):
+            for x in ('QIX', 'QIY', 'IX', 'IY', 'PC'):
                 if iu.startswith(x) and iu[len(x):].lstrip()[:1] in ('+', '-'):
+                    rest = iu[len(x):].lstrip()
+                    if rest[0] == '+' and rest[1:].strip() in KW and 'rr' in KW[rest[1:].strip()]:
+                        return Op(K_IDXR, x, rest[1:].strip())                 # REV13: (IX+rr) / (IY+rr)
                     v, k = s.ev(inner[len(x):]); return Op(K_IDX, x, sx(v), k)
             v, k = s.ev(inner); return Op(K_MEM, None, v, k)
         v, k = s.ev(t); return Op(K_IMM, None, v, k)

@@ -44,13 +44,15 @@ for t in soc soc_nat soc_hi soc_boot; do iverilog -g2012 -o $O/s_$t.vvp tb_$t.v 
 iverilog -g2012 -o $O/s_exc.vvp tb_soc_exc.v $SOC && run s_exc sh -c "for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do vvp -n $O/s_exc.vvp +sc=\$i; done"
 iverilog -g2012 -o $O/s_slot.vvp tb_slot_if.v $S/r8032_slot_if.v $S/r8032_slot_dec.v $R10/r8032_fifo_if.v && run s_slot_if vvp -n $O/s_slot.vvp
 iverilog -g2012 -DSIM -o $O/s_clk.vvp tb_clkgen.v $S/r8032_clkgen.v && run s_clkgen vvp -n $O/s_clk.vvp
-iverilog -g2012 -o $O/s_wait.vvp tb_wait.v $SOC && run s_wait_cpi sh -c "for k in 0 1 2 3 4 5 6 7 8 9; do vvp -n $O/s_wait.vvp +k=\$k | grep kind=; done"
+iverilog -g2012 -o $O/s_wait.vvp tb_wait.v $SOC && run s_wait_cpi sh -c "for k in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17; do vvp -n $O/s_wait.vvp +k=\$k | grep kind=; done"
 # OPT (REV2): Z80 benchmark programs in native mode (bench/bench.asm: sieve, CRC-16, bubble sort, Fibonacci, memory copy, multiply): clocks + RESULT check
 [ "$Q" = quick ] || { iverilog -g2012 -o $O/s_bench.vvp tb_bench.v $SOC && run s_bench sh -c "for e in 1:076b 2:f99a 3:5d60 4:03db 5:1e14 6:d200; do vvp -n $O/s_bench.vvp +b=\${e%%:*} +exp=\${e##*:} | grep -A1 '^bench'; done"; }
 # REV3: code fetched from a MegaRAM bank (the fetch-side mapper copies get the bank-register writes)
 iverilog -g2012 -o $O/s_mega.vvp tb_bench.v $SOC && run s_mega_fetch sh -c "vvp -n $O/s_mega.vvp +b=9 +exp=0b5a +hex2=bench/mega5.hex +at2=102800 | grep '^bench'"
 # backward JRW (the random native test only branches forward)
 run s_jrw_back sh -c "vvp -n $O/s_mega.vvp +b=8 +exp=0005 | grep '^bench'"
+# REV13: three-operand ALU, MULL, (IX+rr) / (IY+rr), (PC+dd), LEAL on the full SoC (bench/bench32_7.asm, result checked against a Python model)
+run s_rev13 sh -c "vvp -n $O/s_mega.vvp +b=27 +exp=5858 | grep '^bench'"
 # the Tang Nano self-test (fw/selftest.asm) on the SoC with the SDRAM model: about 50 minutes, only with SELFTEST=1
 if [ "$SELFTEST" = 1 ]; then { iverilog -g2012 -s tb_selftest -o $O/s_selftest.vvp tb_selftest.v ../rtl/r8032_selftest_top.v $SOC && run s_selftest vvp -n $O/s_selftest.vvp; }; fi
 if [ "$Q" != quick ]; then

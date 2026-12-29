@@ -57,7 +57,7 @@ for c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ':
     L.append('        dw %s' % ('MN_' + first[c] if c in first else 'MNEND'))
 L.append('MNEND:  db 0')
 L.append('NKW     equ %d' % len(KWIDS))
-for k in ('IX', 'IY', 'A', 'C', 'HL', 'SP', 'AF'):
+for k in ('IX', 'IY', 'A', 'C', 'HL', 'SP', 'AF', 'PC'):
     L.append('KW_%s   equ %d' % (k, KWNUM[k]))
 open(os.path.join(here, 'r8tab.asm'), 'w').write('\n'.join(L) + '\n')
 print('mnemonics %d, forms %d, form bytes %d, keywords %d (ids %d)' % (len(groups), len(COMPILED), total, len(KW), len(KWIDS)))

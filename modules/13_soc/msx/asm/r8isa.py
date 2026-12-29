@@ -13,6 +13,7 @@
 #   cc     NZ Z NC C PO PE P M                           jcc   NZ Z NC C (JR)
 #   n nn n32   immediate of 1/2/4 bytes                  e ee  relative 8/16 bits     (n) (nn) (a32)  absolute address 1/2/4 bytes
 #   (xy+d) IX/IY + 8-bit displacement                    (qxy+dd)  IX/IY + 16-bit displacement (ED-page forms)
+#   (IX+rr) (IY+rr)  IX/IY + register (REV13)             (PC+dd)   PC of the next instruction + 16-bit displacement (REV13)
 #   b3 b4 b5  bit number 0-7 / 0-15 / 0-31               k5   control register 0-31   rst  RST vector
 # R8032: no Q-size (64-bit) forms; REV12h: mini-FPU (BCD) subset of the FPU forms; absolute ED addresses are 32 bits.
 #   =N     constant expression equal to N (IM 0, PROT 1...)
@@ -35,7 +36,7 @@ for i, (c, z) in enumerate(((0, 0), (2, 1), (4, 2), (7, None))):
     kw('N%d' % i, rr=c, z16=z, bank=1); kw('N%d' % (i + 4), rr=c, z16=z, bank=2)
 kw("BC'", rr=0, z16=0, bank=3); kw("DE'", rr=2, z16=1, bank=3); kw("HL'", rr=4, z16=2, bank=3); kw("AX'", rr=7, bank=3)
 for n, c in dict(NZ=0, Z=1, NC=2, PO=4, PE=5, P=6, M=7).items(): kw(n, cc=c)
-kw('DE:AX DX:AX'); kw('LDE:LAX'); kw('USER'); kw('AL'); kw('ON'); kw('OFF')
+kw('DE:AX DX:AX'); kw('LDE:LAX'); kw('PC'); kw('USER'); kw('AL'); kw('ON'); kw('OFF')
 for i in range(8): kw('ST%d' % i, st=i)       # REV12h: mini-FPU stack registers
 BANKPFX = {1: 0x0E, 2: 0x0D, 3: 0x0B}
 
@@ -102,9 +103,14 @@ F('MULUB MLTUB', 'A,r', 'ED C1|2<<3'); F('MULUW MLTUW', 'HL,BC', 'ED C3'); F('MU
 # ======================================================================= R8032 extensions (ED page; id = instr_ids.csv)
 def X(mn, ops, tpl, id, **o): F(mn, ops, tpl, id=id, **o)
 SZ = ((0, 'W'), (1, 'L'))
-for base, b2, ids in (('ADC', 0x3F, (1, 2)), ('ADD', 0x3E, (4, 5)), ('SUB', 0x3C, (34, 35)), ('SUBC', 0x3D, (31, 32)),
-                      ('AND', 0x38, (107, 108)), ('OR', 0x37, (110, 111)), ('XOR', 0x36, (113, 114))):
-    for (s, L), i in zip(SZ, ids): X(base + L, 'rr,rr', 'E %02X %02X|1<<3|2' % (b2, s << 6), i)
+# REV13: three-operand ALU d,a,b (ED 11 bbb ccc, kk ddd aaa: d = op1 -> b3[5:3], a = op2 -> b3[2:0], b = op3 -> b2[5:3]).
+# The 2-operand forms were removed from the ISA; "ADDL HL,BC" is still accepted and assembled as ADDL HL,HL,BC (same length and time).
+for base, b2, kk, ids in (('ADD', 0xC0, 0, (4, 5)), ('SUB', 0xC0, 2, (34, 35)), ('ADC', 0xC2, 0, (1, 2)), ('SUBC', 0xC2, 2, (31, 32)),
+                          ('AND', 0xC6, 0, (107, 108)), ('OR', 0xC6, 2, (110, 111)), ('XOR', 0xC7, 0, (113, 114)), ('MUL', 0xC7, 2, (304, 305))):
+    for (s, L), i in zip(SZ, ids):
+        mn = base + L + (' SBC' + L if base == 'SUBC' else '')
+        X(mn, 'rr,rr,rr', 'E %02X|3<<3 %02X|1<<3|2' % (b2, (kk + s) << 6), i)
+        X(mn, 'rr,rr', 'E %02X|2<<3 %02X|1<<3|1' % (b2, (kk + s) << 6), i)
 for (s, L), i in zip(SZ, (37, 38)): X('CMP%s CP%s' % (L, L), 'rr,rr', 'E 02 %02X|1<<3|2' % (s << 6), i)
 for base, b2, ids in (('INC', 0x3E, (18, 19)), ('DEC', 0x3C, (7, 8))):
     for (s, L), i in zip(SZ, ids): X(base + L, 'rr', 'E %02X %02X|1<<3' % (b2, s << 6 | 1), i)
@@ -126,6 +132,16 @@ for (s, L), ids in zip(SZ, ((68, 69, 73, 70, 71, 74), (80, 81, 85, 82, 83, 86)))
     c = ((0x01, 0x41, 0x81), (0x06, 0x46, 0x86))[s]; isz = (2, 4)[s]; ni = ('nn', 'n32')[s]
     X('LD' + L, '(qxy+dd),rr', 'E P1 %02X|2<<3 D1:2' % c[0], ids[0]); X('LD' + L, '(qxy+dd),' + ni, 'E P1 %02X D1:2 I2:%d' % (c[1], isz), ids[1])
     X('LD' + L, 'rr,(qxy+dd)', 'E P2 %02X|1<<3 D2:2' % c[2], ids[2])
+# REV13: (IX+rr) / (IY+rr): ED 11 xxx 100 (W/L) / 11 xxx 011 (8-bit), b3 = kk bbb ddd (bbb = rr, ddd = data register)
+for x, xb in (('IX', 5), ('IY', 3)):
+    for (s, L), (ild, ist) in zip(SZ, ((306, 308), (307, 309))):
+        X('LD' + L, 'rr,(%s+rr)' % x, 'E %02X %02X|1|2<<3' % (0xC4 | xb << 3, s << 6), ild)
+        X('LD' + L, '(%s+rr),rr' % x, 'E %02X %02X|2|1<<3' % (0xC4 | xb << 3, (2 + s) << 6), ist)
+    X('LD', 'r,(%s+rr)' % x, 'E %02X 00|1|2<<3' % (0xC3 | xb << 3), 310); X('LD', '(%s+rr),r' % x, 'E %02X 40|2|1<<3' % (0xC3 | xb << 3), 311)
+# REV13: (PC+dd), dd = signed 16-bit displacement from the address of the NEXT instruction: ED A7 kk mmm rrr dd dd
+for (s, L), (ild, ist) in zip(SZ, ((312, 314), (313, 315))):
+    X('LD' + L, 'rr,(PC+dd)', 'E A7 %02X|1 D2:2' % (s << 6), ild); X('LD' + L, '(PC+dd),rr', 'E A7 %02X|2 D1:2' % ((2 + s) << 6), ist)
+X('LD', 'r,(PC+dd)', 'E A7 08|1 D2:2', 316); X('LD', '(PC+dd),r', 'E A7 48|2 D1:2', 317); X('LEAL', 'rr,(PC+dd)', 'E A7 10|1 D2:2', 318)
 X('POPL', 'rr', 'E 38 08|1', 103); X('PUSHL', 'rr', 'E 38 88|1', 105)
 # CPL / NEG by size (ED 26)
 X('CPLB', 'rr', 'E 26 08|1', 294); X('NEGB', 'rr', 'E 26 01|1<<3', 295)
