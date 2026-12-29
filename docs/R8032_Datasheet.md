@@ -1,6 +1,6 @@
 # R8032 — Fast 32-bit CPU for the MSX — Datasheet
 
-> **Edition 1.15 · December 29, 2026 · design revision R8032-REV14b**
+> **Edition 1.16 · December 29, 2026 · design revision R8032-REV14c**
 >
 > The R8032 is a 32-bit design: the internal datapath and buses are 32 bits wide, with no 64-bit instructions. REV12 runs the REV6 pipeline (fusion, 1-clock chains) with the REV10 improvements at **35.8 MHz (cartridge, 35.7955 MHz) / 36 MHz (self-test)**, with the REV12g memory system (burst line fills, speculative D-cache reads) and a **mini-FPU** that computes in the MSX BCD double format (section 5.2). With the FPU the clock is 35.8 MHz (cartridge) / 36 MHz (self-test); without it (REV12g) 42.95 / 43.2 MHz, 14/14 on the board.
 
@@ -204,7 +204,14 @@ The set starts from the Z80 and adds extensions through the ED prefix:
   - I/O and system: INW/INL, OUTW/OUTL on port (C); MFCR, MTCR, LDCR, STCR, PGINV, FLUSH, PROT, RESET, STDBY, SCALL, SYSRT, JP USER, FENCE, ISYNC, SVCTX, LDCTX, EXINI;
   - **REV14:** ALU with a 16-bit immediate (ADD, AND, OR, XOR, CP, MULL, LEAL d,a,dd); loads with zero extension (LDZB, LDZW; aliases ZEXB, ZEXW) (REV14b: the bit unit and its instructions — shifts by n, CLZL, POPCL, BSWAP, bit fields, LDSB/LDSW — were removed for area); CMOVL cc; CALLR; DJNZL on any register; LDIRL and FILLL (32-bit words); PUSHM / POPM of a register range; scaled index (IX+rr\*2) / (IX+rr\*4) and LEAL d,(xy+rr[\*4]); MACW / MACL; XADDL; ICINV / DCINV (one cache line); RDCYC (clock counter). ADCW / SUBCW were removed (their slots are MACW / MACL). Word-mode LDIR in native mode (4 bytes per iteration when aligned); MULW / MULL in one micro-operation;
 
-**Reserved opcodes.** The 76 reserved instruction ids (the Q-size forms, WAKE and the FPU instructions the mini-FPU does not have, list in Appendix C) are **undefined ED opcodes**: with CR14.TE = 0 (reset) they execute as a **2-byte NOP**, exactly like an undefined ED opcode on the Z80; with TE = 1 they raise cause 7 (CR12 = 0). Only the two bytes `ED xx` are consumed; the bytes that follow are executed as the next instruction.
+  - **REV14c (opcode compaction):** RDCYC, ICINV, DCINV, LDZB, LDZW and XADDL share the page ED CB; PUSHM and POPM share ED E3; DJNZL moved into the branch page ED 2A. Instructions, lengths and clocks are unchanged; only these encodings changed. ED C5, CC, CD, D5 and E5 are free again.
+
+**Opcode space reserved for the R8064 (REV14c).** Two groups of ED opcodes are kept for the 64-bit R8064, so its integer and FPU instructions can be added without moving any R8032 encoding:
+
+- **Q prefix `ED 05`:** `ED 05 xx ...` is the Q-size (64-bit) form of the ED instruction `ED xx ...` of size L, in the same way as the bank prefixes ED 0B / 0D / 0E (for example `ED 05 C0 --` = ADDQ d,a,b; `ED 05 3A --` = LDQ). One opcode covers every present and future L form. The old one-opcode Q forms ED 2B, 34, 39 and WAKE (ED 23) are free ED opcodes now.
+- **FPU:** the 24 opcodes of the R8064 FPU instructions the mini-FPU does not have (ED 10\~13, 15\~17, 81, 83\~87, 90, 91, 93, 95\~97) keep their R8064 encodings; with the 24 mini-FPU opcodes (section 5.2) they form the full FPU map.
+
+**Reserved opcodes.** The reserved instruction ids (the Q-size forms, WAKE and the FPU instructions the mini-FPU does not have, list in Appendix C) and the Q prefix ED 05 are **undefined ED opcodes** on the R8032: with CR14.TE = 0 (reset) they execute as a **2-byte NOP**, exactly like an undefined ED opcode on the Z80; with TE = 1 they raise cause 7 (CR12 = 0). Only the two bytes `ED xx` are consumed; the bytes that follow are executed as the next instruction.
 
 **Encoding notes**
 
@@ -225,7 +232,7 @@ Opcodes ED 40 to 7F are the instructions inherited from the Z80. `rr` is a regis
 | 02 | CMPW, CMPL rr, rr' |
 | 03 | RETL cc |
 | 04 | RETL |
-| 05 | undefined (was RETQ) |
+| 05 | reserved: **Q prefix** of the R8064 (`ED 05 xx` = Q form of `ED xx`); undefined on the R8032 |
 | 06\~07 | RLCW/RLCL, RRCW/RRCL rr (the B forms are undefined) |
 | 08 nn nn | REV14 CALLR nn (call relative to the next instruction) |
 | 09 | EXINI |
@@ -241,15 +248,15 @@ Opcodes ED 40 to 7F are the instructions inherited from the Z80. `rr` is a regis
 | 20 | LDCR kk, rr |
 | 21 | STCR rr, kk |
 | 22 | SCALL n |
-| 23 | undefined (was WAKE; the R8032 is single-core) |
+| 23 | free (was WAKE; the R8032 is single-core) |
 | 24 | STDBY |
 | 25 | RESET |
 | 26 | CPLB, CPLW, CPLL; NEGB, NEGW, NEGL (3rd byte: size in \[7:6\]) |
 | 27 | INW, INL rr,(C); OUTW, OUTL (C),rr |
 | 28 | SRLW, SRLL rr (SHRW/SHRL) |
 | 29 | SARB u; SARW, SARL rr; SLAW, SLAL rr (SHLW/SHLL); SLAB/SRLB u |
-| 2A | JRW cc,nn; JPL (vv); JPL cc,(vv); JPL cc,nnnn |
-| 2B | undefined (was JPQ nnnnnnnn) |
+| 2A | JRW cc,nn; JPL (vv); JPL cc,(vv); JPL cc,nnnn; REV14c DJNZL rr,nn (3rd byte 11 000 rrr) |
+| 2B | free (was JPQ nnnnnnnn; Q forms now use the prefix ED 05) |
 | 2C | JPL nnnn |
 | 2D | JRW nn |
 | 2E | DJNZW nn |
@@ -258,12 +265,12 @@ Opcodes ED 40 to 7F are the instructions inherited from the Z80. `rr` is a regis
 | 31 | SETL bbbbb,tt |
 | 32 | RESL bbbbb,tt |
 | 33 | BITL bbbbb,tt |
-| 34 | undefined (was CALLQ nnnnnnnn) |
+| 34 | free (was CALLQ nnnnnnnn) |
 | 35 | CALLL nnnn |
 | 36 | REV14 FILLL (32-bit word fill with AX) |
 | 37 | CALLL (rr); CALLL cc,(rr) |
 | 38 | POPL, PUSHL rr |
-| 39 | undefined (was LDQ) |
+| 39 | free (was LDQ) |
 | 3A | LDL: (nnnn),rr; (rr),rr'; rr,(rr'); rr,nnnn; rr,rr'; rr,(nnnn) |
 | 3B | LDW: (nnnn),rr; (rr),rr'; rr,(rr'); rr,nn; rr,rr'; rr,(nnnn) |
 | 3C | DECW, DECL rr; DIVUB, DIVUW, DIVUL |
@@ -298,13 +305,10 @@ Opcodes ED 40 to 7F are the instructions inherited from the Z80. `rr` is a regis
 | C7\~FF (11 bbb 111) | REV13 three-operand XORW, XORL, MULW, MULL d,a,b |
 | DB, EB (11 xxx 011) | REV13 LD r,(xy+rr); LD (xy+rr),r (xxx = IY 011 / IX 101); REV14 LEAL rr,(xy+rr') and LEAL rr,(xy+rr'*4) (kk 10 / 11) |
 | BE, BF | REV14 CMOVL cc,d,a (BE: NZ Z NC C, BF: PO PE P M by kk) |
-| C5 | REV14 XADDL rr,(rr') |
 | C8, CA, CE | REV14 ALU with a 16-bit immediate: ADDW ADDL CPW CPL / ANDW ANDL ORW ORL / XORW XORL LEAL MULL (kk ddd aaa nn nn) |
-| CB | REV14 RDCYC d (kk = 11) |
-| CC | REV14 LDZB, LDZW d,(a) (kk 00 / 10) |
-| CD | REV14 ICINV (rr), DCINV (rr) |
-| D5 | REV14 DJNZL rr,nn |
-| E3, E5 | REV14 PUSHM / POPM first,last (3rd byte 00 fff lll) |
+| CB | REV14c page: LDZB d,(a) (kk 00), XADDL d,(a) (kk 01), LDZW d,(a) (kk 10); kk 11: RDCYC d (aaa 000), ICINV (a) (ddd 001), DCINV (a) (ddd 110) |
+| E3 | REV14c PUSHM / POPM first,last (3rd byte 0k fff lll: k 0 PUSHM, 1 POPM) |
+| C5, CC, CD, D5, E5 | free (REV14c; were XADDL, LDZB/LDZW, ICINV/DCINV, DJNZL, POPM) |
 | F4, F5 | REV14 LDW (xy+rr*2), LDL (xy+rr*4), load and store |
 
 | DC, EC (11 xxx 100) | REV13 LDW/LDL rr,(xy+rr') and (xy+rr'),rr |
@@ -315,17 +319,19 @@ Opcodes ED 40 to 7F are the instructions inherited from the Z80. `rr` is a regis
 | DD | LDW, LDL with (IX+dd), register or immediate |
 | FD | LDW, LDL with (IY+dd), register or immediate |
 
-**Free ED opcodes** (REV13, from the RTL decode ROMs, `rom_ed_a.mem` / `rom_ed_b.mem`; a free opcode runs as a 2-byte NOP, or raises cause 7 with CR14.TE = 1):
+**Free ED opcodes** (REV14c, from the RTL decode ROMs, `rom_ed_a.mem` / `rom_ed_b.mem`; a free opcode runs as a 2-byte NOP, or raises cause 7 with CR14.TE = 1):
 
 | Status | Second byte after ED |
 | --- | --- |
-| **Free (10)** | BD, CF, D3, ED, F0, F1, F2, F6, F7, FB (REV14b: BD, F0, F2, F6, F7, FB freed again with the bit unit) |
-| Undefined, kept for the R8064 (24; do not use) | 05, 2B, 34, 39 (old 64-bit Q forms of the R8064); 23 (WAKE); 10\~13, 15\~17, 81, 83\~87, 90, 91, 93, 95\~97 (R8064 FPU opcodes not in the mini-FPU) |
+| **Free (19)** | 23, 2B, 34, 39, BD, C5, CC, CD, CF, D3, D5, E5, ED, F0, F1, F2, F6, F7, FB (REV14b: BD, F0, F2, F6, F7, FB freed with the bit unit; REV14c: 23, 2B, 34, 39 freed by the Q prefix, C5, CC, CD, D5, E5 by the compaction) |
+| Reserved for the R8064 (25; do not use) | 05 (Q prefix: 64-bit forms); 10\~13, 15\~17, 81, 83\~87, 90, 91, 93, 95\~97 (R8064 FPU opcodes not in the mini-FPU) |
 | Not in the ROM, but taken | 0B, 0D, 0E (bank prefixes, handled before the ROM) |
 
-REV13 used the free columns 11 bbb 000 / 010 / 110 / 111 (three-operand ALU), DB/EB and DC/EC (`(xy+rr)`) and A7 (`(PC+dd)`), and freed ED 36 (the two-operand XORW/XORL). The decoder pages of the new forms are logic (`r8032_rom_bx`, pages 33\~39), not BSRAM. REV14 pages 40\~56 are logic too (5-bit page index); ICINV/DCINV use BSRAM page 16, which was unused.
+REV13 used the free columns 11 bbb 000 / 010 / 110 / 111 (three-operand ALU), DB/EB and DC/EC (`(xy+rr)`) and A7 (`(PC+dd)`), and freed ED 36 (the two-operand XORW/XORL). The decoder pages of the new forms are logic (`r8032_rom_bx`, pages 33\~39), not BSRAM. REV14 pages 40\~56 are logic too (5-bit page index). REV14c packs the REV14 forms into pages 40 (ED CB) and 51 (ED E3) and the BSRAM page 10 (ED 2A); pages 16, 50 and 52 are empty again.
 
-Many used second bytes still leave third bytes free (ROM_B pages), so new forms can be added without a new second byte. The largest: ED 03 (RETL cc) 248 of 256 free; ED 38 (PUSHL/POPL) 244; ED AE, AF 248; ED 3D 238; ED 06, 07, 28, 3F 237; ED 26 234; ED 27, 3E 232; ED 3C 226; ED 37, AC, AD, DD, FD 220; ED 29 218; ED A7 212; ED BC 194; ED 2F 192; ED 2A 186; ED 02 184; ED DB, EB 172; ED 3A, 3B 130; ED 30\~33 128 each; each three-operand column byte 112; ED 20 / 21 64 each.
+The REV13 forms were not moved: the three-operand columns 11 bbb 000 / 010 / 110 / 111 keep the third register in the second byte and already reuse the codes 001 and 110, which are not registers, for the immediate forms (ED C8, CA, CE); (xy+rr), the scaled index and CMOVL fill their third bytes. Packing them further would need a fourth byte, so they keep their length and speed.
+
+Many used second bytes still leave third bytes free (ROM_B pages), so new forms can be added without a new second byte. The largest: ED 03 (RETL cc) 248 of 256 free; ED 38 (PUSHL/POPL) 244; ED AE, AF 248; ED 3D 238; ED 06, 07, 28, 3F 237; ED 26 234; ED 27, 3E 232; ED 3C 226; ED 37, AC, AD, DD, FD 220; ED 29 218; ED A7 212; ED BC 194; ED 2F 192; ED 2A 180; ED E3 214; ED CB 130; ED 02 184; ED DB, EB 172; ED 3A, 3B 130; ED 30\~33 128 each; each three-operand column byte 112; ED 20 / 21 64 each.
 
 ### 5.2 Mini-FPU (MSX BCD doubles)
 
@@ -723,6 +729,7 @@ All results below come from the R8032 regression (`modules/rt_core.sh`, iverilog
 | **Board (Tang Nano 20K)** | `r8032_selftest.fs` at 43.2 MHz, 7 MB SDRAM test; clock counts within 0.02 % of the simulation, Z80-mode sieve identical (34,174,761) | **14 / 14 OK** |
 | REV13 forms | random native programs with the three-operand ALU, MUL, (xy+rr), (PC+dd) (seeds 101–120, 201–203, vectors p1/p2, step by step and free-running); `s_rev13` (`bench32_7.asm` on the full SoC, result checked against a Python model); `verify_rom.py` 459 forms; R8032AS crosstest | 0 divergences; all OK |
 | REV14 forms | random native programs with every REV14 instruction and the word-mode LDIR rule in the model (seeds 1–24, the regression seeds 101–120 and vectors p1/p2, step by step and free-running); `s_rev14` (`bench32_8.asm` on the full SoC, 24 self-checks: ICINV on self-modifying code, word LDIR through the caches, RDCYC, …); `verify_rom.py` 623 forms; R8032AS crosstest | 0 divergences; 24 / 24; all OK |
+| REV14c encodings | full `rt_core.sh` regression with the new decode ROMs (random seeds 101–120 and 1–8, vectors p1/p2 regenerated, `s_rev14` with `bench32_8.asm` reassembled); `verify_rom.py` 566 forms; R8032AS crosstest | 0 divergences; 000F; all OK |
 | MSX software | R8032.COM: 17 cases against the cartridge model; R8032AS: ROM check (every extension form against the RTL decode ROMs), Z80 base set identical to sjasmplus, 11,255 extension lines cross-checked between the MSX program and the PC assembler, `/G` send-and-run | all OK |
 
 **Open items.**
@@ -786,6 +793,7 @@ The MSX slot bus is 5 V TTL; the V9968\_Cartridge board uses three SN74LVC8T245 
 | R8032-REV13 | 2026-12-29 | Three-operand 16/32-bit ALU `op d, a, b` (ADD, ADC, SUB, SUBC, AND, OR, XOR, MUL: ED 11 bbb ccc · kk ddd aaa); the two-operand ALU forms are removed (ED 36 freed; the assembler keeps `op d, b` as `op d, d, b`); `(IX+rr)` / `(IY+rr)` (ED DC/EC W/L, DB/EB 8-bit) and `(PC+dd)` (ED A7) addressing, `LEAL rr,(PC+dd)`; register-file index 31 reads as the next PC; decoder pages 33\~39 in logic. Same clock counts for the former forms |
 | R8032-REV14 | 2026-12-29 | Modern instructions (ids 319–430): shifts / rotates by n or by a register, CLZL, POPCL, BSWAP, BFEXT/BFEXS/BFINS, ALU with a 16-bit immediate, LEAL d,a,dd, LDZB/LDSB/LDZW/LDSW, CMOVL, CALLR, DJNZL, LDIRL, FILLL, PUSHM/POPM, (xy+rr\*2/\*4), LEAL d,(xy+rr[\*4]), MACW/MACL, XADDL, ICINV/DCINV, RDCYC; bit unit in X3 (result from M); word-mode LDIR (native, 9.2 → 2.4 clocks per byte); MULW/MULL one micro-operation (8.56 → 4.77 clocks); LD r,(xy+rr) one micro-operation less; ADCW/SUBCW removed; decoder logic pages 40\~56 |
 | R8032-REV14b | 2026-12-29 | Bit unit removed for area (shifts by n, CLZL, POPCL, BSWAP, bit fields, LDSB/LDSW); open-source flow 23,641 → 21,919 LUT4 (REV13: 21,749) |
+| R8032-REV14c | 2026-12-29 | Opcode space for the R8064: ED 05 = Q prefix (64-bit forms), R8064 FPU opcodes kept; REV14 forms packed into ED CB, E3 and 2A (LDZB/LDZW, XADDL, ICINV/DCINV, POPM, DJNZL re-encoded); 19 free ED opcodes |
 | R8032-REV12x | 2026-12-15 | Compact FPU: FDIV tries 5B, 2B, 2B, B per quotient digit (2B and 5B precomputed) and rejects a trial on the top 4 digits without a pass: 537 → 353 clocks average with 14 random digits (max. 977 → 464); +205 LUT, +16 ALU, +135 FF (Yosys); tan 1.10×, atan 1.16×, ln 1.11× faster than REV12w |
 | R8032-REV12w | 2026-12-15 | Compact FPU: FMUL with decimal Booth recoding (a multiplier digit above 5 = subtractions + a carry): about 1.7× faster (14 random digits: 352 → 212 clocks average); +49 LUT, +20 ALU; sin / cos 1.7×, tan 1.5×, atan 1.2×, ln 1.23× faster in software |
 | R8032-REV12v | 2026-12-15 | FADDK / FSUBK: k = A is signed (−128…127), so they also scale by 10^+k |
@@ -807,6 +815,7 @@ The MSX slot bus is 5 V TTL; the V9968\_Cartridge board uses three SN74LVC8T245 
 | Datasheet 1.13 | 2026-12-29 | REV13: three-operand ALU, (xy+rr), (PC+dd), LEAL; free ED opcodes; block-instruction clocks; 35.8 MHz default clock |
 | Datasheet 1.14 | 2026-12-29 | REV14: new instructions (section 5, 5.1, Appendix A.1), timings (6.2), free ED opcodes, verification |
 | Datasheet 1.15 | 2026-12-29 | REV14b: bit unit removed |
+| Datasheet 1.16 | 2026-12-29 | REV14c: reserved R8064 opcode space (Q prefix, FPU), compacted opcode map, free ED opcodes |
 
 ## 15. Multitasking
 

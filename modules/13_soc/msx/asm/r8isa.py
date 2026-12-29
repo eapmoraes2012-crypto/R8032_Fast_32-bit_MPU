@@ -195,7 +195,7 @@ for m, c, i in (('FLDM', 0x50, 299), ('FSTM', 0x51, 300), ('FSPM', 0x52, 301)): 
 
 # ======================================================================= REV14: modern instructions
 # REV14b: the bit unit (shifts by n, CLZL, POPCL, BSWAP, bit fields, LDSB/LDSW, SEXB/SEXW) was removed for area; RDCYC d remains
-X('RDCYC', 'rr', 'E CB C0|1<<3', 322)
+X('RDCYC', 'rr', 'E CB C0|1<<3', 322)   # REV14c: page CB = LDZB 00, XADDL 01, LDZW 10, RDCYC / ICINV / DCINV 11
 # ALU with a 16-bit immediate (L: ADD / CP / LEAL / MUL sign-extend it, AND / OR / XOR zero-extend it); "op d,nn" = "op d,d,nn"
 for mn, b2, kk, i in (('ADDW', 0xC8, 0, 323), ('ADDL', 0xC8, 1, 324), ('ANDW', 0xCA, 0, 327), ('ANDL', 0xCA, 1, 328), ('ORW', 0xCA, 2, 329),
                       ('ORL', 0xCA, 3, 330), ('XORW', 0xCE, 0, 331), ('XORL', 0xCE, 1, 332), ('LEAL', 0xCE, 2, 333), ('MULL', 0xCE, 3, 334)):
@@ -208,14 +208,14 @@ X('ZEXB', 'rr', 'E CA 40|1<<3|1 FF 00', 328); X('ZEXW', 'rr', 'E CA 40|1<<3|1 FF
 for c, ccn in enumerate(('NZ', 'Z', 'NC', 'C', 'PO', 'PE', 'P', 'M')):
     X('CMOVL', ccn + ',rr,rr', 'E %02X %02X|2<<3|3' % (0xBE + (c >> 2), (c & 3) << 6), 351 + c)
 # loads with zero extension to 32 bits
-for k, mn in ((0, 'LDZB'), (2, 'LDZW')): X(mn, 'rr,(rr)', 'E CC %02X|1<<3|2' % (k << 6), 359 + k)
+for k, mn in ((0, 'LDZB'), (2, 'LDZW')): X(mn, 'rr,(rr)', 'E CB %02X|1<<3|2' % (k << 6), 359 + k)
 # PUSHM / POPM first,last (order AX BC DE HL IX IY; first <= last), or one register
 NMS = ['AX', 'BC', 'DE', 'HL', 'IX', 'IY']; ODC = [7, 0, 2, 4, 5, 3]; j = 0
 for f in range(6):
     for l in range(f, 6):
-        for mn, b2, base in (('PUSHM', 0xE3, 363), ('POPM', 0xE5, 384)):
-            X(mn, '%s,%s' % (NMS[f], NMS[l]), 'E %02X %02X' % (b2, ODC[f] << 3 | ODC[l]), base + j)
-            if f == l: X(mn, NMS[f], 'E %02X %02X' % (b2, ODC[f] << 3 | ODC[l]), base + j)
+        for mn, b2, base in (('PUSHM', 0x00, 363), ('POPM', 0x40, 384)):
+            X(mn, '%s,%s' % (NMS[f], NMS[l]), 'E E3 %02X' % (b2 | ODC[f] << 3 | ODC[l]), base + j)
+            if f == l: X(mn, NMS[f], 'E E3 %02X' % (b2 | ODC[f] << 3 | ODC[l]), base + j)
         j += 1
 # scaled index: LDW (IX+rr*2) / LDL (IX+rr*4), b3 = kk bbb ddd (kk: ld IX, st IX, ld IY, st IY); LEAL d,(xy+rr) / (xy+rr*4)
 for x, q in (('IX', 0), ('IY', 2)):
@@ -224,7 +224,7 @@ for x, q in (('IX', 0), ('IY', 2)):
 for x, xb in (('IX', 5), ('IY', 3)):
     X('LEAL', 'rr,(%s+rr)' % x, 'E %02X 80|1|2<<3' % (0xC3 | xb << 3), 425); X('LEAL', 'rr,(%s+rr*4)' % x, 'E %02X C0|1|2<<3' % (0xC3 | xb << 3), 426)
 # cache lines, relative call, block word copy / fill, atomic add, DJNZ on any register, multiply-accumulate
-X('ICINV', '(rr)', 'E CD 00|1', 416); X('DCINV', '(rr)', 'E CD 40|1', 417)
+X('ICINV', '(rr)', 'E CB C8|1', 416); X('DCINV', '(rr)', 'E CB F0|1', 417)
 X('CALLR', 'ee', 'E 08 R1:2', 418); X('LDIRL', '', 'E 0F', 419); X('FILLL', '', 'E 36', 420)
-X('XADDL', 'rr,(rr)', 'E C5 00|1<<3|2', 421); X('DJNZL', 'rr,ee', 'E D5 00|1 R2:2', 422)
+X('XADDL', 'rr,(rr)', 'E CB 40|1<<3|2', 421); X('DJNZL', 'rr,ee', 'E 2A C0|1 R2:2', 422)
 X('MACW', 'rr,rr,rr', 'E C2|3<<3 00|1<<3|2', 423); X('MACL', 'rr,rr,rr', 'E C2|3<<3 80|1<<3|2', 424)

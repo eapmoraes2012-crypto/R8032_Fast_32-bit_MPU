@@ -502,6 +502,25 @@ but that is an estimate, not a measurement. To reproduce: `cd 13_soc/sim/dhry &&
   8.07× the R800 mode. REV12x is the new stable base.
 
 
+## REV14c (2026-12-29): opcode space for the R8064 and compaction
+
+**Reserved for the R8064.** `ED 05` is the **Q prefix**: `ED 05 xx ...` is the 64-bit (Q) form of the L-size instruction `ED xx ...`, like the bank prefixes ED 0B / 0D / 0E (undefined on the R8032). One opcode covers every Q form, so the old one-opcode Q forms ED 2B, 34, 39 and WAKE (ED 23) are free. The 24 R8064 FPU opcodes the mini-FPU does not have keep their R8064 encodings (reserved).
+
+**Compaction of the REV14 forms** (same instructions, lengths, micro-operations and clocks; only these encodings changed):
+
+| Instruction | REV14 / 14b | REV14c |
+| --- | --- | --- |
+| LDZB / LDZW d,(a) | ED CC 00/10 ddd aaa | ED CB 00/10 ddd aaa |
+| XADDL d,(a) | ED C5 00 ddd aaa | ED CB 01 ddd aaa |
+| RDCYC d | ED CB 11 ddd 000 | unchanged |
+| ICINV (a) / DCINV (a) | ED CD 00/01 000 aaa | ED CB 11 001 aaa / 11 110 aaa |
+| PUSHM / POPM f,l | ED E3 / E5 00 fff lll | ED E3 00 / 01 fff lll |
+| DJNZL r,nn | ED D5 00 000 rrr nn nn | ED 2A 11 000 rrr nn nn |
+
+Free ED opcodes: 10 → **19** (23, 2B, 34, 39, BD, C5, CC, CD, CF, D3, D5, E5, ED, F0, F1, F2, F6, F7, FB); reserved for the R8064: 25 (ED 05 and the FPU opcodes). The REV13 three-operand columns, (xy+rr), the scaled index and CMOVL were not moved: they already fill their second and third bytes, and packing them further would need a fourth byte (slower decode). Decoder pages 16, 50 and 52 are empty again; RTL unchanged except the generated decode ROMs.
+
+Verification: full regression `rt_core.sh` (modules 09, 10 and 13, random R8032 seeds 101–120 and 1–8, vectors p1/p2 regenerated, random Z80 seeds 1–100, benchmarks, monitor, cartridge, `s_rev13` 5858 OK, `s_rev14` 000F OK with `bench32_8.asm` reassembled); `verify_rom.py` 566 forms, R8032AS crosstest and `/G`: all OK.
+
 ## REV14b (2026-12-29): bit unit removed (area)
 
 The bit unit `r8032_bitu` was the largest REV14 block (Yosys, block alone: about 936 LUTs + 508 ALU; the shifter about 560 LUTs, the bit-field masks about 190 LUTs + 485 ALU). It is removed together with the instructions that used it:

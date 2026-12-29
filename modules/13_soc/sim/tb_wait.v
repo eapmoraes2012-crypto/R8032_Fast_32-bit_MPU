@@ -70,19 +70,19 @@ module tb_wait;
         15: begin emit(8'hED); emit(8'hA7); emit(8'h14); emit(8'h00); emit(8'h02); NI = NI + 1; end   // LEAL HL,(PC+200h)
         16: begin emit(8'hED); emit(8'hDD); emit(8'h86); emit(8'h10); emit(8'h00); NI = NI + 1; end   // LDL HL,(IX+10h) (for comparison)
         17: begin emit(8'hED); emit(8'hEC); emit(8'hC4); NI = NI + 1; end       // LDL (IX+BC),HL
-        18: begin emit(8'hED); emit(8'hCC); emit(8'hA2); NI = NI + 1; end       // REV14: LDZW HL,(DE)
+        18: begin emit(8'hED); emit(8'hCB); emit(8'hA2); NI = NI + 1; end       // REV14: LDZW HL,(DE)
         19: begin emit(8'hED); emit(8'hCB); emit(8'hE0); NI = NI + 1; end       // RDCYC HL
         20: begin emit(8'hED); emit(8'hC8); emit(8'h62); emit(8'h34); emit(8'h12); NI = NI + 1; end   // ADDL HL,DE,1234h
         21: begin emit(8'hED); emit(8'hBE); emit(8'h62); NI = NI + 1; end       // CMOVL NZ,HL,DE
         22: begin emit(8'hED); emit(8'hC2); emit(8'hA2); NI = NI + 1; end       // MACL HL,DE,BC
-        23: begin emit(8'hED); emit(8'hCC); emit(8'h22); NI = NI + 1; end       // LDZB HL,(DE)
+        23: begin emit(8'hED); emit(8'hCB); emit(8'h22); NI = NI + 1; end       // LDZB HL,(DE)
         24: begin emit(8'hED); emit(8'hF5); emit(8'h04); NI = NI + 1; end       // LDL HL,(IX+BC*4)
-        25: begin emit(8'hED); emit(8'hE3); emit(8'h03); emit(8'hED); emit(8'hE5); emit(8'h03); NI = NI + 2; end   // PUSHM BC,IY ; POPM BC,IY
+        25: begin emit(8'hED); emit(8'hE3); emit(8'h03); emit(8'hED); emit(8'hE3); emit(8'h43); NI = NI + 2; end   // PUSHM BC,IY ; POPM BC,IY
         26, 27: begin emit(8'h21); emit(8'h00); emit(kind == 26 ? 8'h04 : 8'h04); if (kind == 27) by[p-2] = 8'h01; emit(8'h11); emit(8'h00); emit(8'h08); emit(8'h01); emit(8'h00); emit(8'h01);
                 emit(8'hED); emit(8'hB0); NI = NI + 4; end                      // LD HL,0400h/0500h ; LD DE,0800h ; LD BC,256 ; LDIR (26: word mode, 27: HL odd -> byte mode)
         28: begin emit(8'h21); emit(8'h00); emit(8'h04); emit(8'h11); emit(8'h00); emit(8'h08); emit(8'h01); emit(8'h40); emit(8'h00);
                 emit(8'hED); emit(8'h0F); NI = NI + 4; end                      // LDIRL, 64 words
-        29: begin emit(8'hED); emit(8'hC5); emit(8'h22); NI = NI + 1; end       // XADDL HL,(DE)
+        29: begin emit(8'hED); emit(8'hCB); emit(8'h62); NI = NI + 1; end       // XADDL HL,(DE)
         endcase
     end endtask
     initial begin

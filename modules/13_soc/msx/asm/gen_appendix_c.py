@@ -49,7 +49,8 @@ L = ['# R8032 — Datasheet — Appendix C: complete list of the ED-page extensi
 for mn, ops, e, ln, i in rows:
     L.append('| %s | %s | %s | %d | %d | %s |' % (mn, ops.replace('|', '\\|') or '—', e, ln, i, names.get(i, '').replace('|', '\\|')))
 L += ['', '## Reserved instruction ids', '',
-      'The Q-size (64-bit) ids, WAKE (removed in REV7b: the R8032 is single-core) and the FPU instructions the REV12h mini-FPU does not have. They decode as undefined ED opcodes: a 2-byte NOP with CR14.TE = 0, or the cause-7 exception (CR12 = 0) with TE = 1.', '',
+      'The Q-size (64-bit) ids, WAKE (removed in REV7b: the R8032 is single-core) and the FPU instructions the REV12h mini-FPU does not have. They decode as undefined ED opcodes: a 2-byte NOP with CR14.TE = 0, or the cause-7 exception (CR12 = 0) with TE = 1.',
+      'REV14c: the Q forms are reserved through the **Q prefix ED 05** (`ED 05 xx ...` = Q form of `ED xx ...`, R8064 only), so their old single opcodes (ED 2B, 34, 39) and WAKE (ED 23) are free ED opcodes; the FPU opcodes stay reserved (datasheet section 5.1).', '',
       '| id | Group | Reserved form |', '| --- | --- | --- |']
 for l in open(os.path.join(SIM9, 'removed_ids.txt')).read().split('\n')[1:]:
     if l.strip():

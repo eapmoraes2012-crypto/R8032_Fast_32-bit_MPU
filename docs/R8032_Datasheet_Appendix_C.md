@@ -57,7 +57,7 @@ R8032 decode ROMs of the RTL (every form decodes to the listed id and length; ev
 | CPLW | rr | [pfx] ED 26 48+op1 | 3 | 169 | CPLW rr |
 | CPW | rr,nn | [pfx] ED C8 80+op1 imm16 | 5 | 325 | CPW rr, nn |
 | CPW | rr,rr | [pfx] ED 02 00+op1<<3+op2 | 3 | 37 | CPW rr, rr’ |
-| DCINV | (rr) | [pfx] ED CD 40+op1 | 3 | 417 | DCINV (rr) |
+| DCINV | (rr) | [pfx] ED CB F0+op1 | 3 | 417 | DCINV (rr) |
 | DECL | rr | [pfx] ED 3C 41+op1<<3 | 3 | 8 | DECL rr |
 | DECW | rr | [pfx] ED 3C 01+op1<<3 | 3 | 7 | DECW rr |
 | DIVSB | AX,r | [pfx] ED 3D 08+op2 | 3 | 10 | DIVSB AX, t |
@@ -74,12 +74,12 @@ R8032 decode ROMs of the RTL (every form decodes to the listed id and length; ev
 | DIVUL | rr | [pfx] ED 3C 88+op1 | 3 | 16 | DIVUL DE:AX, rr |
 | DIVUW | DE:AX,rr | [pfx] ED 3C 48+op2 | 3 | 15 | DIVUW DE:AX, rr |
 | DIVUW | rr | [pfx] ED 3C 48+op1 | 3 | 15 | DIVUW DE:AX, rr |
-| DJNZL | rr,ee | [pfx] ED D5 00+op1 rel16 | 5 | 422 | DJNZL rr, nn |
+| DJNZL | rr,ee | [pfx] ED 2A C0+op1 rel16 | 5 | 422 | DJNZL rr, nn |
 | DJNZW | ee | [pfx] ED 2E rel16 | 4 | 132 | DJNZW nn |
 | EXINI | — | [pfx] ED 09 | 2 | 291 | EXINI |
 | FENCE | — | [pfx] ED A5 | 2 | 184 | FENCE |
 | FLUSH | — | [pfx] ED 94 | 2 | 53 | FLUSH |
-| ICINV | (rr) | [pfx] ED CD 00+op1 | 3 | 416 | ICINV (rr) |
+| ICINV | (rr) | [pfx] ED CB C8+op1 | 3 | 416 | ICINV (rr) |
 | INCL | rr | [pfx] ED 3E 41+op1<<3 | 3 | 19 | INCL rr |
 | INCW | rr | [pfx] ED 3E 01+op1<<3 | 3 | 18 | INCW rr |
 | INL | rr,(C) | [pfx] ED 27 41+op1<<3 | 3 | 164 | INL rr, (C) |
@@ -139,8 +139,8 @@ R8032 decode ROMs of the RTL (every form decodes to the listed id and length; ev
 | LDW | rr,(rr) | [pfx] ED 3B 00+op1<<3+op2 | 3 | 75 | LDW rr, (rr’) |
 | LDW | rr,nn | [pfx] ED 3B 41+op1<<3 imm16 | 5 | 76 | LDW rr, nn |
 | LDW | rr,rr | [pfx] ED 3B 40+op1<<3+op2 | 3 | 77 | LDW rr, rr’ |
-| LDZB | rr,(rr) | [pfx] ED CC 00+op1<<3+op2 | 3 | 359 | LDZB rr, (rr’) |
-| LDZW | rr,(rr) | [pfx] ED CC 80+op1<<3+op2 | 3 | 361 | LDZW rr, (rr’) |
+| LDZB | rr,(rr) | [pfx] ED CB 00+op1<<3+op2 | 3 | 359 | LDZB rr, (rr’) |
+| LDZW | rr,(rr) | [pfx] ED CB 80+op1<<3+op2 | 3 | 361 | LDZW rr, (rr’) |
 | LEAL | rr,(IX+rr) | [pfx] ED EB 80+op1+op2<<3 | 3 | 425 | LEAL rr, (xy+rr’) |
 | LEAL | rr,(IX+rr*4) | [pfx] ED EB C0+op1+op2<<3 | 3 | 426 | LEAL rr, (xy+rr’*4) |
 | LEAL | rr,(IY+rr) | [pfx] ED DB 80+op1+op2<<3 | 3 | 425 | LEAL rr, (xy+rr’) |
@@ -187,33 +187,33 @@ R8032 decode ROMs of the RTL (every form decodes to the listed id and length; ev
 | OUTW | (C),rr | [pfx] ED 27 06+op2<<3 | 3 | 166 | OUTW (C), rr |
 | PGINV | (rr) | [pfx] ED C4+op1<<3 | 2 | 186 | PGINV (uu) |
 | POPL | rr | [pfx] ED 38 08+op1 | 3 | 103 | POPL rr |
-| POPM | AX | [pfx] ED E5 3F | 3 | 384 | POPM AX-AX |
-| POPM | AX,AX | [pfx] ED E5 3F | 3 | 384 | POPM AX-AX |
-| POPM | AX,BC | [pfx] ED E5 38 | 3 | 385 | POPM AX-BC |
-| POPM | AX,DE | [pfx] ED E5 3A | 3 | 386 | POPM AX-DE |
-| POPM | AX,HL | [pfx] ED E5 3C | 3 | 387 | POPM AX-HL |
-| POPM | AX,IX | [pfx] ED E5 3D | 3 | 388 | POPM AX-IX |
-| POPM | AX,IY | [pfx] ED E5 3B | 3 | 389 | POPM AX-IY |
-| POPM | BC | [pfx] ED E5 00 | 3 | 390 | POPM BC-BC |
-| POPM | BC,BC | [pfx] ED E5 00 | 3 | 390 | POPM BC-BC |
-| POPM | BC,DE | [pfx] ED E5 02 | 3 | 391 | POPM BC-DE |
-| POPM | BC,HL | [pfx] ED E5 04 | 3 | 392 | POPM BC-HL |
-| POPM | BC,IX | [pfx] ED E5 05 | 3 | 393 | POPM BC-IX |
-| POPM | BC,IY | [pfx] ED E5 03 | 3 | 394 | POPM BC-IY |
-| POPM | DE | [pfx] ED E5 12 | 3 | 395 | POPM DE-DE |
-| POPM | DE,DE | [pfx] ED E5 12 | 3 | 395 | POPM DE-DE |
-| POPM | DE,HL | [pfx] ED E5 14 | 3 | 396 | POPM DE-HL |
-| POPM | DE,IX | [pfx] ED E5 15 | 3 | 397 | POPM DE-IX |
-| POPM | DE,IY | [pfx] ED E5 13 | 3 | 398 | POPM DE-IY |
-| POPM | HL | [pfx] ED E5 24 | 3 | 399 | POPM HL-HL |
-| POPM | HL,HL | [pfx] ED E5 24 | 3 | 399 | POPM HL-HL |
-| POPM | HL,IX | [pfx] ED E5 25 | 3 | 400 | POPM HL-IX |
-| POPM | HL,IY | [pfx] ED E5 23 | 3 | 401 | POPM HL-IY |
-| POPM | IX | [pfx] ED E5 2D | 3 | 402 | POPM IX-IX |
-| POPM | IX,IX | [pfx] ED E5 2D | 3 | 402 | POPM IX-IX |
-| POPM | IX,IY | [pfx] ED E5 2B | 3 | 403 | POPM IX-IY |
-| POPM | IY | [pfx] ED E5 1B | 3 | 404 | POPM IY-IY |
-| POPM | IY,IY | [pfx] ED E5 1B | 3 | 404 | POPM IY-IY |
+| POPM | AX | [pfx] ED E3 7F | 3 | 384 | POPM AX-AX |
+| POPM | AX,AX | [pfx] ED E3 7F | 3 | 384 | POPM AX-AX |
+| POPM | AX,BC | [pfx] ED E3 78 | 3 | 385 | POPM AX-BC |
+| POPM | AX,DE | [pfx] ED E3 7A | 3 | 386 | POPM AX-DE |
+| POPM | AX,HL | [pfx] ED E3 7C | 3 | 387 | POPM AX-HL |
+| POPM | AX,IX | [pfx] ED E3 7D | 3 | 388 | POPM AX-IX |
+| POPM | AX,IY | [pfx] ED E3 7B | 3 | 389 | POPM AX-IY |
+| POPM | BC | [pfx] ED E3 40 | 3 | 390 | POPM BC-BC |
+| POPM | BC,BC | [pfx] ED E3 40 | 3 | 390 | POPM BC-BC |
+| POPM | BC,DE | [pfx] ED E3 42 | 3 | 391 | POPM BC-DE |
+| POPM | BC,HL | [pfx] ED E3 44 | 3 | 392 | POPM BC-HL |
+| POPM | BC,IX | [pfx] ED E3 45 | 3 | 393 | POPM BC-IX |
+| POPM | BC,IY | [pfx] ED E3 43 | 3 | 394 | POPM BC-IY |
+| POPM | DE | [pfx] ED E3 52 | 3 | 395 | POPM DE-DE |
+| POPM | DE,DE | [pfx] ED E3 52 | 3 | 395 | POPM DE-DE |
+| POPM | DE,HL | [pfx] ED E3 54 | 3 | 396 | POPM DE-HL |
+| POPM | DE,IX | [pfx] ED E3 55 | 3 | 397 | POPM DE-IX |
+| POPM | DE,IY | [pfx] ED E3 53 | 3 | 398 | POPM DE-IY |
+| POPM | HL | [pfx] ED E3 64 | 3 | 399 | POPM HL-HL |
+| POPM | HL,HL | [pfx] ED E3 64 | 3 | 399 | POPM HL-HL |
+| POPM | HL,IX | [pfx] ED E3 65 | 3 | 400 | POPM HL-IX |
+| POPM | HL,IY | [pfx] ED E3 63 | 3 | 401 | POPM HL-IY |
+| POPM | IX | [pfx] ED E3 6D | 3 | 402 | POPM IX-IX |
+| POPM | IX,IX | [pfx] ED E3 6D | 3 | 402 | POPM IX-IX |
+| POPM | IX,IY | [pfx] ED E3 6B | 3 | 403 | POPM IX-IY |
+| POPM | IY | [pfx] ED E3 5B | 3 | 404 | POPM IY-IY |
+| POPM | IY,IY | [pfx] ED E3 5B | 3 | 404 | POPM IY-IY |
 | PROT | =0 | [pfx] ED 00 | 2 | 176 | PROT |
 | PROT | =1 | [pfx] ED 01 | 2 | 176 | PROT |
 | PROT | OFF | [pfx] ED 00 | 2 | 176 | PROT |
@@ -286,7 +286,7 @@ R8032 decode ROMs of the RTL (every form decodes to the listed id and length; ev
 | SUBW | rr,rr,rr | [pfx] ED C0+op3<<3 80+op1<<3+op2 | 3 | 34 | SUBW rr, rr’, rr’’ |
 | SVCTX | (rr) | [pfx] ED AE 08+op1 | 3 | 191 | SVCTX (uu) |
 | SYSRT | — | [pfx] ED A4 | 2 | 183 | SYSRT |
-| XADDL | rr,(rr) | [pfx] ED C5 00+op1<<3+op2 | 3 | 421 | XADDL rr, (rr’) |
+| XADDL | rr,(rr) | [pfx] ED CB 40+op1<<3+op2 | 3 | 421 | XADDL rr, (rr’) |
 | XCHGL | rr,(rr) | [pfx] ED AC 00+op1<<3+op2 | 3 | 187 | XCHGL rr, (rr’) |
 | XORL | rr,nn | [pfx] ED CE 40+op1<<3+op1 imm16 | 5 | 332 | XORL rr, rr’, nn |
 | XORL | rr,rr | [pfx] ED C7+op2<<3 40+op1<<3+op1 | 3 | 114 | XORL rr, rr’, rr’’ |
@@ -304,6 +304,7 @@ R8032 decode ROMs of the RTL (every form decodes to the listed id and length; ev
 ## Reserved instruction ids
 
 The Q-size (64-bit) ids, WAKE (removed in REV7b: the R8032 is single-core) and the FPU instructions the REV12h mini-FPU does not have. They decode as undefined ED opcodes: a 2-byte NOP with CR14.TE = 0, or the cause-7 exception (CR12 = 0) with TE = 1.
+REV14c: the Q forms are reserved through the **Q prefix ED 05** (`ED 05 xx ...` = Q form of `ED xx ...`, R8064 only), so their old single opcodes (ED 2B, 34, 39) and WAKE (ED 23) are free ED opcodes; the FPU opcodes stay reserved (datasheet section 5.1).
 
 | id | Group | Reserved form |
 | --- | --- | --- |

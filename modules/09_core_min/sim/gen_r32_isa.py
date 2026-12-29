@@ -119,22 +119,34 @@ def kpage(p, ids, ok_d=R6, ok_a=R6):            # b3 = kk ddd aaa: ids[kk] (None
 OD = [7, 0, 2, 4, 5, 3]                          # PUSHM / POPM order: AX BC DE HL IX IY
 RNG = [(f, l) for f in range(6) for l in range(f, 6)]
 # REV14b: the bit unit was removed (area): no shifts by n, CLZL, POPCL, BSWAP, bit fields, LDSB/LDSW; pages F0 F2 F6 F7 FB BD are free again
-PG14 = {0xCB: (40, lambda: kpage(40, (None, None, None, 322), R6, lambda k: (0,) if k == 3 else R6)),
+# REV14c (opcode compaction): page CB holds LDZB (kk 00), XADDL (01), LDZW (10) and, in kk 11, RDCYC d (aaa = 000), ICINV a (ddd = 001)
+#   and DCINV a (ddd = 110) (001 / 110 are not register codes); PUSHM / POPM share page E3 (kk 00 / 01); DJNZL is ED 2A 11 000 rrr.
+#   ED CC, CD, C5, E5 and D5 are free again.
+def cbpage(b):
+    k, d, a = b >> 6, b >> 3 & 7, b & 7
+    if k < 3: return (359, 421, 361)[k] if d in R6 and a in R6 else 0
+    if a == 0 and d in R6: return 322
+    if d == 1 and a in R6: return 416
+    if d == 6 and a in R6: return 417
+    return 0
+def pmpage(b):
+    k, f, l = b >> 6, b >> 3 & 7, b & 7
+    if k > 1 or f not in OD or l not in OD or OD.index(f) > OD.index(l): return 0
+    return (363, 384)[k] + RNG.index((OD.index(f), OD.index(l)))
+PG14 = {0xCB: (40, lambda: page(40, cbpage)),
         0xC8: (41, lambda: kpage(41, (323, 324, 325, 326), lambda k: (0,) if k >= 2 else R6)),
         0xCA: (42, lambda: kpage(42, (327, 328, 329, 330))),
         0xCE: (43, lambda: kpage(43, (331, 332, 333, 334))),
         0xBE: (48, lambda: kpage(48, (351, 352, 353, 354))), 0xBF: (49, lambda: kpage(49, (355, 356, 357, 358))),
-        0xCC: (50, lambda: kpage(50, (359, None, 361, None))),
-        0xE3: (51, lambda: page(51, lambda b: 363 + RNG.index((OD.index(b >> 3 & 7), OD.index(b & 7))) if (b >> 6 == 0 and (b >> 3 & 7) in OD and (b & 7) in OD and OD.index(b >> 3 & 7) <= OD.index(b & 7)) else 0)),
-        0xE5: (52, lambda: page(52, lambda b: 384 + RNG.index((OD.index(b >> 3 & 7), OD.index(b & 7))) if (b >> 6 == 0 and (b >> 3 & 7) in OD and (b & 7) in OD and OD.index(b >> 3 & 7) <= OD.index(b & 7)) else 0)),
-        0xF4: (53, lambda: kpage(53, (405, 406, 407, 408))), 0xF5: (54, lambda: kpage(54, (409, 410, 411, 412))),
-        0xCD: (16, lambda: kpage(16, (416, 417, None, None), (0,)))}
+        0xE3: (51, lambda: page(51, pmpage)),
+        0xF4: (53, lambda: kpage(53, (405, 406, 407, 408))), 0xF5: (54, lambda: kpage(54, (409, 410, 411, 412)))}
 assert len(RNG) == 21
 for b2, (p, fill) in PG14.items():
     assert ra2[b2] == 0 and not any(rb2[p * 256:(p + 1) * 256]), hex(b2)
     fill(); ra2[b2] = 0x400; amb2[b2] = p
-DIRECT = {0x08: 418, 0x0F: 419, 0x36: 420, 0xC5: 421, 0xD5: 422}
+DIRECT = {0x08: 418, 0x0F: 419, 0x36: 420}
 for b2, i in DIRECT.items(): assert ra2[b2] == 0, hex(b2); ra2[b2] = i
+for c in R6: assert rb2[10 * 256 + (0xC0 | c)] == 0; rb2[10 * 256 + (0xC0 | c)] = 422   # DJNZL r, nn: ED 2A 11 000 rrr nn nn
 # MACW / MACL take the kk = 00 / 10 slots of column 010 (page 34, were ADCW / SUBCW)
 for b in range(256):
     if rb2[34 * 256 + b] == 1: rb2[34 * 256 + b] = 423
@@ -163,15 +175,15 @@ for k, op in enumerate(('SHL', 'SHR', 'SAR', 'ROL')):
     NEW14 += [(335 + k, op + 'W rr, rr’, n', 'ED F0 -- n'), (339 + k, op + 'L rr, rr’, n', 'ED F2 -- n'),
               ((343, 431, 432, 346)[k], op + 'W rr, rr’', 'ED F6 --'), (347 + k, op + 'L rr, rr’', 'ED F7 --')]
 for k, cc in enumerate(('NZ', 'Z', 'NC', 'C', 'PO', 'PE', 'P', 'M')): NEW14.append((351 + k, 'CMOVL %s, rr, rr’' % cc, 'ED %s --' % ('BE' if k < 4 else 'BF')))
-NEW14 += [(359, 'LDZB rr, (rr’)', 'ED CC --'), (360, 'LDSB rr, (rr’)', 'ED CC --'), (361, 'LDZW rr, (rr’)', 'ED CC --'), (362, 'LDSW rr, (rr’)', 'ED CC --')]
+NEW14 += [(359, 'LDZB rr, (rr’)', 'ED CB --'), (360, 'LDSB rr, (rr’)', 'ED CC --'), (361, 'LDZW rr, (rr’)', 'ED CB --'), (362, 'LDSW rr, (rr’)', 'ED CC --')]
 NM = ['AX', 'BC', 'DE', 'HL', 'IX', 'IY']
 for j, (f, l) in enumerate(RNG):
-    NEW14 += [(363 + j, 'PUSHM %s-%s' % (NM[f], NM[l]), 'ED E3 %02X' % (OD[f] << 3 | OD[l])), (384 + j, 'POPM %s-%s' % (NM[f], NM[l]), 'ED E5 %02X' % (OD[f] << 3 | OD[l]))]
+    NEW14 += [(363 + j, 'PUSHM %s-%s' % (NM[f], NM[l]), 'ED E3 %02X' % (OD[f] << 3 | OD[l])), (384 + j, 'POPM %s-%s' % (NM[f], NM[l]), 'ED E3 %02X' % (0x40 | OD[f] << 3 | OD[l]))]
 NEW14 += [(405, 'LDW rr, (IX+rr’*2)', 'ED F4 --'), (406, 'LDW (IX+rr’*2), rr', 'ED F4 --'), (407, 'LDW rr, (IY+rr’*2)', 'ED F4 --'), (408, 'LDW (IY+rr’*2), rr', 'ED F4 --'),
           (409, 'LDL rr, (IX+rr’*4)', 'ED F5 --'), (410, 'LDL (IX+rr’*4), rr', 'ED F5 --'), (411, 'LDL rr, (IY+rr’*4)', 'ED F5 --'), (412, 'LDL (IY+rr’*4), rr', 'ED F5 --'),
           (413, 'BFEXT rr, rr’, p, n', 'ED BD -- p n'), (414, 'BFEXS rr, rr’, p, n', 'ED BD -- p n'), (415, 'BFINS rr, rr’, p, n', 'ED BD -- p n'),
-          (416, 'ICINV (rr)', 'ED CD --'), (417, 'DCINV (rr)', 'ED CD --'), (418, 'CALLR nn', 'ED 08 nn nn'), (419, 'LDIRL', 'ED 0F'), (420, 'FILLL', 'ED 36'),
-          (421, 'XADDL rr, (rr’)', 'ED C5 --'), (422, 'DJNZL rr, nn', 'ED D5 -- nn nn'), (423, 'MACW rr, rr’, rr’’', 'ED C2+ --'), (424, 'MACL rr, rr’, rr’’', 'ED C2+ --'),
+          (416, 'ICINV (rr)', 'ED CB --'), (417, 'DCINV (rr)', 'ED CB --'), (418, 'CALLR nn', 'ED 08 nn nn'), (419, 'LDIRL', 'ED 0F'), (420, 'FILLL', 'ED 36'),
+          (421, 'XADDL rr, (rr’)', 'ED CB --'), (422, 'DJNZL rr, nn', 'ED 2A -- nn nn'), (423, 'MACW rr, rr’, rr’’', 'ED C2+ --'), (424, 'MACL rr, rr’, rr’’', 'ED C2+ --'),
           (425, 'LEAL rr, (xy+rr’)', 'ED DB/EB --'), (426, 'LEAL rr, (xy+rr’*4)', 'ED DB/EB --'),
           (427, 'RORW rr, rr’, n', 'ED FB -- n'), (428, 'RORL rr, rr’, n', 'ED FB -- n'), (429, 'RORW rr, rr’', 'ED FB --'), (430, 'RORL rr, rr’', 'ED FB --')]
 out = [row for row in out if row[0] not in ('1', '31')]
