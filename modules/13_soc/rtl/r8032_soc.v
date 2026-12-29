@@ -61,7 +61,7 @@ module r8032_soc #(parameter FIFO_BASE = 8'hE8, parameter INIT_CYC = 20000, para
     r8032_xbuf #(.INIT_IMG(INIT_IMG), .INIT_PFX(INIT_PFX)) u_xbuf(.clk(clk), .win(fifo_win && !boot_busy), .s_we(sb_we), .s_re(sb_re), .s_a(sb_a), .s_wd(sb_wd), .s_rd(sb_rd),
         .d_re(xb_re || mxb_go), .d_we(boot_busy ? xb_we : mxb_we), .d_a(boot_busy ? xb_a : mxb_a), .d_wd(boot_busy ? xb_wd : mxb_wd), .d_be(boot_busy ? 4'hF : mxb_be), .d_q(xb_q));
     // ---------------- MSX system + core ----------------
-    wire [7:0] mmu_asid, fl_asid; wire [19:0] mmu_root; wire fl_all, fl_va_en, fl_asid_en, cache_inv; wire [31:0] fl_va;
+    wire [7:0] mmu_asid, fl_asid; wire [19:0] mmu_root; wire fl_all, fl_va_en, fl_asid_en, cache_inv; wire [31:0] fl_va; wire cinv_i, cinv_d; wire [31:0] cinv_va;
     wire c_i_req, c_i_ack, c_d_req, c_d_we, c_d_ack; wire [31:0] c_i_pa, c_i_rd, c_i_pan, c_d_pa, c_d_wd, c_d_rd; wire c_i_nxt; wire [1:0] c_d_sz; wire [3:0] c_d_be; wire hit_i, hit_d, wr_ok;
     // REV47: registered reset of the CPU system (rst | boot_busy goes into the clock-enable of the whole pipeline: was a critical path
     // with long routing). Releases the core 1 clock later.
@@ -75,7 +75,7 @@ module r8032_soc #(parameter FIFO_BASE = 8'hE8, parameter INIT_CYC = 20000, para
         .d_req(c_d_req), .d_we(c_d_we), .d_paddr(c_d_pa), .d_size(c_d_sz), .d_wdata(c_d_wd), .d_be(c_d_be), .d_ack(c_d_ack), .d_rdata(c_d_rd),
         .i_hit(hit_i), .d_hit(hit_d), .d_wr_ok(wr_ok),
         .i_flt(i_fault), .d_flt(d_fault), .i_cs(i_cause), .d_cs(d_cause), .cr_mmu_en(mmu_en), .cr_mmu_user(mmu_user), .cr_asid(mmu_asid), .cr_root(mmu_root),
-        .cr_fl_all(fl_all), .cr_fl_va_en(fl_va_en), .cr_fl_asid_en(fl_asid_en), .cr_fl_va(fl_va), .cr_fl_asid(fl_asid), .cr_cinv(cache_inv),
+        .cr_fl_all(fl_all), .cr_fl_va_en(fl_va_en), .cr_fl_asid_en(fl_asid_en), .cr_fl_va(fl_va), .cr_fl_asid(fl_asid), .cr_cinv(cache_inv), .cinv_i(cinv_i), .cinv_d(cinv_d), .cinv_va(cinv_va),
         .io_we(io_we), .io_re(io_re), .io_a(io_a), .io_wd(io_wd), .io_rd(io_rd), .io_oe(io_oe),
         .io_x_we(sx_we), .io_x_re(sx_re), .io_x_a(sx_a), .io_x_wd(sx_wd), .io_x_rd((sx_a == 8'hED) ? WIN_ID : io_x_rd), .port_c(port_c),
         .dma_cr_we(dma_cr_we), .dma_cr_idx(dma_cr_idx), .dma_cr_wd(dma_cr_wd), .dma_pop(dma_pop), .dma_push(dma_push), .dma_wd(dma_wd),
@@ -90,7 +90,7 @@ module r8032_soc #(parameter FIFO_BASE = 8'hE8, parameter INIT_CYC = 20000, para
         .c_d_req(c_d_req), .c_d_we(c_d_we), .c_d_ack(c_d_ack), .c_d_pa(c_d_pa), .c_d_wd(c_d_wd), .c_d_be(c_d_be), .c_d_rd(c_d_rd),
         .mmu_en(mmu_en), .mmu_user(mmu_user), .mmu_asid(mmu_asid), .mmu_root(mmu_root),
         .fl_all(fl_all), .fl_va_en(fl_va_en), .fl_asid_en(fl_asid_en), .fl_va(fl_va), .fl_asid(fl_asid), .fl_busy_i(fl_busy_i), .fl_busy_d(fl_busy_d),
-        .cache_inv(cache_inv | dma_inv),
+        .cache_inv(cache_inv | dma_inv), .cinv_i(cinv_i), .cinv_d(cinv_d), .cinv_set(cinv_va[11:4]),
         .x_req(x_req), .x_we(x_we), .x_addr(x_addr), .x_wd(x_wd), .x_be(x_be), .x_acc(x_acc), .x_done(x_done), .x_rd(x_rd), .i_fault(i_fault), .d_fault(d_fault), .i_cause(i_cause), .d_cause(d_cause),
         .init_done(init_done), .s_cke(s_cke), .s_cs_n(s_cs_n), .s_ras_n(s_ras_n), .s_cas_n(s_cas_n), .s_we_n(s_we_n), .s_dqm(s_dqm), .s_ba(s_ba), .s_a(s_a),
         .s_dq_o(s_dq_o), .s_dq_oe(s_dq_oe), .s_dq_i(s_dq_i));

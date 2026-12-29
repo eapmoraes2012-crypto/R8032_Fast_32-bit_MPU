@@ -29,7 +29,7 @@ module r8032_decode #(
     output wire       bankable,  // accepts bank prefix (ED 0B/0E/0D)
     output wire [3:0] len1       // REV5b: the length field of the control ROM for id (+1 clock, combinational LUT ROM): registered by the core it equals len (+2)
 );
-    localparam NPAGES = 40;   // REV13: 32 BSRAM pages + logic pages 32..39
+    localparam NPAGES = 57;   // REV13/REV14: 32 BSRAM pages + logic pages 32..56
     localparam PW     = 6;
 
     // REV53c: the BSRAM ROM_B holds pages 0..31 (exactly 8192 x 10 = 5 blocks); page 32 is logic (r8032_rom_b32). With 33 pages in the
@@ -46,7 +46,7 @@ module r8032_decode #(
     wire [11:0]   rom_a_w; r8032_rom_a u_roma(.a(b2), .d(rom_a_w));
     wire [PW-1:0] page  = amb_w[PW-1:0];
 
-    wire [9:0]    b32_w; r8032_rom_bx u_rb32(.p(page[2:0]), .a(b3), .d(b32_w));   // REV13: logic pages 32..39
+    wire [9:0]    b32_w; r8032_rom_bx u_rb32(.p(page[4:0]), .a(b3), .d(b32_w));   // REV13/REV14: logic pages 32..56
     reg [11:0] a_q;
     reg [9:0]  b0_q, b32_q; reg p32_q;
     always @(posedge clk) begin

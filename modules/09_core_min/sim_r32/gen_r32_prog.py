@@ -90,7 +90,7 @@ def hi16(p=.3): return rnd.getrandbits(16) << 16 if rnd.random() < p else 0
 def data_addr(n): return rnd.randrange(0x8000, 0xFFF0 - 8) | hi16()
 ALU3 = {'ADD': (0xC0, 0), 'SUB': (0xC0, 2), 'ADC': (0xC2, 0), 'SUBC': (0xC2, 2), 'AND': (0xC6, 0), 'OR': (0xC6, 2), 'XOR': (0xC7, 0)}
 def t_alu():                                    # REV13: three-operand ALU d := a op b (ED 11 bbb ccc, kk ddd aaa); CPx keeps its 2 operands (ED 02)
-    op = rnd.choice(['ADD', 'ADC', 'SUB', 'SUBC', 'AND', 'OR', 'XOR', 'CP']); s = rnd.choice('WL'); n = BITS[s]; c = st['f'] & FC
+    op = rnd.choice(['ADD', 'ADC', 'SUB', 'SUBC', 'AND', 'OR', 'XOR', 'CP']); s = 'L' if op in ('ADC', 'SUBC') else rnd.choice('WL'); n = BITS[s]; c = st['f'] & FC   # REV14: ADCW/SUBCW removed
     if op == 'CP':
         d, sc = rnd.choice(R6), rnd.choice(R6)
         res, f = arith(r[REG[d]], r[REG[sc]], n, True, 0, xy_from_b=True); st['f'] = f; seq([0xED, 0x02, TT[s] << 6 | d << 3 | sc]); return
@@ -103,8 +103,139 @@ def t_alu():                                    # REV13: three-operand ALU d := 
     b2, kk = ALU3[op]; seq([0xED, b2 | rb << 3, (kk + TT[s]) << 6 | d << 3 | ra])
 def t_mul3():                                   # REV13: MULW / MULL d, a, b: d := low half of a * b (unsigned), flags as MLTUW / MLTUL
     s = rnd.choice('WL'); n = BITS[s]; d, ra, rb = rnd.choice(R6), rnd.choice(R6), rnd.choice(R6)
-    p = (r[REG[ra]] & msk(n)) * (r[REG[rb]] & msk(n)); mflags(p, n, False); wr_reg(REG[d], p, n)
+    p = (r[REG[ra]] & msk(n)) * (r[REG[rb]] & msk(n)); mlo(p, n); wr_reg(REG[d], p, n)
     seq([0xED, 0xC7 | rb << 3, (2 + TT[s]) << 6 | d << 3 | ra])
+def mlo(p, n):                                   # REV14 low-half multiply flags: S, Z of the n-bit result, H and N kept, the rest 0
+    lo = p & msk(n); st['f'] = (st['f'] & (FH | FN)) | (FZ if lo == 0 else 0) | (FS if lo >> (n - 1) else 0)
+# ---------- REV14 ----------
+def therm(t): return msk(min(t, 32))
+def bu(op, a, b, n, old=0):                     # model of r8032_bitu: (result, flags) ; a is masked to n bits, b = shift count / {len, pos}
+    a &= msk(n); k = b & 31; c = 0
+    if op == 'SHL': res = (a << k) & msk(n); c = 1 if (k and k <= n and (a >> (n - k)) & 1) else 0
+    elif op == 'SHR': res = a >> k; c = (a >> (k - 1)) & 1 if k else 0
+    elif op == 'SAR': sa = sgn(a, n); res = (sa >> k) & msk(n); c = (sa >> (k - 1)) & 1 if k else 0
+    elif op == 'ROL': q = k % n; res = ((a << q) | (a >> (n - q))) & msk(n); c = res & 1 if k else 0
+    elif op == 'ROR': q = k % n; res = ((a >> q) | (a << (n - q))) & msk(n); c = (res >> (n - 1)) & 1 if k else 0
+    elif op == 'CLZ': res = n - a.bit_length(); c = 1 if res == n else 0
+    elif op == 'POPC': res = bin(a).count('1')
+    elif op == 'BSWAP': res = int.from_bytes(a.to_bytes(4, 'little'), 'big')
+    elif op == 'SXB': res = sgn(a, 8) & M32
+    elif op == 'SXW': res = sgn(a, 16) & M32
+    else:
+        pos, ln = b & 31, (b >> 8) & 63
+        if op in ('BFX', 'BFS'):
+            sh = a >> pos; res = sh & therm(ln)
+            if op == 'BFS' and ln and (sh >> ((ln - 1) & 31)) & 1: res |= ~therm(ln) & M32
+        else:
+            mi = therm(ln + pos) & ~therm(pos); res = (old & ~mi | ((a << pos) & M32) & mi) & M32
+    res &= msk(n)
+    return res, szx(res, n) | (FP if par8(res) else 0) | (FC if c else 0)
+SHOPS = ['SHL', 'SHR', 'SAR', 'ROL']
+SHOPS5 = SHOPS + ['ROR']
+def t_bu():                                     # shifts / rotates by n (immediate: ED F0/F2 kk ddd aaa n; register: ED F6/F7 kk ddd bbb), CLZL POPCL BSWAP, bit fields
+    k = rnd.randrange(4); d, a = rnd.choice(R6), rnd.choice(R6)
+    if k < 2:
+        s = rnd.choice('WL'); n = BITS[s]; j = rnd.randrange(5)
+        if k == 0:
+            cnt = rnd.randrange(32) if rnd.random() < .8 else rnd.choice([0, 1, n - 1, n])
+            res, f = bu(SHOPS5[j], r[REG[a]], cnt, n); wr_reg(REG[d], res, n); st['f'] = f
+            seq([0xED, 0xFB, (0 if s == 'W' else 1) << 6 | d << 3 | a, cnt] if j == 4 else [0xED, 0xF0 if s == 'W' else 0xF2, j << 6 | d << 3 | a, cnt & 0xFF])
+        else:
+            if rnd.random() < .7 and a != d: ldl(a, rnd.randrange(40))
+            res, f = bu(SHOPS5[j], r[REG[d]], r[REG[a]] & msk(n), n); wr_reg(REG[d], res, n); st['f'] = f
+            seq([0xED, 0xFB, (2 if s == 'W' else 3) << 6 | d << 3 | a] if j == 4 else [0xED, 0xF6 if s == 'W' else 0xF7, j << 6 | d << 3 | a])
+    elif k == 2:
+        j = rnd.randrange(3); v = r[REG[a]]
+        if rnd.random() < .3: v = v >> rnd.randrange(32); ldl(a, v)
+        res, f = bu(('CLZ', 'POPC', 'BSWAP')[j], r[REG[a]], 0, 32); r[REG[d]] = res
+        if j < 2: st['f'] = f
+        seq([0xED, 0xCB, j << 6 | d << 3 | a])
+    else:
+        j = rnd.randrange(3); ln = rnd.randrange(1, 33); pos = rnd.randrange(33 - ln) if rnd.random() < .85 else rnd.randrange(32)
+        res, f = bu(('BFX', 'BFS', 'BFI')[j], r[REG[a]], ln << 8 | pos, 32, r[REG[d]]); r[REG[d]] = res; st['f'] = f
+        seq([0xED, 0xBD, j << 6 | d << 3 | a, pos, ln])
+def t_aluimm():                                 # REV14: op d, a, nn (ED C8 / CA / CE kk ddd aaa nn nn): L forms sign- (ADD, CP, LEAL, MUL) or zero-extended (logic)
+    j = rnd.randrange(12); d, a = rnd.choice(R6), rnd.choice(R6); v = rnd.getrandbits(16) if rnd.random() < .8 else rnd.choice([0, 1, 0x7FFF, 0x8000, 0xFFFF])
+    b2, kk = (0xC8, 0xCA, 0xCE)[j // 4], j % 4; sx = sgn(v, 16) & M32
+    if j in (0, 1): n = (16, 32)[j]; res, f = arith(r[REG[a]], v if n == 16 else sx, n, False, 0); wr_reg(REG[d], res, n); st['f'] = f
+    elif j in (2, 3): n = (16, 32)[j - 2]; d = 0; res, f = arith(r[REG[a]], v if n == 16 else sx, n, True, 0, xy_from_b=True); st['f'] = f
+    elif j < 10: op = ('AND', 'OR', 'XOR')[(j - 4) // 2]; n = (16, 32)[j & 1]; res, f = logic(op, r[REG[a]], v, n); wr_reg(REG[d], res, n); st['f'] = f
+    elif j == 10: r[REG[d]] = (r[REG[a]] + sx) & M32
+    else: p = r[REG[a]] * sx; mlo(p, 32); r[REG[d]] = p & M32
+    seq([0xED, b2, kk << 6 | d << 3 | a] + le(v, 2))
+CCN = [(0xBE, 0), (0xBE, 1), (0xBE, 2), (0xBE, 3), (0xBF, 0), (0xBF, 1), (0xBF, 2), (0xBF, 3)]
+def t_cmov():                                   # REV14: CMOVL cc, d, a (ED BE / BF kk ddd aaa): NZ Z NC C / PO PE P M
+    cc = rnd.randrange(8); d, a = rnd.choice(R6), rnd.choice(R6)
+    if cond(cc): r[REG[d]] = r[REG[a]]
+    b2, kk = CCN[cc]; seq([0xED, b2, kk << 6 | d << 3 | a])
+def t_ldext():                                  # REV14: LDZB / LDSB / LDZW / LDSW d, (a) (ED CC kk ddd aaa): 32-bit result
+    j = rnd.randrange(4); d, p = rnd.choice(R6), rnd.choice(R6); n = (8, 8, 16, 16)[j]
+    ldl(p, data_addr(n)); v = rdm(r[REG[p]], n)
+    r[REG[d]] = (sgn(v, n) & M32) if j & 1 else v
+    seq([0xED, 0xCC, j << 6 | d << 3 | p])
+OD = [7, 0, 2, 4, 5, 3]
+def t_pushm():                                  # REV14: PUSHM / POPM first-last (order AX BC DE HL IX IY; ED E3 / E5 00 fff lll)
+    chk_sp(); f = rnd.randrange(6); l = rnd.randrange(f, 6); rs = [REG[c] for c in OD[f:l + 1]]
+    if rnd.random() < .5:
+        for nm in rs: wrm(r['SP'] - 4, r[nm], 32); r['SP'] = (r['SP'] - 4) & M32
+        seq([0xED, 0xE3, OD[f] << 3 | OD[l]])
+    else:
+        for nm in rs[::-1]: r[nm] = rdm(r['SP'], 32); r['SP'] = (r['SP'] + 4) & M32
+        seq([0xED, 0xE5, OD[f] << 3 | OD[l]])
+def t_ldsc():                                   # REV14: LDW (xy+rr*2) / LDL (xy+rr*4) (ED F4 / F5 kk bbb ddd: kk = ld IX, st IX, ld IY, st IY); LEAL d,(xy+rr[*4]) (ED DB/EB 1k bbb ddd)
+    x = rnd.choice([5, 3]); ix = rnd.choice([c for c in R6 if c != x]); w = rnd.random() < .5; n = 16 if w else 32; sc = 1 if w else 2
+    t = data_addr(n) & ~3; idx = rnd.randrange(0, 0x400); base = (t - (idx << sc)) & M32
+    ldl(x, base); ldl(ix, idx | (rnd.getrandbits(14) << 18 if rnd.random() < .2 else 0))
+    a = (r[REG[x]] + (r[REG[ix]] << sc)) & M32; o = rnd.choice(R6); kk = rnd.randrange(5)
+    if kk == 4:
+        sc4 = rnd.random() < .5; r[REG[o]] = (r[REG[x]] + (r[REG[ix]] << (2 if sc4 else 0))) & M32
+        seq([0xED, 0xC3 | x << 3, (3 if sc4 else 2) << 6 | ix << 3 | o]); return
+    ld = kk % 2 == 0
+    if ld: wr_reg(REG[o], rdm(a, n), n)
+    else: wrm(a, r[REG[o]], n)
+    seq([0xED, 0xF4 if w else 0xF5, ((0 if ld else 1) + (2 if x == 3 else 0)) << 6 | ix << 3 | o])
+def t_xadd():                                   # REV14: XADDL d, (a) (ED C5 00 ddd aaa): (a) := (a) + d, d := old (a); flags of the 32-bit add
+    d, p = rnd.choice(R6), rnd.choice(R6); ldl(p, data_addr(32)); a = r[REG[p]]; old = rdm(a, 32)
+    res, f = arith(r[REG[d]], old, 32, False, 0); wrm(a, res, 32); r[REG[d]] = old; st['f'] = f
+    seq([0xED, 0xC5, d << 3 | p])
+def t_mac():                                    # REV14: MACW / MACL d, a, b (ED C2+b, kk = 00 W / 10 L): d := d + low(a * b), flags of the add
+    s = rnd.choice('WL'); n = BITS[s]; d, ra, rb = rnd.choice(R6), rnd.choice(R6), rnd.choice(R6)
+    p = ((r[REG[ra]] & msk(n)) * (r[REG[rb]] & msk(n))) & msk(n); res, f = arith(r[REG[d]], p, n, False, 0); wr_reg(REG[d], res, n); st['f'] = f
+    seq([0xED, 0xC2 | rb << 3, (0 if s == 'W' else 2) << 6 | d << 3 | ra])
+def t_br14():                                   # REV14: DJNZL r, nn (ED D5 00 000 rrr nn nn) and CALLR nn (ED 08 nn nn)
+    k = rnd.randrange(0, 5)
+    if rnd.random() < .5:
+        c = rnd.choice(R6)
+        if rnd.random() < .5: ldl(c, rnd.choice([1, 2, 0, 0x10000]))
+        v = (r[REG[c]] - 1) & M32; r[REG[c]] = v; branch([0xED, 0xD5, c] + le(k, 2), v != 0, k)
+    else:
+        chk_sp(); push_ret(code[0] + 4); branch([0xED, 0x08] + le(k, 2), True, k)
+def blkfl(): st['f'] = (st['f'] & (FS | FZ | FY | FX | FC)) | (FP if r['BC'] & 0xFFFF else 0)
+def t_blk():                                    # LDIR (native word mode, REV14), LDIRL, FILLL: one trace line per iteration
+    kind = rnd.randrange(3); cnt = rnd.randrange(1, 24)
+    src = rnd.randrange(0x8010, 0xF000) & (~3 if rnd.random() < .6 else ~0); ov = rnd.random()
+    dst = src + rnd.choice([1, 2, 3, 4, 5]) if ov < .25 else (src - rnd.randrange(1, 8)) if ov < .4 else rnd.randrange(0x8000, 0xF000) & (~3 if rnd.random() < .6 else ~0)
+    hh = hi16(.2)
+    if kind == 0:
+        ldl(4, src | hh); ldl(2, dst | hh); ldl(0, cnt | (rnd.getrandbits(16) << 16 if rnd.random() < .3 else 0))
+        x = emit([0xED, 0xB0]); wm = False
+        while True:
+            stp = 4 if wm else 1; hl, de = r['HL'], r['DE']
+            wrm(de, rdm(hl, 8 * stp), 8 * stp)
+            wr_reg('HL', hl + stp, 16); wr_reg('DE', de + stp, 16); wr_reg('BC', r['BC'] - stp, 16); blkfl()
+            bc = r['BC'] & 0xFFFF; dm = (r['DE'] - r['HL']) & 0xFFFF
+            wm = bc >= 4 and r['HL'] & 3 == 0 and r['DE'] & 3 == 0 and dm not in (1, 2, 3)
+            if bc: done(x)
+            else: done(code[0]); break
+    else:
+        ldl(4, src | hh); ldl(2, dst | hh); ldl(0, rnd.randrange(1, 7)); x = emit([0xED, 0x0F if kind == 1 else 0x36])
+        while True:
+            if kind == 1: wrm(r['DE'], rdm(r['HL'], 32), 32); r['HL'] = (r['HL'] + 4) & M32
+            else: wrm(r['DE'], r['AX'], 32)
+            r['DE'] = (r['DE'] + 4) & M32; r['BC'] = (r['BC'] - 1) & M32
+            st['f'] = (st['f'] & (FS | FZ | FY | FX | FC)) | (FP if r['BC'] else 0)
+            if r['BC']: done(x)
+            else: done(code[0]); break
 def r8put(u, v): name, sh = R8[u]; r[name] = (r[name] & ~(0xFF << sh) & M32) | ((v & 0xFF) << sh)
 def t_ldxr():                                   # REV13: LDW/LDL/LD with (IX+rr) / (IY+rr): address = xy + rr (ED 11 xxx 100 / 011, kk bbb ddd)
     x = rnd.choice([5, 3]); ix = rnd.choice(R6); byte = rnd.random() < .3; n = 8 if byte else BITS[rnd.choice('WL')]
@@ -320,14 +451,14 @@ def t_cr():
     elif j == 2: cr[k] = r['AX']; seq([0xED, 0x0C, k])                                                       # MTCR n
     else: r['AX'] = cr[k]; seq([0xED, 0x0A, k])                                                              # MFCR n
 # reserved opcodes that decode as 2-byte undefined ED opcodes whatever the next byte is (whole ED page row removed)
-REMOVED2 = [[0xED, 0x39], [0xED, 0x2B], [0xED, 0x34], [0xED, 0x05], [0xED, 0x23], [0xED, 0x36], [0xED, 0xC8], [0xED, 0xF7]]   # REV13: ED 36 (was XORW/XORL) and the unused codes of the 3-operand columns   # ED 23: WAKE, removed in REV7b          # (the FPU opcodes are implemented since the R8032 FPU)
+REMOVED2 = [[0xED, 0x39], [0xED, 0x2B], [0xED, 0x34], [0xED, 0x05], [0xED, 0x23], [0xED, 0xD3], [0xED, 0xF1], [0xED, 0xCF]]   # REV14: ED 36 / C8 / F7 are used now   # REV13: ED 36 (was XORW/XORL) and the unused codes of the 3-operand columns   # ED 23: WAKE, removed in REV7b          # (the FPU opcodes are implemented since the R8032 FPU)
 NOFPU = False                                   # REV12h: mini-FPU (BCD); the FPU opcodes it does not have are 2-byte undefined ED opcodes
 REMOVED2 += [[0xED, x] for x in (0x81, 0x83, 0x84, 0x85, 0x86, 0x87, 0x90, 0x91, 0x93, 0x95, 0x96, 0x97, 0x10, 0x11, 0x12, 0x13, 0x15, 0x16, 0x17)]
 nrem = [0]
 def t_nop2():                                   # FENCE, ISYNC, illegal ED, PGINV, ED 23 (was WAKE), FLUSH (no visible effect here), reserved opcodes (TE = 0: NOP), PROT 0
     if rnd.random() < .15: cr[14] &= ~1; seq([0xED, 0x00]); return
     if rnd.random() < .5: nrem[0] += 1; seq(rnd.choice(REMOVED2)); return
-    seq(rnd.choice([[0xED, 0xA5], [0xED, 0xA6], [0xED, 0x08], [0xED, 0x0F], [0xED, 0xC4], [0xED, 0xFC], [0xED, 0x23], [0xED, 0x94]]))
+    seq(rnd.choice([[0xED, 0xA5], [0xED, 0xA6], [0xED, 0xCF], [0xED, 0xED], [0xED, 0xC4], [0xED, 0xFC], [0xED, 0x23], [0xED, 0x94]]))
 # ---------- FPU: each instruction = the unit commands its microcode sends (fop, n, din, dhi), executed on the unit model ----------
 M64 = (1 << 64) - 1
 nfp = {}
@@ -471,7 +602,7 @@ def one_trap(H, user, te):                      # draws and assembles ONE instru
     k = rnd.choice(kinds)
     if k == 'scall': n = rnd.getrandbits(8); trap([0xED, 0x22, n], 5, n, code[0] + 3, H); return 5, n
     if k == 'priv': trap(rnd.choice(PRIV), 7, 2, code[0], H); return 7, 2
-    if k == 'ill': trap(rnd.choice([[0xED, 0x08], [0xED, 0x0F]] + REMOVED2), 7, 0, code[0], H); return 7, 0    # undefined ED / reserved opcode
+    if k == 'ill': trap(rnd.choice([[0xED, 0xCF], [0xED, 0xED]] + REMOVED2), 7, 0, code[0], H); return 7, 0    # undefined ED / reserved opcode
     bs, apply = div_emit(rnd.choice('BWL'), rnd.random() < .5, True, True); trap(bs, 6, 0, code[0], H); return 6, 0   # divide error with TE: nothing changes
 def t_trap():                                   # exception in supervisor mode
     te = rnd.random() < .7; ldcr(14, 4 if te else 0)
@@ -496,7 +627,7 @@ def t_user():                                   # enters user mode (JP USER), ru
         if i == rounds - 1: handler(exp, force=0)                        # last: returns in supervisor mode
         else: handler(exp, nextvec=True); H = code[0] + GAP; assert cr[18] == 1                               # returns to user mode
     if te: ldcr(14, 0)
-USERPOOL = [t_alu, t_mul3, t_ldpc, t_incdec, t_shift, t_bit, t_ldrr, t_ldimm, t_mul, t_ldabs]
+USERPOOL = [t_alu, t_mul3, t_bu, t_aluimm, t_cmov, t_mac, t_ldpc, t_incdec, t_shift, t_bit, t_ldrr, t_ldimm, t_mul, t_ldabs]
 io = {'n': 0, 'chk': 0}
 def io_rd8(): v = ((r['BC'] & 0xFF) + 37 * io['n'] + io['chk']) & 0xFF; io['n'] = (io['n'] + 1) & 0xFF; return v
 def io_wr8(d): io['chk'] = ((((io['chk'] << 1) | (io['chk'] >> 7)) & 0xFF) ^ d ^ (r['BC'] & 0xFF))
@@ -511,7 +642,7 @@ def t_io():                                      # INW/INL rr,(C) and OUTW/OUTL 
         v = r[REG[rr]] & msk(z)
         for k in range(z // 8): io_wr8((v >> (8 * k)) & 0xFF)
         seq([0xED, 0x27, t << 6 | rr << 3 | 6])
-TESTS = [(t_io, 8), (t_fpu, 0 if NOFPU else int(os.environ.get('FPU_PESO', '14'))), (t_trap, 3), (t_user, 3), (t_ctx, 2), (t_mul, 10), (t_div, 8), (t_xchg, 3), (t_cas, 4), (t_cr, 3), (t_nop2, 3), (t_alu, 22), (t_mul3, 5), (t_ldxr, 8), (t_ldpc, 8), (t_incdec, 6), (t_shift, 10), (t_bit, 8), (t_ldrr, 5), (t_ldimm, 8), (t_ldmem, 8), (t_ldabs, 6), (t_ldidx, 8), (t_stack, 6),
+TESTS = [(t_io, 8), (t_fpu, 0 if NOFPU else int(os.environ.get('FPU_PESO', '14'))), (t_trap, 3), (t_user, 3), (t_ctx, 2), (t_mul, 10), (t_div, 8), (t_xchg, 3), (t_cas, 4), (t_cr, 3), (t_nop2, 3), (t_alu, 22), (t_mul3, 5), (t_bu, 14), (t_aluimm, 10), (t_cmov, 6), (t_ldext, 6), (t_pushm, 5), (t_ldsc, 6), (t_xadd, 3), (t_mac, 4), (t_br14, 5), (t_blk, 4), (t_ldxr, 8), (t_ldpc, 8), (t_incdec, 6), (t_shift, 10), (t_bit, 8), (t_ldrr, 5), (t_ldimm, 8), (t_ldmem, 8), (t_ldabs, 6), (t_ldidx, 8), (t_stack, 6),
          (t_jr, 5), (t_jpimm, 4), (t_jpreg, 4), (t_call, 4), (t_ret, 4)]
 pool = [t for t, w in TESTS for _ in range(w)]
 ld_sp(0xF000)

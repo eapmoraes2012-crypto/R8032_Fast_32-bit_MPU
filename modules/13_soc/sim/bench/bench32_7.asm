@@ -41,7 +41,7 @@ loop:   ldl ax,(ix+bc)          ; AX = tab[i]
         andl bc,ax,iy
         orl bc,bc,de
         adcl hl,bc,iy
-        sbcw de,hl,ax
+        subcl de,hl,ax          ; (REV14: was SBCW, removed; DE is overwritten below)
         ldl (pc+tmp-($+5)),bc   ; PC-relative store, then read back through (IY+rr)
         leal iy,(pc+tmp-($+5))
         ldl de,2

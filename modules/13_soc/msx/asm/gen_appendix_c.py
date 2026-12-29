@@ -19,7 +19,7 @@ def enc(t):
     out = []
     for it in t.split():
         if it == 'E': out.append('[pfx] ED')
-        elif not re.fullmatch(r'[IRDP]\d(:\d)?', it): out.append(it.replace('|1<<3', '+op1<<3').replace('|2<<3', '+op2<<3').replace('|3<<3', '+op3<<3').replace('|1', '+op1').replace('|2', '+op2').replace('|3', '+op3'))
+        elif not re.fullmatch(r'[IRD]\d:\d|P\d', it): out.append(it.replace('|1<<3', '+op1<<3').replace('|2<<3', '+op2<<3').replace('|3<<3', '+op3<<3').replace('|1', '+op1').replace('|2', '+op2').replace('|3', '+op3'))
         elif it.startswith('I'): out.append('imm%d' % (8 * int(it.split(':')[1])))
         elif it.startswith('R'): out.append('rel%d' % (8 * int(it.split(':')[1])))
         elif it.startswith('D'): out.append('disp%d' % (8 * int(it.split(':')[1])))

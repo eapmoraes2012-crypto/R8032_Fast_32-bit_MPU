@@ -52,13 +52,17 @@ C_VAL   equ 20
 C_IDXRX equ 21                  ; REV13: (IX+rr)
 C_IDXRY equ 22                  ; REV13: (IY+rr)
 C_IDXPC equ 23                  ; REV13: (PC+dd)
+C_IDXSX2 equ 24                 ; REV14: (IX+rr*2)
+C_IDXSY2 equ 25                 ; REV14: (IY+rr*2)
+C_IDXSX4 equ 26                 ; REV14: (IX+rr*4)
+C_IDXSY4 equ 27                 ; REV14: (IY+rr*4)
 ; operand kinds
 K_KW    equ 0
 K_IND   equ 1
 K_IDX   equ 2
 K_MEM   equ 3
 K_IMM   equ 4
-K_IDXR  equ 5                   ; REV13: (IX+rr) / (IY+rr): kw = IX / IY, value byte 0 = the rr keyword
+K_IDXR  equ 5                   ; REV13: (IX+rr) / (IY+rr): kw = IX / IY, value byte 0 = the rr keyword, byte 1 = scale (REV14: 0, 2, 4)
 OPSZ    equ 12                  ; operand record: kind, kw, known, value (8), spare
 ; keyword attribute offsets (KWATTR, 10 bytes per id)
 A_R8    equ 0
@@ -1738,7 +1742,7 @@ op_nind:
         ld hl,idxnames          ; QIX QIY IX IY followed by + or -
 op_x:   ld a,(hl)
         or a
-        jr z,op_mem
+        jp z,op_mem
         ex de,hl                ; DE = table name
         ld hl,ITEM2
         call pfxmatch           ; Z = ITEM2 starts with it; HL after, DE at the number
@@ -1771,8 +1775,12 @@ op_xok: ld (ix+0),K_IDX
         push bc
         inc hl
         call skipsp
+        ld (ix+4),0             ; REV14: scale (0 = none)
+        call scl                ; REV14: "rr*2" / "rr*4": the "*k" is cut (DE = its position, 0 if none)
+        push de
         call kwfind             ; NZ: the rest is a keyword (A = its number)
-        jr z,op_xr
+        pop de
+        jr z,op_xr0
         ld c,a
         call kwattr
         inc hl                  ; A_RR
@@ -1784,12 +1792,50 @@ op_xok: ld (ix+0),K_IDX
         pop bc
         pop hl
         ret
+op_xr0: ld a,d                  ; REV14: not a register: put the "*" back (an expression such as IX+5*2)
+        or e
+        jr z,op_xr
+        ld a,'*'
+        ld (de),a
+        ld (ix+4),0
 op_xr:  pop bc
         pop hl
 op_xe:  push ix
         call eval
         pop ix
         jr op_val
+; REV14 scl: text HL ends with "*2" or "*4" (no spaces): (ix+4) := 2 / 4, the "*" becomes 0 and DE = its address; else DE = 0. HL kept
+scl:    push hl
+scl_l:  ld a,(hl)
+        or a
+        jr z,scl_n
+        cp '*'
+        jr z,scl_s
+        inc hl
+        jr scl_l
+scl_s:  ld d,h
+        ld e,l
+        inc hl
+        ld a,(hl)
+        cp '2'
+        jr z,scl_k
+        cp '4'
+        jr nz,scl_n
+scl_k:  inc hl
+        ld c,a
+        ld a,(hl)
+        or a
+        jr nz,scl_n
+        ld a,c
+        sub '0'
+        ld (ix+4),a
+        xor a
+        ld (de),a
+        pop hl
+        ret
+scl_n:  ld de,0
+        pop hl
+        ret
 ; pfxmatch: Z if text HL starts with the 0-terminated string DE. Z: HL after it, DE at its terminator + 1
 pfxmatch:
         push hl
@@ -2052,7 +2098,7 @@ noattr: db 0FFh,0FFh,0FFh,0FFh,0FFh,0FFh,0,0,0FFh,0FFh
 
 clstab: dw cl_kw,cl_ind,cl_r8,cl_xh,cl_ss,cl_qq,cl_xy,cl_rr,cl_indrr,cl_u4
         dw cl_cc,cl_imm,cl_mem,cl_rel,cl_idx,cl_idx,cl_bit,cl_st,cl_rst,cl_val
-        dw cl_idxrx,cl_idxry,cl_idxpc
+        dw cl_idxrx,cl_idxry,cl_idxpc,cl_idxsx2,cl_idxsy2,cl_idxsx4,cl_idxsy4
 
 ; class routines: IX = operand, (parg), (attrp), (opn). Z = ok, NZ = no
 nomatch: or 1
@@ -2316,13 +2362,35 @@ cp_k:   ld a,(ix+1)
 ; REV13: (IX+rr) / (IY+rr): the attributes of the rr keyword, then as cl_rr
 cl_idxrx:
         ld a,KW_IX
+        ld c,0
         jr ci_r
 cl_idxry:
         ld a,KW_IY
+        ld c,0
+        jr ci_r
+; REV14: scaled (IX+rr*2) / (IY+rr*2) / (IX+rr*4) / (IY+rr*4)
+cl_idxsx2:
+        ld a,KW_IX
+        ld c,2
+        jr ci_r
+cl_idxsy2:
+        ld a,KW_IY
+        ld c,2
+        jr ci_r
+cl_idxsx4:
+        ld a,KW_IX
+        ld c,4
+        jr ci_r
+cl_idxsy4:
+        ld a,KW_IY
+        ld c,4
 ci_r:   cp (ix+1)
         ret nz
         ld a,(ix+0)
         cp K_IDXR
+        ret nz
+        ld a,(ix+4)             ; REV14: the scale must be the form's
+        cp c
         ret nz
         ld a,(ix+3)
         call kwattr

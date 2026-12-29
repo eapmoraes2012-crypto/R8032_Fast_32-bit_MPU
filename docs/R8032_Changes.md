@@ -502,6 +502,48 @@ but that is an estimate, not a measurement. To reproduce: `cd 13_soc/sim/dhry &&
   8.07× the R800 mode. REV12x is the new stable base.
 
 
+## REV14 (2026-12-29): modern instructions and faster existing forms
+
+### New instructions (all mnemonics ≤ 5 letters; ids 319–430)
+| Group | Instructions | Encoding |
+| --- | --- | --- |
+| Shifts / rotates by n | `SHLW/SHLL SHRW/SHRL SARW/SARL ROLW/ROLL RORW/RORL d,a,n` (immediate) and `d,b` (d := d op b, count in a register; `op d,n` = `op d,d,n`) | `ED F0/F2 kk ddd aaa n`, `ED F6/F7 kk ddd bbb`, `ED FB` (ROR) |
+| Bit operations | `CLZL`, `POPCL`, `BSWAP` d,a; `BFEXT`/`BFEXS` d,a,pos,len (field, zero / sign extended), `BFINS` d,a,pos,len | `ED CB kk ddd aaa`, `ED BD kk ddd aaa pos len` |
+| ALU with immediate | `ADDW/ADDL ANDW/ANDL ORW/ORL XORW/XORL d,a,nn`, `CPW/CPL a,nn`, `MULL d,a,nn`, `LEAL d,a,dd` (add without flags) | `ED C8/CA/CE kk ddd aaa nn nn` |
+| Extension | `LDZB LDSB LDZW LDSW d,(a)`; aliases `ZEXB ZEXW` (= ANDL imm), `SEXB SEXW` (= BFEXS) | `ED CC kk ddd aaa` |
+| Control flow | `CALLR nn` (relative call), `DJNZL r,nn` (any 32-bit register), `CMOVL cc,d,a` (conditional move, 8 conditions) | `ED 08 nn nn`, `ED D5 0r nn nn`, `ED BE/BF kk ddd aaa` |
+| Block | `LDIRL` (32-bit words, BC words), `FILLL` ((DE) := AX, BC words) | `ED 0F`, `ED 36` |
+| Stack | `PUSHM first,last` / `POPM first,last` (range in the order AX BC DE HL IX IY; restartable) | `ED E3/E5 00 fff lll` |
+| Addressing | `LDW (IX+rr*2)` / `LDL (IX+rr*4)` (and IY, load and store); `LEAL d,(xy+rr)`, `LEAL d,(xy+rr*4)` | `ED F4/F5 kk bbb ddd`, `ED DB/EB 1k bbb ddd` |
+| Other | `MACW/MACL d,a,b` (d += a × b), `XADDL d,(a)` (atomic add), `ICINV (rr)` / `DCINV (rr)` (one cache line), `RDCYC d` (clock counter) | `ED C2+ kk ddd aaa` (kk 00 / 10), `ED C5`, `ED CD`, `ED CB 11 ddd 000` |
+
+`ADCW` and `SUBCW` (16-bit three-operand carry forms) are removed: their slots hold MACW / MACL. The 16-bit carry forms remain in the Z80 set (`ADC HL,rr`, `SBC HL,rr`).
+
+### Faster existing forms
+- **Word-mode LDIR (native mode):** after the first iteration, when BC ≥ 4, HL and DE are 4-byte aligned and DE − HL is not 1–3, each iteration moves 4 bytes (32-bit load / store, steps of 4). Same result, flags and interrupt behaviour; Z80 / R800 modes unchanged. 9.2 → 2.4 clocks per byte.
+- **MULW / MULL / MACx / MULL imm:** one micro-operation, the low half one clock earlier; flags S, Z of the result (C = PV = 0). MULL d,a,b 8.56 → 4.77 clocks.
+- **LD r,(xy+rr) / LD r,(PC+dd):** loaded straight into the 8-bit register (no extra byte-move micro-operation). LD A,(IX+BC) 4.83 → 3.00 clocks.
+- LDIRL / FILLL are predicted as repeating, like LDIR.
+
+### Hardware
+- Core: **bit unit** `r8032_bitu` (funnel shifter, CLZ, popcount, byte swap, bit fields) in X3, result delivered from M like a load (uop bit 103); CMOVL = a non-branch micro-operation with a condition (the old value is kept when false); register-file index 30 reads the clock counter (RDCYC); word-mode LDIR control (uop bit 73 marks the LDIR micro-operations).
+- Multiplier: low-half output one clock earlier (`lo_valid`). Caches: one-line invalidation by set (any tag) for ICINV (after the write buffer drains, like the governed-mode self-modifying-code path) and DCINV.
+- Decoder: logic ROM_B pages 32–56 (`r8032_rom_bx`, 5-bit page) and BSRAM page 16 (ICINV/DCINV).
+- Microcode: 1740 of 2048 entries (chains up to 1659 of 1791).
+- Area (Yosys 0.71 + nextpnr, cartridge): +1,002 LUTs and +523 ALU cells in synthesis; after packing 23,641 LUT4 (114 % of the GW2AR-18; REV13 measured the same way: 21,749, 104 %). Check with Gowin EDA; moving the logic decoder pages to BSRAM would recover part.
+
+### Not done
+- Single-clock decoding of ED instructions (decoder at 2 clocks per ED instruction): it needs the ED instruction's id and first micro-operation one clock earlier, i.e. a combinational ROM_B path inside the stage-A lookahead, which is the critical path of the design; left for a revision with place-and-route iterations.
+
+### Verification
+| Test | Result |
+| --- | --- |
+| Random native programs (model extended with every REV14 instruction and the word-mode LDIR iteration rule), seeds 1–24 and the regression seeds, step by step and free-running | 0 divergences |
+| `s_rev14` (`bench32_8.asm` on the full SoC: 24 self-checks incl. ICINV on self-modifying code, word LDIR through the caches, RDCYC) | 24 / 24 |
+| `verify_rom.py` (every assembler form against the decode ROMs) | 623 forms, 0 errors |
+| R8032AS crosstest (MSX assembler vs host reference) | all passed |
+| Full regression `rt_core.sh` (unit programs, Z80 vs reference incl. ZEXDOC, r32 random seeds 101–120, 100 random Z80 programs, governor and system, SoC benchmarks b1–b28, monitor, cartridge) | all OK |
+
 ## REV13 (2026-12-29): three-operand ALU, (xy+rr) and (PC+dd) addressing
 
 ### Instruction set

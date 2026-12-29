@@ -1,6 +1,5 @@
 id;mnemonic;hex
 0;(illegal);
-1;ADCW rr, rr’, rr’’;ED C2+ --
 2;ADCL rr, rr’, rr’’;ED C2+ --
 3;(removed in R8032: Q (64-bit)) ADCQ QA, rr;ED 3F --
 4;ADDW rr, rr’, rr’’;ED C0+ --
@@ -30,7 +29,6 @@ id;mnemonic;hex
 28;MLTUW HL, rr;ED 3E --
 29;MLTUL LAX, rr;ED 3E --
 30;(removed in R8032: Q (64-bit)) MLTUQ QA, rr;ED 3E --
-31;SUBCW rr, rr’, rr’’;ED C2+ --
 32;SUBCL rr, rr’, rr’’;ED C2+ --
 33;(removed in R8032: Q (64-bit)) SUBCQ rr, rr’;ED 3D --
 34;SUBW rr, rr’, rr’’;ED C0+ --
@@ -315,3 +313,115 @@ id;mnemonic;hex
 316;LD r, (PC+dd);ED A7 -- -- --
 317;LD (PC+dd), r;ED A7 -- -- --
 318;LEAL rr, (PC+dd);ED A7 -- -- --
+319;CLZL rr, rr’;ED CB --
+320;POPCL rr, rr’;ED CB --
+321;BSWAP rr, rr’;ED CB --
+322;RDCYC rr;ED CB --
+323;ADDW rr, rr’, nn;ED C8 -- nn nn
+324;ADDL rr, rr’, nn;ED C8 -- nn nn
+325;CPW rr, nn;ED C8 -- nn nn
+326;CPL rr, nn;ED C8 -- nn nn
+327;ANDW rr, rr’, nn;ED CA -- nn nn
+328;ANDL rr, rr’, nn;ED CA -- nn nn
+329;ORW rr, rr’, nn;ED CA -- nn nn
+330;ORL rr, rr’, nn;ED CA -- nn nn
+331;XORW rr, rr’, nn;ED CE -- nn nn
+332;XORL rr, rr’, nn;ED CE -- nn nn
+333;LEAL rr, (rr’+dd);ED CE -- dd dd
+334;MULL rr, rr’, nn;ED CE -- nn nn
+335;SHLW rr, rr’, n;ED F0 -- n
+339;SHLL rr, rr’, n;ED F2 -- n
+343;SHLW rr, rr’;ED F6 --
+347;SHLL rr, rr’;ED F7 --
+336;SHRW rr, rr’, n;ED F0 -- n
+340;SHRL rr, rr’, n;ED F2 -- n
+431;SHRW rr, rr’;ED F6 --
+348;SHRL rr, rr’;ED F7 --
+337;SARW rr, rr’, n;ED F0 -- n
+341;SARL rr, rr’, n;ED F2 -- n
+432;SARW rr, rr’;ED F6 --
+349;SARL rr, rr’;ED F7 --
+338;ROLW rr, rr’, n;ED F0 -- n
+342;ROLL rr, rr’, n;ED F2 -- n
+346;ROLW rr, rr’;ED F6 --
+350;ROLL rr, rr’;ED F7 --
+351;CMOVL NZ, rr, rr’;ED BE --
+352;CMOVL Z, rr, rr’;ED BE --
+353;CMOVL NC, rr, rr’;ED BE --
+354;CMOVL C, rr, rr’;ED BE --
+355;CMOVL PO, rr, rr’;ED BF --
+356;CMOVL PE, rr, rr’;ED BF --
+357;CMOVL P, rr, rr’;ED BF --
+358;CMOVL M, rr, rr’;ED BF --
+359;LDZB rr, (rr’);ED CC --
+360;LDSB rr, (rr’);ED CC --
+361;LDZW rr, (rr’);ED CC --
+362;LDSW rr, (rr’);ED CC --
+363;PUSHM AX-AX;ED E3 3F
+384;POPM AX-AX;ED E5 3F
+364;PUSHM AX-BC;ED E3 38
+385;POPM AX-BC;ED E5 38
+365;PUSHM AX-DE;ED E3 3A
+386;POPM AX-DE;ED E5 3A
+366;PUSHM AX-HL;ED E3 3C
+387;POPM AX-HL;ED E5 3C
+367;PUSHM AX-IX;ED E3 3D
+388;POPM AX-IX;ED E5 3D
+368;PUSHM AX-IY;ED E3 3B
+389;POPM AX-IY;ED E5 3B
+369;PUSHM BC-BC;ED E3 00
+390;POPM BC-BC;ED E5 00
+370;PUSHM BC-DE;ED E3 02
+391;POPM BC-DE;ED E5 02
+371;PUSHM BC-HL;ED E3 04
+392;POPM BC-HL;ED E5 04
+372;PUSHM BC-IX;ED E3 05
+393;POPM BC-IX;ED E5 05
+373;PUSHM BC-IY;ED E3 03
+394;POPM BC-IY;ED E5 03
+374;PUSHM DE-DE;ED E3 12
+395;POPM DE-DE;ED E5 12
+375;PUSHM DE-HL;ED E3 14
+396;POPM DE-HL;ED E5 14
+376;PUSHM DE-IX;ED E3 15
+397;POPM DE-IX;ED E5 15
+377;PUSHM DE-IY;ED E3 13
+398;POPM DE-IY;ED E5 13
+378;PUSHM HL-HL;ED E3 24
+399;POPM HL-HL;ED E5 24
+379;PUSHM HL-IX;ED E3 25
+400;POPM HL-IX;ED E5 25
+380;PUSHM HL-IY;ED E3 23
+401;POPM HL-IY;ED E5 23
+381;PUSHM IX-IX;ED E3 2D
+402;POPM IX-IX;ED E5 2D
+382;PUSHM IX-IY;ED E3 2B
+403;POPM IX-IY;ED E5 2B
+383;PUSHM IY-IY;ED E3 1B
+404;POPM IY-IY;ED E5 1B
+405;LDW rr, (IX+rr’*2);ED F4 --
+406;LDW (IX+rr’*2), rr;ED F4 --
+407;LDW rr, (IY+rr’*2);ED F4 --
+408;LDW (IY+rr’*2), rr;ED F4 --
+409;LDL rr, (IX+rr’*4);ED F5 --
+410;LDL (IX+rr’*4), rr;ED F5 --
+411;LDL rr, (IY+rr’*4);ED F5 --
+412;LDL (IY+rr’*4), rr;ED F5 --
+413;BFEXT rr, rr’, p, n;ED BD -- p n
+414;BFEXS rr, rr’, p, n;ED BD -- p n
+415;BFINS rr, rr’, p, n;ED BD -- p n
+416;ICINV (rr);ED CD --
+417;DCINV (rr);ED CD --
+418;CALLR nn;ED 08 nn nn
+419;LDIRL;ED 0F
+420;FILLL;ED 36
+421;XADDL rr, (rr’);ED C5 --
+422;DJNZL rr, nn;ED D5 -- nn nn
+423;MACW rr, rr’, rr’’;ED C2+ --
+424;MACL rr, rr’, rr’’;ED C2+ --
+425;LEAL rr, (xy+rr’);ED DB/EB --
+426;LEAL rr, (xy+rr’*4);ED DB/EB --
+427;RORW rr, rr’, n;ED FB -- n
+428;RORL rr, rr’, n;ED FB -- n
+429;RORW rr, rr’;ED FB --
+430;RORL rr, rr’;ED FB --

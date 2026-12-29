@@ -135,8 +135,10 @@ class Asm:
             for x in ('QIX', 'QIY', 'IX', 'IY', 'PC'):
                 if iu.startswith(x) and iu[len(x):].lstrip()[:1] in ('+', '-'):
                     rest = iu[len(x):].lstrip()
-                    if rest[0] == '+' and rest[1:].strip() in KW and 'rr' in KW[rest[1:].strip()]:
-                        return Op(K_IDXR, x, rest[1:].strip())                 # REV13: (IX+rr) / (IY+rr)
+                    rr_, sc_ = rest[1:].strip(), 1
+                    if '*' in rr_ and rr_.split('*')[1].strip() in ('2', '4'): rr_, sc_ = rr_.split('*')[0].strip(), int(rr_.split('*')[1])   # REV14: (IX+rr*2) / (IX+rr*4)
+                    if rest[0] == '+' and rr_ in KW and 'rr' in KW[rr_]:
+                        return Op(K_IDXR, x, rr_, sc=sc_)                       # REV13: (IX+rr) / (IY+rr)
                     v, k = s.ev(inner[len(x):]); return Op(K_IDX, x, sx(v), k)
             v, k = s.ev(inner); return Op(K_MEM, None, v, k)
         v, k = s.ev(t); return Op(K_IMM, None, v, k)

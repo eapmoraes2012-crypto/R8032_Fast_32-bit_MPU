@@ -43,6 +43,7 @@ def blk(eid,kind,dirn,rep):
     elif kind=='in': seq=[dict(iord=1,wren=1,dI=TMP,aI=BC,immz=1,sz=0,zx=1),stH,adj(HL),decb]; br=dict(br=1,cond=2,tself=1,aI=63)
     else:            seq=[ld if False else dict(rd=1,wren=1,dI=TMP,aI=HL,immz=1,sz=0,zx=1),decb,adj(HL),dict(iowr=1,aI=BC,immz=1,bI=TMP)]; br=dict(br=1,cond=2,tself=1,aI=63)
     if rep: seq=seq+[br]
+    if eid==283: seq=[dict(k,keepc=1) for k in seq]   # REV14: LDIR uops marked (u[73]) for the native word mode (r8032_core_min.v, wm)
     chain(256+eid,seq)
 ids=[(275,'ld','i',0),(276,'cp','i',0),(277,'in','i',0),(278,'out','i',0),(279,'ld','d',0),(280,'cp','d',0),(281,'in','d',0),(282,'out','d',0),
      (283,'ld','i',1),(284,'cp','i',1),(285,'in','i',1),(286,'out','i',1),(287,'ld','d',1),(288,'cp','d',1),(289,'in','d',1),(290,'out','d',1)]

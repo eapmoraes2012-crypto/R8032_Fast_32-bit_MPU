@@ -49,6 +49,7 @@ module tb_wait;
         if (c_i_req_w && c_i_ack_w) nfetch <= nfetch + 1;
     end
     integer kind = 0, NI = 0, sub = 0, ncons = 0, nc0 = 0; always @(posedge clk) if (dut.u_sys.u_cpu.u_core.consume) ncons <= ncons + 1;
+    integer jra = -1, npass = 0; always @(posedge clk) if (meas && dut.u_sys.u_cpu.u_core.consume && dut.u_sys.u_cpu.u_core.dpc[15:0] == loop0[15:0]) npass <= npass + 1;   // REV14: loop passes (block kinds)
     task body1; begin
         case (kind)
         0: begin emit(8'h00); NI = NI + 1; end                                   // NOP
@@ -69,6 +70,19 @@ module tb_wait;
         15: begin emit(8'hED); emit(8'hA7); emit(8'h14); emit(8'h00); emit(8'h02); NI = NI + 1; end   // LEAL HL,(PC+200h)
         16: begin emit(8'hED); emit(8'hDD); emit(8'h86); emit(8'h10); emit(8'h00); NI = NI + 1; end   // LDL HL,(IX+10h) (for comparison)
         17: begin emit(8'hED); emit(8'hEC); emit(8'hC4); NI = NI + 1; end       // LDL (IX+BC),HL
+        18: begin emit(8'hED); emit(8'hF2); emit(8'h22); emit(8'h03); NI = NI + 1; end   // REV14: SHLL HL,DE,3
+        19: begin emit(8'hED); emit(8'hCB); emit(8'h22); NI = NI + 1; end       // CLZL HL,DE
+        20: begin emit(8'hED); emit(8'hC8); emit(8'h62); emit(8'h34); emit(8'h12); NI = NI + 1; end   // ADDL HL,DE,1234h
+        21: begin emit(8'hED); emit(8'hBE); emit(8'h62); NI = NI + 1; end       // CMOVL NZ,HL,DE
+        22: begin emit(8'hED); emit(8'hC2); emit(8'hA2); NI = NI + 1; end       // MACL HL,DE,BC
+        23: begin emit(8'hED); emit(8'hCC); emit(8'h22); NI = NI + 1; end       // LDZB HL,(DE)
+        24: begin emit(8'hED); emit(8'hF5); emit(8'h04); NI = NI + 1; end       // LDL HL,(IX+BC*4)
+        25: begin emit(8'hED); emit(8'hE3); emit(8'h03); emit(8'hED); emit(8'hE5); emit(8'h03); NI = NI + 2; end   // PUSHM BC,IY ; POPM BC,IY
+        26, 27: begin emit(8'h21); emit(8'h00); emit(kind == 26 ? 8'h04 : 8'h04); if (kind == 27) by[p-2] = 8'h01; emit(8'h11); emit(8'h00); emit(8'h08); emit(8'h01); emit(8'h00); emit(8'h01);
+                emit(8'hED); emit(8'hB0); NI = NI + 4; end                      // LD HL,0400h/0500h ; LD DE,0800h ; LD BC,256 ; LDIR (26: word mode, 27: HL odd -> byte mode)
+        28: begin emit(8'h21); emit(8'h00); emit(8'h04); emit(8'h11); emit(8'h00); emit(8'h08); emit(8'h01); emit(8'h40); emit(8'h00);
+                emit(8'hED); emit(8'h0F); NI = NI + 4; end                      // LDIRL, 64 words
+        29: begin emit(8'hED); emit(8'hF6); emit(8'h20); NI = NI + 1; end       // SHLW HL,BC (count in a register)
         endcase
     end endtask
     initial begin
@@ -80,8 +94,8 @@ module tb_wait;
         ldrr(2, 16'h0100); ldrr(0, 16'h0110);         // DE = 0100h, BC = 0110h (data addresses)
         while (p % 8) emit(8'h00);
         loop0 = p; NI = 0;
-        for (j = 0; j < ((kind == 4 || kind == 14 || kind == 15 || kind == 16) ? 8 : 16); j = j + 1) body1;
-        emit(8'h18); emit(8'h00); by[p-1] = loop0 - p; NI = NI + 1;   // JR loop0
+        for (j = 0; j < ((kind >= 26 && kind <= 28) ? 1 : (kind == 4 || kind == 14 || kind == 15 || kind == 16 || kind == 25) ? 8 : 16); j = j + 1) body1;
+        jra = p; emit(8'h18); emit(8'h00); by[p-1] = loop0 - p; NI = NI + 1;   // JR loop0
         sub = p;
         if (kind == 8) begin emit(8'hED); emit(8'h04); end else begin emit(8'hC9); end   // RETL / RET
         for (k = loop0; k < sub - 2; k = k + 1) begin
@@ -95,6 +109,8 @@ module tb_wait;
         // OPT: iterations from the instructions completed (consume) - counting the PC at loop0 misses passes when branches are predicted
         it = (ncons - nc0) / NI;
         $display("kind=%0d native=%b  instr/iter=%0d  iter=%0d  cycles=%0d  CPI=%0.2f", kind, nat, NI, it, cyc, 1.0*cyc/(it*NI));
+        if (kind >= 26 && kind <= 28) $display("  regs: BC=%h DE=%h HL=%h", rf(1), rf(2), rf(3));
+        if (kind >= 26 && kind <= 28) $display("  block: %0d passes, %0.1f clocks per pass (256 bytes + 4 instructions), %0.2f clocks/byte", npass, 1.0*cyc/npass, 1.0*cyc/npass/256.0);
         $display("  per instr: starve(fetch)=%0.2f decode=%0.2f hold=%0.2f issue=%0.2f | fetches/instr=%0.2f clocks/fetch=%0.2f",
                  1.0*c_starve/(it*NI), 1.0*c_dec/(it*NI), 1.0*c_hold/(it*NI), 1.0*c_issue/(it*NI), 1.0*nfetch/(it*NI), 1.0*c_ireq/(nfetch>0?nfetch:1));
         if (kind == 4) begin $display("  pc=%h loop0=%h qcnt=%0d dv=%b bs=%0d BC=%h", dbg_pc, loop0, cv_q, cv_dv, dut.u_sys.u_cpu.u_core.bs, rf(1)); end

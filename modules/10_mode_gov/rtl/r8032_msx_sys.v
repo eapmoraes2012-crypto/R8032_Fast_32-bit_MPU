@@ -18,6 +18,7 @@ module r8032_msx_sys #(parameter ROM_FILE = "gov_rom.mem", parameter FIFO_BASE =
     input  wire        i_flt, d_flt, input wire [2:0] i_cs, d_cs,
     output wire        cr_mmu_en, cr_mmu_user, output wire [7:0] cr_asid, output wire [19:0] cr_root,
     output wire        cr_fl_all, cr_fl_va_en, cr_fl_asid_en, output wire [31:0] cr_fl_va, output wire [7:0] cr_fl_asid, output wire cr_cinv,
+    output wire        cinv_i, cinv_d, output wire [31:0] cinv_va,   // REV14: ICINV / DCINV
     // DMA: writes to CR19..CR30 and FIFO device port (DMA modes 1 and 2); fifo_win = ownership of the 16 KB window (1 = MSX)
     output wire        dma_cr_we, output wire [3:0] dma_cr_idx, output wire [31:0] dma_cr_wd,
     input  wire        dma_pop, dma_push, input wire [7:0] dma_wd, output wire dma_a_avail, output wire [7:0] dma_a_q, output wire dma_b_space, output wire fifo_win,
@@ -55,7 +56,7 @@ module r8032_msx_sys #(parameter ROM_FILE = "gov_rom.mem", parameter FIFO_BASE =
     r8032_cpu_gov #(.ROM_FILE(ROM_FILE), .CPT(CPT), .FMATCH(FMATCH)) u_cpu(.clk(clk), .rst(rst), .irq(irq), .smc_miss(smc_miss), .smc_done(smc_done), .i_req(i_req), .i_ack(i_ack_c), .i_addr(i_addr), .i_addr_n(i_addr_n), .i_vx(i_vx), .i_nxt(i_nxt), .i_rdata(i_rdata),
         .d_req(d_req), .d_we(d_we), .d_addr(d_addr), .d_size(d_size), .d_wdata(d_wdata), .d_be(d_be_c), .d_ack(d_ack), .d_rdata(d_rdata), .ds_req(ds_req), .ds_addr(ds_addr), .ds_m(ds_m),
         .i_flt(i_flt), .d_flt(d_flt), .i_cs(i_cs), .d_cs(d_cs), .cr_mmu_en(cr_mmu_en), .cr_mmu_user(cr_mmu_user), .cr_asid(cr_asid), .cr_root(cr_root),
-        .cr_fl_all(cr_fl_all), .cr_fl_va_en(cr_fl_va_en), .cr_fl_asid_en(cr_fl_asid_en), .cr_fl_va(cr_fl_va), .cr_fl_asid(cr_fl_asid), .cr_cinv(cr_cinv),
+        .cr_fl_all(cr_fl_all), .cr_fl_va_en(cr_fl_va_en), .cr_fl_asid_en(cr_fl_asid_en), .cr_fl_va(cr_fl_va), .cr_fl_asid(cr_fl_asid), .cr_cinv(cr_cinv), .cinv_i(cinv_i), .cinv_d(cinv_d), .cinv_va(cinv_va),
         .dma_cr_we(dma_cr_we), .dma_cr_idx(dma_cr_idx), .dma_cr_wd(dma_cr_wd),
         .io_we(b_we && mode_port), .io_re(b_re && mode_port), .io_a(b_a), .io_wd(b_wd), .io_rd(md_rd), .io_oe(md_oe), .port_c(port_c),
         .cio_we(cio_we), .cio_re(cio_re), .cio_a(cio_a), .cio_wd(cio_wd), .cio_rd(io_rd),

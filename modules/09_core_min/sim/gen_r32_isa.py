@@ -110,6 +110,75 @@ NEW13 = [(304, 'MULW rr, rr’, rr’’', 'ED C7+ --'), (305, 'MULL rr, rr’, 
          (314, 'LDW (PC+dd), rr', 'ED A7 -- -- --'), (315, 'LDL (PC+dd), rr', 'ED A7 -- -- --'),
          (316, 'LD r, (PC+dd)', 'ED A7 -- -- --'), (317, 'LD (PC+dd), r', 'ED A7 -- -- --'), (318, 'LEAL rr, (PC+dd)', 'ED A7 -- -- --')]
 for i, mn, hx in NEW13: out.append([str(i), mn, hx] + [''] * (len(hdr) - 3))
+# ---- REV14: modern instructions (bit unit, immediates, extension, CALLR, LDIRL/FILLL, CMOVL, XADDL, cache lines, PUSHM/POPM, scaled index,
+#      DJNZL, MACW/MACL, LEAL forms). ADCW / SUBCW (16-bit carry forms of the 3-operand ALU) give their slots to MACW / MACL.
+#   Pages 40..55 are logic (r8032_rom_bx, page[4:0]); page 16 (BSRAM, never used) holds ICINV / DCINV.
+rb2 += [0] * (57 * 256 - len(rb2))
+def kpage(p, ids, ok_d=R6, ok_a=R6):            # b3 = kk ddd aaa: ids[kk] (None = free) when both fields are valid
+    page(p, lambda b: (ids[b >> 6] or 0) if ((b >> 3 & 7) in (ok_d(b >> 6) if callable(ok_d) else ok_d) and (b & 7) in (ok_a(b >> 6) if callable(ok_a) else ok_a)) else 0)
+OD = [7, 0, 2, 4, 5, 3]                          # PUSHM / POPM order: AX BC DE HL IX IY
+RNG = [(f, l) for f in range(6) for l in range(f, 6)]
+PG14 = {0xCB: (40, lambda: kpage(40, (319, 320, 321, 322), R6, lambda k: (0,) if k == 3 else R6)),
+        0xC8: (41, lambda: kpage(41, (323, 324, 325, 326), lambda k: (0,) if k >= 2 else R6)),
+        0xCA: (42, lambda: kpage(42, (327, 328, 329, 330))),
+        0xCE: (43, lambda: kpage(43, (331, 332, 333, 334))),
+        0xF0: (44, lambda: kpage(44, (335, 336, 337, 338))), 0xF2: (45, lambda: kpage(45, (339, 340, 341, 342))),
+        # (ids 344 / 345 are not used: uop 600 / 601 are the interrupt-entry chains)
+        0xF6: (46, lambda: kpage(46, (343, 431, 432, 346))), 0xF7: (47, lambda: kpage(47, (347, 348, 349, 350))),
+        0xBE: (48, lambda: kpage(48, (351, 352, 353, 354))), 0xBF: (49, lambda: kpage(49, (355, 356, 357, 358))),
+        0xCC: (50, lambda: kpage(50, (359, 360, 361, 362))),
+        0xE3: (51, lambda: page(51, lambda b: 363 + RNG.index((OD.index(b >> 3 & 7), OD.index(b & 7))) if (b >> 6 == 0 and (b >> 3 & 7) in OD and (b & 7) in OD and OD.index(b >> 3 & 7) <= OD.index(b & 7)) else 0)),
+        0xE5: (52, lambda: page(52, lambda b: 384 + RNG.index((OD.index(b >> 3 & 7), OD.index(b & 7))) if (b >> 6 == 0 and (b >> 3 & 7) in OD and (b & 7) in OD and OD.index(b >> 3 & 7) <= OD.index(b & 7)) else 0)),
+        0xF4: (53, lambda: kpage(53, (405, 406, 407, 408))), 0xF5: (54, lambda: kpage(54, (409, 410, 411, 412))),
+        0xBD: (55, lambda: kpage(55, (413, 414, 415, None))), 0xFB: (56, lambda: kpage(56, (427, 428, 429, 430))),
+        0xCD: (16, lambda: kpage(16, (416, 417, None, None), (0,)))}
+assert len(RNG) == 21
+for b2, (p, fill) in PG14.items():
+    assert ra2[b2] == 0 and not any(rb2[p * 256:(p + 1) * 256]), hex(b2)
+    fill(); ra2[b2] = 0x400; amb2[b2] = p
+DIRECT = {0x08: 418, 0x0F: 419, 0x36: 420, 0xC5: 421, 0xD5: 422}
+for b2, i in DIRECT.items(): assert ra2[b2] == 0, hex(b2); ra2[b2] = i
+# MACW / MACL take the kk = 00 / 10 slots of column 010 (page 34, were ADCW / SUBCW)
+for b in range(256):
+    if rb2[34 * 256 + b] == 1: rb2[34 * 256 + b] = 423
+    elif rb2[34 * 256 + b] == 31: rb2[34 * 256 + b] = 424
+# LEAL d,(xy+rr) / LEAL d,(xy+rr*4): kk = 10 / 11 of the (xy+rr) 8-bit page (38): b3 = kk bbb ddd, d a 32-bit register
+for b in range(128, 256):
+    if two(b, R6, R6): rb2[38 * 256 + b] = (425, 426)[(b >> 6) - 2]
+for i in (1, 31):
+    c2[i] = 0; cb2[i] = 0
+# control words: copied from a similar instruction (operand class / accesses); length set; no bank prefix
+LEN14 = {}
+def cw(ids, src, ln):
+    for i in ids:
+        assert c2[i] == 0, i
+        c2[i] = (ctrl[src] & ~15) | ln; cb2[i] = c2[i] & ~(1 << 28); LEN14[i] = ln
+cw((319, 320, 321, 322), 77, 3); cw(range(323, 335), 76, 5); cw(range(335, 343), 77, 4); cw([343, 431, 432] + list(range(346, 359)), 77, 3)
+cw((359, 360, 361, 362), 75, 3); cw(range(363, 384), 105, 3); cw(range(384, 405), 103, 3)
+cw((405, 407, 409, 411), 75, 3); cw((406, 408, 410, 412), 72, 3); cw((413, 414, 415), 77, 5); cw((416, 417), 77, 3)
+cw((418,), 118, 4); cw((419, 420), 77, 2); cw((421,), 187, 3); cw((422,), 132, 5); cw((423, 424), 28, 3); cw((425, 426), 77, 3); cw((427, 428), 77, 4); cw((429, 430), 77, 3)
+c2[1] = c2[31] = cb2[1] = cb2[31] = 0
+NEW14 = [(319, 'CLZL rr, rr’', 'ED CB --'), (320, 'POPCL rr, rr’', 'ED CB --'), (321, 'BSWAP rr, rr’', 'ED CB --'), (322, 'RDCYC rr', 'ED CB --'),
+         (323, 'ADDW rr, rr’, nn', 'ED C8 -- nn nn'), (324, 'ADDL rr, rr’, nn', 'ED C8 -- nn nn'), (325, 'CPW rr, nn', 'ED C8 -- nn nn'), (326, 'CPL rr, nn', 'ED C8 -- nn nn'),
+         (327, 'ANDW rr, rr’, nn', 'ED CA -- nn nn'), (328, 'ANDL rr, rr’, nn', 'ED CA -- nn nn'), (329, 'ORW rr, rr’, nn', 'ED CA -- nn nn'), (330, 'ORL rr, rr’, nn', 'ED CA -- nn nn'),
+         (331, 'XORW rr, rr’, nn', 'ED CE -- nn nn'), (332, 'XORL rr, rr’, nn', 'ED CE -- nn nn'), (333, 'LEAL rr, (rr’+dd)', 'ED CE -- dd dd'), (334, 'MULL rr, rr’, nn', 'ED CE -- nn nn')]
+for k, op in enumerate(('SHL', 'SHR', 'SAR', 'ROL')):
+    NEW14 += [(335 + k, op + 'W rr, rr’, n', 'ED F0 -- n'), (339 + k, op + 'L rr, rr’, n', 'ED F2 -- n'),
+              ((343, 431, 432, 346)[k], op + 'W rr, rr’', 'ED F6 --'), (347 + k, op + 'L rr, rr’', 'ED F7 --')]
+for k, cc in enumerate(('NZ', 'Z', 'NC', 'C', 'PO', 'PE', 'P', 'M')): NEW14.append((351 + k, 'CMOVL %s, rr, rr’' % cc, 'ED %s --' % ('BE' if k < 4 else 'BF')))
+NEW14 += [(359, 'LDZB rr, (rr’)', 'ED CC --'), (360, 'LDSB rr, (rr’)', 'ED CC --'), (361, 'LDZW rr, (rr’)', 'ED CC --'), (362, 'LDSW rr, (rr’)', 'ED CC --')]
+NM = ['AX', 'BC', 'DE', 'HL', 'IX', 'IY']
+for j, (f, l) in enumerate(RNG):
+    NEW14 += [(363 + j, 'PUSHM %s-%s' % (NM[f], NM[l]), 'ED E3 %02X' % (OD[f] << 3 | OD[l])), (384 + j, 'POPM %s-%s' % (NM[f], NM[l]), 'ED E5 %02X' % (OD[f] << 3 | OD[l]))]
+NEW14 += [(405, 'LDW rr, (IX+rr’*2)', 'ED F4 --'), (406, 'LDW (IX+rr’*2), rr', 'ED F4 --'), (407, 'LDW rr, (IY+rr’*2)', 'ED F4 --'), (408, 'LDW (IY+rr’*2), rr', 'ED F4 --'),
+          (409, 'LDL rr, (IX+rr’*4)', 'ED F5 --'), (410, 'LDL (IX+rr’*4), rr', 'ED F5 --'), (411, 'LDL rr, (IY+rr’*4)', 'ED F5 --'), (412, 'LDL (IY+rr’*4), rr', 'ED F5 --'),
+          (413, 'BFEXT rr, rr’, p, n', 'ED BD -- p n'), (414, 'BFEXS rr, rr’, p, n', 'ED BD -- p n'), (415, 'BFINS rr, rr’, p, n', 'ED BD -- p n'),
+          (416, 'ICINV (rr)', 'ED CD --'), (417, 'DCINV (rr)', 'ED CD --'), (418, 'CALLR nn', 'ED 08 nn nn'), (419, 'LDIRL', 'ED 0F'), (420, 'FILLL', 'ED 36'),
+          (421, 'XADDL rr, (rr’)', 'ED C5 --'), (422, 'DJNZL rr, nn', 'ED D5 -- nn nn'), (423, 'MACW rr, rr’, rr’’', 'ED C2+ --'), (424, 'MACL rr, rr’, rr’’', 'ED C2+ --'),
+          (425, 'LEAL rr, (xy+rr’)', 'ED DB/EB --'), (426, 'LEAL rr, (xy+rr’*4)', 'ED DB/EB --'),
+          (427, 'RORW rr, rr’, n', 'ED FB -- n'), (428, 'RORL rr, rr’, n', 'ED FB -- n'), (429, 'RORW rr, rr’', 'ED FB --'), (430, 'RORL rr, rr’', 'ED FB --')]
+out = [row for row in out if row[0] not in ('1', '31')]
+for i, mn, hx in NEW14: out.append([str(i), mn, hx] + [''] * (len(hdr) - 3))
 open('amb_idx.mem', 'w').write('\n'.join('%02X' % x for x in amb2) + '\n')
 w = lambda f, v, fmt: open(f, 'w').write('\n'.join(fmt % x for x in v) + '\n')
 w('rom_ed_a.mem', ra2, '%03X'); w('rom_ed_b.mem', rb2, '%03X'); w('ctrl.mem', c2, '%08x'); w('ctrl_b.mem', cb2, '%08x')

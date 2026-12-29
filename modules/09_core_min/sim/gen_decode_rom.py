@@ -9,11 +9,11 @@ def mkl():
         if x: s+=f"        9'd{i}: d = 4'h{x:x};\n"
     return s+"        default: d = 4'h0;\n    endcase\nendmodule\n"
 def mkx():
-    # REV13: ROM_B pages 32..39 as logic, addressed by {page[2:0], b3} (only the nonzero entries are listed)
-    v=[int(l,16) for l in open('rom_ed_b.mem') if l.strip() and not l.startswith('//')][8192:8192+8*256]
-    s="(* keep_hierarchy *) module r8032_rom_bx(input wire [2:0] p, input wire [7:0] a, output reg [9:0] d);\n    always @* case ({p, a})\n"
+    # REV13/REV14: ROM_B pages 32..56 as logic, addressed by {page[4:0], b3} (only the nonzero entries are listed)
+    v=[int(l,16) for l in open('rom_ed_b.mem') if l.strip() and not l.startswith('//')][8192:8192+25*256]
+    s="(* keep_hierarchy *) module r8032_rom_bx(input wire [4:0] p, input wire [7:0] a, output reg [9:0] d);\n    always @* case ({p, a})\n"
     for i,x in enumerate(v):
-        if x: s+=f"        11'd{i}: d = 10'h{x:03x};\n"
+        if x: s+=f"        13'd{i}: d = 10'h{x:03x};\n"
     return s+"        default: d = 10'h0;\n    endcase\nendmodule\n"
 def mk(name,fn,w,lo=0,hi=256):
     v=[int(l,16) for l in open(fn) if l.strip() and not l.startswith('//')][lo:hi]

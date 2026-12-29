@@ -187,12 +187,6 @@ MN_ADCL:
         db 031h,003h,008h,0BDh,008h,0BDh,008h,0BDh,002h,004h,0C2h,033h,005h,040h,031h,002h
         db 000h,031h,002h,008h,0BDh,008h,0BDh,002h,004h,0C2h,032h,005h,040h,031h,001h,000h
         db 0FFh
-MN_ADCW:
-        db "ADC","W"+80h
-        dw 33
-        db 031h,003h,008h,0BDh,008h,0BDh,008h,0BDh,002h,004h,0C2h,033h,005h,000h,031h,002h
-        db 000h,031h,002h,008h,0BDh,008h,0BDh,002h,004h,0C2h,032h,005h,000h,031h,001h,000h
-        db 0FFh
 MN_ADD:
         db "AD","D"+80h
         dw 159
@@ -208,16 +202,20 @@ MN_ADD:
         db 001h,039h,000h,022h,002h,007h,000h,007h,000h,003h,001h,001h,029h,000h,0FFh
 MN_ADDL:
         db "ADD","L"+80h
-        dw 33
+        dw 69
         db 031h,003h,008h,0BDh,008h,0BDh,008h,0BDh,002h,004h,0C0h,033h,005h,040h,031h,002h
         db 000h,031h,002h,008h,0BDh,008h,0BDh,002h,004h,0C0h,032h,005h,040h,031h,001h,000h
-        db 0FFh
+        db 050h,003h,008h,0BDh,008h,0BDh,00Ch,002h,002h,001h,0C8h,005h,040h,031h,002h,006h
+        db 003h,002h,000h,050h,002h,008h,0BDh,00Ch,002h,002h,001h,0C8h,005h,040h,031h,001h
+        db 006h,002h,002h,000h,0FFh
 MN_ADDW:
         db "ADD","W"+80h
-        dw 33
+        dw 69
         db 031h,003h,008h,0BDh,008h,0BDh,008h,0BDh,002h,004h,0C0h,033h,005h,000h,031h,002h
         db 000h,031h,002h,008h,0BDh,008h,0BDh,002h,004h,0C0h,032h,005h,000h,031h,001h,000h
-        db 0FFh
+        db 050h,003h,008h,0BDh,008h,0BDh,00Ch,002h,002h,001h,0C8h,005h,000h,031h,002h,006h
+        db 003h,002h,000h,050h,002h,008h,0BDh,00Ch,002h,002h,001h,0C8h,005h,000h,031h,001h
+        db 006h,002h,002h,000h,0FFh
 MN_AND:
         db "AN","D"+80h
         dw 105
@@ -230,16 +228,35 @@ MN_AND:
         db 00Ch,001h,001h,0E6h,006h,001h,001h,000h,0FFh
 MN_ANDL:
         db "AND","L"+80h
-        dw 33
+        dw 69
         db 031h,003h,008h,0BDh,008h,0BDh,008h,0BDh,002h,004h,0C6h,033h,005h,040h,031h,002h
         db 000h,031h,002h,008h,0BDh,008h,0BDh,002h,004h,0C6h,032h,005h,040h,031h,001h,000h
-        db 0FFh
+        db 050h,003h,008h,0BDh,008h,0BDh,00Ch,002h,002h,001h,0CAh,005h,040h,031h,002h,006h
+        db 003h,002h,000h,050h,002h,008h,0BDh,00Ch,002h,002h,001h,0CAh,005h,040h,031h,001h
+        db 006h,002h,002h,000h,0FFh
 MN_ANDW:
         db "AND","W"+80h
-        dw 33
+        dw 69
         db 031h,003h,008h,0BDh,008h,0BDh,008h,0BDh,002h,004h,0C6h,033h,005h,000h,031h,002h
         db 000h,031h,002h,008h,0BDh,008h,0BDh,002h,004h,0C6h,032h,005h,000h,031h,001h,000h
-        db 0FFh
+        db 050h,003h,008h,0BDh,008h,0BDh,00Ch,002h,002h,001h,0CAh,005h,000h,031h,002h,006h
+        db 003h,002h,000h,050h,002h,008h,0BDh,00Ch,002h,002h,001h,0CAh,005h,000h,031h,001h
+        db 006h,002h,002h,000h,0FFh
+MN_BFEXS:
+        db "BFEX","S"+80h
+        dw 25
+        db 050h,004h,008h,0BDh,008h,0BDh,00Ch,001h,00Ch,001h,002h,001h,0BDh,005h,040h,031h
+        db 002h,006h,003h,001h,006h,004h,001h,000h,0FFh
+MN_BFEXT:
+        db "BFEX","T"+80h
+        dw 25
+        db 050h,004h,008h,0BDh,008h,0BDh,00Ch,001h,00Ch,001h,002h,001h,0BDh,005h,000h,031h
+        db 002h,006h,003h,001h,006h,004h,001h,000h,0FFh
+MN_BFINS:
+        db "BFIN","S"+80h
+        dw 25
+        db 050h,004h,008h,0BDh,008h,0BDh,00Ch,001h,00Ch,001h,002h,001h,0BDh,005h,080h,031h
+        db 002h,006h,003h,001h,006h,004h,001h,000h,0FFh
 MN_BIT:
         db "BI","T"+80h
         dw 43
@@ -254,6 +271,11 @@ MN_BITW:
         db "BIT","W"+80h
         dw 15
         db 030h,002h,011h,00Fh,008h,095h,002h,001h,030h,005h,000h,031h,002h,000h,0FFh
+MN_BSWAP:
+        db "BSWA","P"+80h
+        dw 27
+        db 030h,002h,008h,0BDh,008h,0BDh,002h,001h,0CBh,005h,080h,031h,002h,000h,030h,001h
+        db 008h,0BDh,002h,001h,0CBh,005h,080h,031h,001h,000h,0FFh
 MN_CALL:
         db "CAL","L"+80h
         dw 24
@@ -265,6 +287,10 @@ MN_CALLL:
         db 060h,001h,00Ch,004h,002h,001h,035h,006h,001h,004h,000h,031h,001h,009h,095h,002h
         db 001h,037h,004h,008h,001h,000h,031h,002h,00Bh,0FFh,009h,095h,002h,001h,037h,005h
         db 0C0h,031h,002h,000h,0FFh
+MN_CALLR:
+        db "CALL","R"+80h
+        dw 12
+        db 040h,001h,00Eh,002h,002h,001h,008h,007h,001h,002h,000h,0FFh
 MN_CASL:
         db "CAS","L"+80h
         dw 15
@@ -273,14 +299,33 @@ MN_CCF:
         db "CC","F"+80h
         dw 6
         db 010h,000h,001h,03Fh,000h,0FFh
+MN_CLZL:
+        db "CLZ","L"+80h
+        dw 27
+        db 030h,002h,008h,0BDh,008h,0BDh,002h,001h,0CBh,005h,000h,031h,002h,000h,030h,001h
+        db 008h,0BDh,002h,001h,0CBh,005h,000h,031h,001h,000h,0FFh
+MN_CMOVL:
+        db "CMOV","L"+80h
+        dw 129
+        db 030h,003h,001h,01Fh,008h,0BDh,008h,0BDh,002h,001h,0BEh,005h,000h,032h,003h,000h
+        db 030h,003h,001h,00Dh,008h,0BDh,008h,0BDh,002h,001h,0BEh,005h,040h,032h,003h,000h
+        db 030h,003h,001h,01Eh,008h,0BDh,008h,0BDh,002h,001h,0BEh,005h,080h,032h,003h,000h
+        db 030h,003h,001h,003h,008h,0BDh,008h,0BDh,002h,001h,0BEh,005h,0C0h,032h,003h,000h
+        db 030h,003h,001h,023h,008h,0BDh,008h,0BDh,002h,001h,0BFh,005h,000h,032h,003h,000h
+        db 030h,003h,001h,022h,008h,0BDh,008h,0BDh,002h,001h,0BFh,005h,040h,032h,003h,000h
+        db 030h,003h,001h,00Bh,008h,0BDh,008h,0BDh,002h,001h,0BFh,005h,080h,032h,003h,000h
+        db 030h,003h,001h,00Ah,008h,0BDh,008h,0BDh,002h,001h,0BFh,005h,0C0h,032h,003h,000h
+        db 0FFh
 MN_CMPL:
         db "CMP","L"+80h
-        dw 15
-        db 031h,002h,008h,0BDh,008h,0BDh,002h,001h,002h,005h,040h,031h,002h,000h,0FFh
+        dw 31
+        db 031h,002h,008h,0BDh,008h,0BDh,002h,001h,002h,005h,040h,031h,002h,000h,050h,002h
+        db 008h,0BDh,00Ch,002h,002h,001h,0C8h,004h,0C0h,001h,006h,002h,002h,000h,0FFh
 MN_CMPW:
         db "CMP","W"+80h
-        dw 15
-        db 031h,002h,008h,0BDh,008h,0BDh,002h,001h,002h,005h,000h,031h,002h,000h,0FFh
+        dw 31
+        db 031h,002h,008h,0BDh,008h,0BDh,002h,001h,002h,005h,000h,031h,002h,000h,050h,002h
+        db 008h,0BDh,00Ch,002h,002h,001h,0C8h,004h,080h,001h,006h,002h,002h,000h,0FFh
 MN_CP:
         db "C","P"+80h
         dw 105
@@ -309,9 +354,10 @@ MN_CPIR:
         db 020h,000h,001h,0EDh,001h,0B1h,000h,0FFh
 MN_CPL:
         db "CP","L"+80h
-        dw 20
+        dw 36
         db 010h,000h,001h,02Fh,000h,031h,002h,008h,0BDh,008h,0BDh,002h,001h,002h,005h,040h
-        db 031h,002h,000h,0FFh
+        db 031h,002h,000h,050h,002h,008h,0BDh,00Ch,002h,002h,001h,0C8h,004h,0C0h,001h,006h
+        db 002h,002h,000h,0FFh
 MN_CPLB:
         db "CPL","B"+80h
         dw 12
@@ -326,12 +372,17 @@ MN_CPLW:
         db 031h,001h,008h,095h,002h,001h,026h,004h,048h,001h,000h,0FFh
 MN_CPW:
         db "CP","W"+80h
-        dw 15
-        db 031h,002h,008h,0BDh,008h,0BDh,002h,001h,002h,005h,000h,031h,002h,000h,0FFh
+        dw 31
+        db 031h,002h,008h,0BDh,008h,0BDh,002h,001h,002h,005h,000h,031h,002h,000h,050h,002h
+        db 008h,0BDh,00Ch,002h,002h,001h,0C8h,004h,080h,001h,006h,002h,002h,000h,0FFh
 MN_DAA:
         db "DA","A"+80h
         dw 6
         db 010h,000h,001h,027h,000h,0FFh
+MN_DCINV:
+        db "DCIN","V"+80h
+        dw 12
+        db 030h,001h,009h,0BDh,002h,001h,0CDh,004h,040h,001h,000h,0FFh
 MN_DEC:
         db "DE","C"+80h
         dw 55
@@ -387,6 +438,11 @@ MN_DJNZ:
         db "DJN","Z"+80h
         dw 11
         db 020h,001h,00Eh,001h,001h,010h,007h,001h,001h,000h,0FFh
+MN_DJNZL:
+        db "DJNZ","L"+80h
+        dw 17
+        db 050h,002h,008h,0BDh,00Eh,002h,002h,001h,0D5h,004h,000h,001h,007h,002h,002h,000h
+        db 0FFh
 MN_DJNZW:
         db "DJNZ","W"+80h
         dw 12
@@ -445,6 +501,10 @@ MN_FENCE:
         db "FENC","E"+80h
         dw 7
         db 020h,000h,002h,001h,0A5h,000h,0FFh
+MN_FILLL:
+        db "FILL","L"+80h
+        dw 7
+        db 020h,000h,002h,001h,036h,000h,0FFh
 MN_FINIT:
         db "FINI","T"+80h
         dw 7
@@ -516,6 +576,10 @@ MN_HALT:
         db "HAL","T"+80h
         dw 6
         db 010h,000h,001h,076h,000h,0FFh
+MN_ICINV:
+        db "ICIN","V"+80h
+        dw 12
+        db 030h,001h,009h,0BDh,002h,001h,0CDh,004h,000h,001h,000h,0FFh
 MN_IM:
         db "I","M"+80h
         dw 28
@@ -651,9 +715,13 @@ MN_LDIR:
         db "LDI","R"+80h
         dw 8
         db 020h,000h,001h,0EDh,001h,0B0h,000h,0FFh
+MN_LDIRL:
+        db "LDIR","L"+80h
+        dw 7
+        db 020h,000h,002h,001h,00Fh,000h,0FFh
 MN_LDL:
         db "LD","L"+80h
-        dw 229
+        dw 285
         db 031h,002h,008h,0BDh,009h,0BDh,002h,001h,03Ah,005h,000h,031h,002h,000h,031h,002h
         db 009h,0BDh,008h,0BDh,002h,001h,03Ah,005h,0C0h,031h,002h,000h,031h,002h,008h,0BDh
         db 008h,0BDh,002h,001h,03Ah,005h,040h,031h,002h,000h,071h,002h,008h,0BDh,00Ch,004h
@@ -668,10 +736,21 @@ MN_LDL:
         db 0DCh,005h,040h,001h,032h,000h,030h,002h,016h,0BDh,008h,0BDh,002h,001h,0DCh,005h
         db 0C0h,002h,031h,000h,051h,002h,008h,0BDh,017h,000h,002h,001h,0A7h,004h,040h,001h
         db 008h,002h,002h,000h,051h,002h,017h,000h,008h,0BDh,002h,001h,0A7h,004h,0C0h,002h
-        db 008h,001h,002h,000h,0FFh
+        db 008h,001h,002h,000h,030h,002h,008h,0BDh,01Ah,0BDh,002h,001h,0F5h,005h,000h,001h
+        db 032h,000h,030h,002h,01Ah,0BDh,008h,0BDh,002h,001h,0F5h,005h,040h,002h,031h,000h
+        db 030h,002h,008h,0BDh,01Bh,0BDh,002h,001h,0F5h,005h,080h,001h,032h,000h,030h,002h
+        db 01Bh,0BDh,008h,0BDh,002h,001h,0F5h,005h,0C0h,002h,031h,000h,0FFh
+MN_LDSB:
+        db "LDS","B"+80h
+        dw 15
+        db 030h,002h,008h,0BDh,009h,0BDh,002h,001h,0CCh,005h,040h,031h,002h,000h,0FFh
+MN_LDSW:
+        db "LDS","W"+80h
+        dw 15
+        db 030h,002h,008h,0BDh,009h,0BDh,002h,001h,0CCh,005h,0C0h,031h,002h,000h,0FFh
 MN_LDW:
         db "LD","W"+80h
-        dw 229
+        dw 285
         db 031h,002h,008h,0BDh,009h,0BDh,002h,001h,03Bh,005h,000h,031h,002h,000h,031h,002h
         db 009h,0BDh,008h,0BDh,002h,001h,03Bh,005h,0C0h,031h,002h,000h,031h,002h,008h,0BDh
         db 008h,0BDh,002h,001h,03Bh,005h,040h,031h,002h,000h,051h,002h,008h,0BDh,00Ch,002h
@@ -686,12 +765,37 @@ MN_LDW:
         db 0DCh,005h,000h,001h,032h,000h,030h,002h,016h,0BDh,008h,0BDh,002h,001h,0DCh,005h
         db 080h,002h,031h,000h,051h,002h,008h,0BDh,017h,000h,002h,001h,0A7h,004h,000h,001h
         db 008h,002h,002h,000h,051h,002h,017h,000h,008h,0BDh,002h,001h,0A7h,004h,080h,002h
-        db 008h,001h,002h,000h,0FFh
+        db 008h,001h,002h,000h,030h,002h,008h,0BDh,018h,0BDh,002h,001h,0F4h,005h,000h,001h
+        db 032h,000h,030h,002h,018h,0BDh,008h,0BDh,002h,001h,0F4h,005h,040h,002h,031h,000h
+        db 030h,002h,008h,0BDh,019h,0BDh,002h,001h,0F4h,005h,080h,001h,032h,000h,030h,002h
+        db 019h,0BDh,008h,0BDh,002h,001h,0F4h,005h,0C0h,002h,031h,000h,0FFh
+MN_LDZB:
+        db "LDZ","B"+80h
+        dw 15
+        db 030h,002h,008h,0BDh,009h,0BDh,002h,001h,0CCh,005h,000h,031h,002h,000h,0FFh
+MN_LDZW:
+        db "LDZ","W"+80h
+        dw 15
+        db 030h,002h,008h,0BDh,009h,0BDh,002h,001h,0CCh,005h,080h,031h,002h,000h,0FFh
 MN_LEAL:
         db "LEA","L"+80h
-        dw 17
+        dw 92
         db 051h,002h,008h,0BDh,017h,000h,002h,001h,0A7h,004h,010h,001h,008h,002h,002h,000h
-        db 0FFh
+        db 050h,003h,008h,0BDh,008h,0BDh,00Ch,002h,002h,001h,0CEh,005h,080h,031h,002h,006h
+        db 003h,002h,000h,030h,002h,008h,0BDh,015h,0BDh,002h,001h,0EBh,005h,080h,001h,032h
+        db 000h,030h,002h,008h,0BDh,01Ah,0BDh,002h,001h,0EBh,005h,0C0h,001h,032h,000h,030h
+        db 002h,008h,0BDh,016h,0BDh,002h,001h,0DBh,005h,080h,001h,032h,000h,030h,002h,008h
+        db 0BDh,01Bh,0BDh,002h,001h,0DBh,005h,0C0h,001h,032h,000h,0FFh
+MN_MACL:
+        db "MAC","L"+80h
+        dw 18
+        db 030h,003h,008h,0BDh,008h,0BDh,008h,0BDh,002h,004h,0C2h,033h,005h,080h,031h,002h
+        db 000h,0FFh
+MN_MACW:
+        db "MAC","W"+80h
+        dw 18
+        db 030h,003h,008h,0BDh,008h,0BDh,008h,0BDh,002h,004h,0C2h,033h,005h,000h,031h,002h
+        db 000h,0FFh
 MN_MFCR:
         db "MFC","R"+80h
         dw 12
@@ -737,10 +841,12 @@ MN_MTCR:
         db 030h,001h,011h,01Fh,002h,001h,00Ch,006h,001h,001h,000h,0FFh
 MN_MULL:
         db "MUL","L"+80h
-        dw 33
+        dw 69
         db 031h,003h,008h,0BDh,008h,0BDh,008h,0BDh,002h,004h,0C7h,033h,005h,0C0h,031h,002h
         db 000h,031h,002h,008h,0BDh,008h,0BDh,002h,004h,0C7h,032h,005h,0C0h,031h,001h,000h
-        db 0FFh
+        db 050h,003h,008h,0BDh,008h,0BDh,00Ch,002h,002h,001h,0CEh,005h,0C0h,031h,002h,006h
+        db 003h,002h,000h,050h,002h,008h,0BDh,00Ch,002h,002h,001h,0CEh,005h,0C0h,031h,001h
+        db 006h,002h,002h,000h,0FFh
 MN_MULUB:
         db "MULU","B"+80h
         dw 13
@@ -788,16 +894,20 @@ MN_OR:
         db 00Ch,001h,001h,0F6h,006h,001h,001h,000h,0FFh
 MN_ORL:
         db "OR","L"+80h
-        dw 33
+        dw 69
         db 031h,003h,008h,0BDh,008h,0BDh,008h,0BDh,002h,004h,0C6h,033h,005h,0C0h,031h,002h
         db 000h,031h,002h,008h,0BDh,008h,0BDh,002h,004h,0C6h,032h,005h,0C0h,031h,001h,000h
-        db 0FFh
+        db 050h,003h,008h,0BDh,008h,0BDh,00Ch,002h,002h,001h,0CAh,005h,0C0h,031h,002h,006h
+        db 003h,002h,000h,050h,002h,008h,0BDh,00Ch,002h,002h,001h,0CAh,005h,0C0h,031h,001h
+        db 006h,002h,002h,000h,0FFh
 MN_ORW:
         db "OR","W"+80h
-        dw 33
+        dw 69
         db 031h,003h,008h,0BDh,008h,0BDh,008h,0BDh,002h,004h,0C6h,033h,005h,080h,031h,002h
         db 000h,031h,002h,008h,0BDh,008h,0BDh,002h,004h,0C6h,032h,005h,080h,031h,001h,000h
-        db 0FFh
+        db 050h,003h,008h,0BDh,008h,0BDh,00Ch,002h,002h,001h,0CAh,005h,080h,031h,002h,006h
+        db 003h,002h,000h,050h,002h,008h,0BDh,00Ch,002h,002h,001h,0CAh,005h,080h,031h,001h
+        db 006h,002h,002h,000h,0FFh
 MN_OTDR:
         db "OTD","R"+80h
         dw 8
@@ -837,10 +947,38 @@ MN_POP:
         dw 18
         db 010h,001h,006h,000h,004h,0C1h,041h,000h,020h,001h,007h,000h,003h,001h,001h,0E1h
         db 000h,0FFh
+MN_POPCL:
+        db "POPC","L"+80h
+        dw 27
+        db 030h,002h,008h,0BDh,008h,0BDh,002h,001h,0CBh,005h,040h,031h,002h,000h,030h,001h
+        db 008h,0BDh,002h,001h,0CBh,005h,040h,031h,001h,000h,0FFh
 MN_POPL:
         db "POP","L"+80h
         dw 12
         db 031h,001h,008h,0BDh,002h,001h,038h,004h,008h,001h,000h,0FFh
+MN_POPM:
+        db "POP","M"+80h
+        dw 313
+        db 030h,002h,001h,010h,001h,010h,002h,001h,0E5h,001h,03Fh,000h,030h,001h,001h,010h
+        db 002h,001h,0E5h,001h,03Fh,000h,030h,002h,001h,010h,001h,011h,002h,001h,0E5h,001h
+        db 038h,000h,030h,002h,001h,010h,001h,012h,002h,001h,0E5h,001h,03Ah,000h,030h,002h
+        db 001h,010h,001h,013h,002h,001h,0E5h,001h,03Ch,000h,030h,002h,001h,010h,001h,014h
+        db 002h,001h,0E5h,001h,03Dh,000h,030h,002h,001h,010h,001h,015h,002h,001h,0E5h,001h
+        db 03Bh,000h,030h,002h,001h,011h,001h,011h,002h,001h,0E5h,001h,000h,000h,030h,001h
+        db 001h,011h,002h,001h,0E5h,001h,000h,000h,030h,002h,001h,011h,001h,012h,002h,001h
+        db 0E5h,001h,002h,000h,030h,002h,001h,011h,001h,013h,002h,001h,0E5h,001h,004h,000h
+        db 030h,002h,001h,011h,001h,014h,002h,001h,0E5h,001h,005h,000h,030h,002h,001h,011h
+        db 001h,015h,002h,001h,0E5h,001h,003h,000h,030h,002h,001h,012h,001h,012h,002h,001h
+        db 0E5h,001h,012h,000h,030h,001h,001h,012h,002h,001h,0E5h,001h,012h,000h,030h,002h
+        db 001h,012h,001h,013h,002h,001h,0E5h,001h,014h,000h,030h,002h,001h,012h,001h,014h
+        db 002h,001h,0E5h,001h,015h,000h,030h,002h,001h,012h,001h,015h,002h,001h,0E5h,001h
+        db 013h,000h,030h,002h,001h,013h,001h,013h,002h,001h,0E5h,001h,024h,000h,030h,001h
+        db 001h,013h,002h,001h,0E5h,001h,024h,000h,030h,002h,001h,013h,001h,014h,002h,001h
+        db 0E5h,001h,025h,000h,030h,002h,001h,013h,001h,015h,002h,001h,0E5h,001h,023h,000h
+        db 030h,002h,001h,014h,001h,014h,002h,001h,0E5h,001h,02Dh,000h,030h,001h,001h,014h
+        db 002h,001h,0E5h,001h,02Dh,000h,030h,002h,001h,014h,001h,015h,002h,001h,0E5h,001h
+        db 02Bh,000h,030h,002h,001h,015h,001h,015h,002h,001h,0E5h,001h,01Bh,000h,030h,001h
+        db 001h,015h,002h,001h,0E5h,001h,01Bh,000h,0FFh
 MN_PROT:
         db "PRO","T"+80h
         dw 33
@@ -856,6 +994,33 @@ MN_PUSHL:
         db "PUSH","L"+80h
         dw 12
         db 031h,001h,008h,0BDh,002h,001h,038h,004h,088h,001h,000h,0FFh
+MN_PUSHM:
+        db "PUSH","M"+80h
+        dw 313
+        db 030h,002h,001h,010h,001h,010h,002h,001h,0E3h,001h,03Fh,000h,030h,001h,001h,010h
+        db 002h,001h,0E3h,001h,03Fh,000h,030h,002h,001h,010h,001h,011h,002h,001h,0E3h,001h
+        db 038h,000h,030h,002h,001h,010h,001h,012h,002h,001h,0E3h,001h,03Ah,000h,030h,002h
+        db 001h,010h,001h,013h,002h,001h,0E3h,001h,03Ch,000h,030h,002h,001h,010h,001h,014h
+        db 002h,001h,0E3h,001h,03Dh,000h,030h,002h,001h,010h,001h,015h,002h,001h,0E3h,001h
+        db 03Bh,000h,030h,002h,001h,011h,001h,011h,002h,001h,0E3h,001h,000h,000h,030h,001h
+        db 001h,011h,002h,001h,0E3h,001h,000h,000h,030h,002h,001h,011h,001h,012h,002h,001h
+        db 0E3h,001h,002h,000h,030h,002h,001h,011h,001h,013h,002h,001h,0E3h,001h,004h,000h
+        db 030h,002h,001h,011h,001h,014h,002h,001h,0E3h,001h,005h,000h,030h,002h,001h,011h
+        db 001h,015h,002h,001h,0E3h,001h,003h,000h,030h,002h,001h,012h,001h,012h,002h,001h
+        db 0E3h,001h,012h,000h,030h,001h,001h,012h,002h,001h,0E3h,001h,012h,000h,030h,002h
+        db 001h,012h,001h,013h,002h,001h,0E3h,001h,014h,000h,030h,002h,001h,012h,001h,014h
+        db 002h,001h,0E3h,001h,015h,000h,030h,002h,001h,012h,001h,015h,002h,001h,0E3h,001h
+        db 013h,000h,030h,002h,001h,013h,001h,013h,002h,001h,0E3h,001h,024h,000h,030h,001h
+        db 001h,013h,002h,001h,0E3h,001h,024h,000h,030h,002h,001h,013h,001h,014h,002h,001h
+        db 0E3h,001h,025h,000h,030h,002h,001h,013h,001h,015h,002h,001h,0E3h,001h,023h,000h
+        db 030h,002h,001h,014h,001h,014h,002h,001h,0E3h,001h,02Dh,000h,030h,001h,001h,014h
+        db 002h,001h,0E3h,001h,02Dh,000h,030h,002h,001h,014h,001h,015h,002h,001h,0E3h,001h
+        db 02Bh,000h,030h,002h,001h,015h,001h,015h,002h,001h,0E3h,001h,01Bh,000h,030h,001h
+        db 001h,015h,002h,001h,0E3h,001h,01Bh,000h,0FFh
+MN_RDCYC:
+        db "RDCY","C"+80h
+        dw 12
+        db 030h,001h,008h,0BDh,002h,001h,0CBh,004h,0C0h,031h,000h,0FFh
 MN_RES:
         db "RE","S"+80h
         dw 63
@@ -926,6 +1091,34 @@ MN_RLD:
         db "RL","D"+80h
         dw 8
         db 020h,000h,001h,0EDh,001h,06Fh,000h,0FFh
+MN_ROLL:
+        db "ROL","L"+80h
+        dw 51
+        db 040h,003h,008h,0BDh,008h,0BDh,00Ch,001h,002h,001h,0F2h,005h,0C0h,031h,002h,006h
+        db 003h,001h,000h,040h,002h,008h,0BDh,00Ch,001h,002h,001h,0F2h,005h,0C0h,031h,001h
+        db 006h,002h,001h,000h,030h,002h,008h,0BDh,008h,0BDh,002h,001h,0F7h,005h,0C0h,031h
+        db 002h,000h,0FFh
+MN_ROLW:
+        db "ROL","W"+80h
+        dw 51
+        db 040h,003h,008h,0BDh,008h,0BDh,00Ch,001h,002h,001h,0F0h,005h,0C0h,031h,002h,006h
+        db 003h,001h,000h,040h,002h,008h,0BDh,00Ch,001h,002h,001h,0F0h,005h,0C0h,031h,001h
+        db 006h,002h,001h,000h,030h,002h,008h,0BDh,008h,0BDh,002h,001h,0F6h,005h,0C0h,031h
+        db 002h,000h,0FFh
+MN_RORL:
+        db "ROR","L"+80h
+        dw 51
+        db 040h,003h,008h,0BDh,008h,0BDh,00Ch,001h,002h,001h,0FBh,005h,040h,031h,002h,006h
+        db 003h,001h,000h,040h,002h,008h,0BDh,00Ch,001h,002h,001h,0FBh,005h,040h,031h,001h
+        db 006h,002h,001h,000h,030h,002h,008h,0BDh,008h,0BDh,002h,001h,0FBh,005h,0C0h,031h
+        db 002h,000h,0FFh
+MN_RORW:
+        db "ROR","W"+80h
+        dw 51
+        db 040h,003h,008h,0BDh,008h,0BDh,00Ch,001h,002h,001h,0FBh,005h,000h,031h,002h,006h
+        db 003h,001h,000h,040h,002h,008h,0BDh,00Ch,001h,002h,001h,0FBh,005h,000h,031h,001h
+        db 006h,002h,001h,000h,030h,002h,008h,0BDh,008h,0BDh,002h,001h,0FBh,005h,080h,031h
+        db 002h,000h,0FFh
 MN_RR:
         db "R","R"+80h
         dw 51
@@ -970,12 +1163,18 @@ MN_SARB:
         db 030h,001h,003h,0BFh,002h,001h,029h,004h,030h,001h,000h,0FFh
 MN_SARL:
         db "SAR","L"+80h
-        dw 12
-        db 031h,001h,008h,0BDh,002h,001h,029h,004h,0B0h,001h,000h,0FFh
+        dw 62
+        db 031h,001h,008h,0BDh,002h,001h,029h,004h,0B0h,001h,000h,040h,003h,008h,0BDh,008h
+        db 0BDh,00Ch,001h,002h,001h,0F2h,005h,080h,031h,002h,006h,003h,001h,000h,040h,002h
+        db 008h,0BDh,00Ch,001h,002h,001h,0F2h,005h,080h,031h,001h,006h,002h,001h,000h,030h
+        db 002h,008h,0BDh,008h,0BDh,002h,001h,0F7h,005h,080h,031h,002h,000h,0FFh
 MN_SARW:
         db "SAR","W"+80h
-        dw 12
-        db 031h,001h,008h,0BDh,002h,001h,029h,004h,070h,001h,000h,0FFh
+        dw 62
+        db 031h,001h,008h,0BDh,002h,001h,029h,004h,070h,001h,000h,040h,003h,008h,0BDh,008h
+        db 0BDh,00Ch,001h,002h,001h,0F0h,005h,080h,031h,002h,006h,003h,001h,000h,040h,002h
+        db 008h,0BDh,00Ch,001h,002h,001h,0F0h,005h,080h,031h,001h,006h,002h,001h,000h,030h
+        db 002h,008h,0BDh,008h,0BDh,002h,001h,0F6h,005h,080h,031h,002h,000h,0FFh
 MN_SBC:
         db "SB","C"+80h
         dw 116
@@ -992,12 +1191,6 @@ MN_SBCL:
         dw 33
         db 031h,003h,008h,0BDh,008h,0BDh,008h,0BDh,002h,004h,0C2h,033h,005h,0C0h,031h,002h
         db 000h,031h,002h,008h,0BDh,008h,0BDh,002h,004h,0C2h,032h,005h,0C0h,031h,001h,000h
-        db 0FFh
-MN_SBCW:
-        db "SBC","W"+80h
-        dw 33
-        db 031h,003h,008h,0BDh,008h,0BDh,008h,0BDh,002h,004h,0C2h,033h,005h,080h,031h,002h
-        db 000h,031h,002h,008h,0BDh,008h,0BDh,002h,004h,0C2h,032h,005h,080h,031h,001h,000h
         db 0FFh
 MN_SCALL:
         db "SCAL","L"+80h
@@ -1022,30 +1215,54 @@ MN_SETW:
         db "SET","W"+80h
         dw 15
         db 030h,002h,011h,00Fh,008h,095h,002h,001h,02Fh,005h,000h,031h,002h,000h,0FFh
+MN_SEXB:
+        db "SEX","B"+80h
+        dw 35
+        db 050h,002h,008h,0BDh,008h,0BDh,002h,001h,0BDh,005h,040h,031h,002h,001h,000h,001h
+        db 008h,000h,050h,001h,008h,0BDh,002h,001h,0BDh,005h,040h,031h,001h,001h,000h,001h
+        db 008h,000h,0FFh
+MN_SEXW:
+        db "SEX","W"+80h
+        dw 35
+        db 050h,002h,008h,0BDh,008h,0BDh,002h,001h,0BDh,005h,040h,031h,002h,001h,000h,001h
+        db 010h,000h,050h,001h,008h,0BDh,002h,001h,0BDh,005h,040h,031h,001h,001h,000h,001h
+        db 010h,000h,0FFh
 MN_SHLB:
         db "SHL","B"+80h
         dw 12
         db 030h,001h,003h,0BFh,002h,001h,029h,004h,006h,031h,000h,0FFh
 MN_SHLL:
         db "SHL","L"+80h
-        dw 12
-        db 031h,001h,008h,0BDh,002h,001h,029h,004h,086h,031h,000h,0FFh
+        dw 62
+        db 031h,001h,008h,0BDh,002h,001h,029h,004h,086h,031h,000h,040h,003h,008h,0BDh,008h
+        db 0BDh,00Ch,001h,002h,001h,0F2h,005h,000h,031h,002h,006h,003h,001h,000h,040h,002h
+        db 008h,0BDh,00Ch,001h,002h,001h,0F2h,005h,000h,031h,001h,006h,002h,001h,000h,030h
+        db 002h,008h,0BDh,008h,0BDh,002h,001h,0F7h,005h,000h,031h,002h,000h,0FFh
 MN_SHLW:
         db "SHL","W"+80h
-        dw 12
-        db 031h,001h,008h,0BDh,002h,001h,029h,004h,046h,031h,000h,0FFh
+        dw 62
+        db 031h,001h,008h,0BDh,002h,001h,029h,004h,046h,031h,000h,040h,003h,008h,0BDh,008h
+        db 0BDh,00Ch,001h,002h,001h,0F0h,005h,000h,031h,002h,006h,003h,001h,000h,040h,002h
+        db 008h,0BDh,00Ch,001h,002h,001h,0F0h,005h,000h,031h,001h,006h,002h,001h,000h,030h
+        db 002h,008h,0BDh,008h,0BDh,002h,001h,0F6h,005h,000h,031h,002h,000h,0FFh
 MN_SHRB:
         db "SHR","B"+80h
         dw 12
         db 030h,001h,003h,0BFh,002h,001h,028h,004h,006h,031h,000h,0FFh
 MN_SHRL:
         db "SHR","L"+80h
-        dw 12
-        db 031h,001h,008h,0BDh,002h,001h,028h,004h,086h,031h,000h,0FFh
+        dw 62
+        db 031h,001h,008h,0BDh,002h,001h,028h,004h,086h,031h,000h,040h,003h,008h,0BDh,008h
+        db 0BDh,00Ch,001h,002h,001h,0F2h,005h,040h,031h,002h,006h,003h,001h,000h,040h,002h
+        db 008h,0BDh,00Ch,001h,002h,001h,0F2h,005h,040h,031h,001h,006h,002h,001h,000h,030h
+        db 002h,008h,0BDh,008h,0BDh,002h,001h,0F7h,005h,040h,031h,002h,000h,0FFh
 MN_SHRW:
         db "SHR","W"+80h
-        dw 12
-        db 031h,001h,008h,0BDh,002h,001h,028h,004h,046h,031h,000h,0FFh
+        dw 62
+        db 031h,001h,008h,0BDh,002h,001h,028h,004h,046h,031h,000h,040h,003h,008h,0BDh,008h
+        db 0BDh,00Ch,001h,002h,001h,0F0h,005h,040h,031h,002h,006h,003h,001h,000h,040h,002h
+        db 008h,0BDh,00Ch,001h,002h,001h,0F0h,005h,040h,031h,001h,006h,002h,001h,000h,030h
+        db 002h,008h,0BDh,008h,0BDh,002h,001h,0F6h,005h,040h,031h,002h,000h,0FFh
 MN_SLA:
         db "SL","A"+80h
         dw 51
@@ -1059,12 +1276,18 @@ MN_SLAB:
         db 030h,001h,003h,0BFh,002h,001h,029h,004h,006h,031h,000h,0FFh
 MN_SLAL:
         db "SLA","L"+80h
-        dw 12
-        db 031h,001h,008h,0BDh,002h,001h,029h,004h,086h,031h,000h,0FFh
+        dw 62
+        db 031h,001h,008h,0BDh,002h,001h,029h,004h,086h,031h,000h,040h,003h,008h,0BDh,008h
+        db 0BDh,00Ch,001h,002h,001h,0F2h,005h,000h,031h,002h,006h,003h,001h,000h,040h,002h
+        db 008h,0BDh,00Ch,001h,002h,001h,0F2h,005h,000h,031h,001h,006h,002h,001h,000h,030h
+        db 002h,008h,0BDh,008h,0BDh,002h,001h,0F7h,005h,000h,031h,002h,000h,0FFh
 MN_SLAW:
         db "SLA","W"+80h
-        dw 12
-        db 031h,001h,008h,0BDh,002h,001h,029h,004h,046h,031h,000h,0FFh
+        dw 62
+        db 031h,001h,008h,0BDh,002h,001h,029h,004h,046h,031h,000h,040h,003h,008h,0BDh,008h
+        db 0BDh,00Ch,001h,002h,001h,0F0h,005h,000h,031h,002h,006h,003h,001h,000h,040h,002h
+        db 008h,0BDh,00Ch,001h,002h,001h,0F0h,005h,000h,031h,001h,006h,002h,001h,000h,030h
+        db 002h,008h,0BDh,008h,0BDh,002h,001h,0F6h,005h,000h,031h,002h,000h,0FFh
 MN_SLI:
         db "SL","I"+80h
         dw 51
@@ -1099,12 +1322,18 @@ MN_SRLB:
         db 030h,001h,003h,0BFh,002h,001h,028h,004h,006h,031h,000h,0FFh
 MN_SRLL:
         db "SRL","L"+80h
-        dw 12
-        db 031h,001h,008h,0BDh,002h,001h,028h,004h,086h,031h,000h,0FFh
+        dw 62
+        db 031h,001h,008h,0BDh,002h,001h,028h,004h,086h,031h,000h,040h,003h,008h,0BDh,008h
+        db 0BDh,00Ch,001h,002h,001h,0F2h,005h,040h,031h,002h,006h,003h,001h,000h,040h,002h
+        db 008h,0BDh,00Ch,001h,002h,001h,0F2h,005h,040h,031h,001h,006h,002h,001h,000h,030h
+        db 002h,008h,0BDh,008h,0BDh,002h,001h,0F7h,005h,040h,031h,002h,000h,0FFh
 MN_SRLW:
         db "SRL","W"+80h
-        dw 12
-        db 031h,001h,008h,0BDh,002h,001h,028h,004h,046h,031h,000h,0FFh
+        dw 62
+        db 031h,001h,008h,0BDh,002h,001h,028h,004h,046h,031h,000h,040h,003h,008h,0BDh,008h
+        db 0BDh,00Ch,001h,002h,001h,0F0h,005h,040h,031h,002h,006h,003h,001h,000h,040h,002h
+        db 008h,0BDh,00Ch,001h,002h,001h,0F0h,005h,040h,031h,001h,006h,002h,001h,000h,030h
+        db 002h,008h,0BDh,008h,0BDh,002h,001h,0F6h,005h,040h,031h,002h,000h,0FFh
 MN_STCR:
         db "STC","R"+80h
         dw 15
@@ -1129,12 +1358,6 @@ MN_SUBCL:
         db 031h,003h,008h,0BDh,008h,0BDh,008h,0BDh,002h,004h,0C2h,033h,005h,0C0h,031h,002h
         db 000h,031h,002h,008h,0BDh,008h,0BDh,002h,004h,0C2h,032h,005h,0C0h,031h,001h,000h
         db 0FFh
-MN_SUBCW:
-        db "SUBC","W"+80h
-        dw 33
-        db 031h,003h,008h,0BDh,008h,0BDh,008h,0BDh,002h,004h,0C2h,033h,005h,080h,031h,002h
-        db 000h,031h,002h,008h,0BDh,008h,0BDh,002h,004h,0C2h,032h,005h,080h,031h,001h,000h
-        db 0FFh
 MN_SUBL:
         db "SUB","L"+80h
         dw 33
@@ -1155,6 +1378,10 @@ MN_SYSRT:
         db "SYSR","T"+80h
         dw 7
         db 020h,000h,002h,001h,0A4h,000h,0FFh
+MN_XADDL:
+        db "XADD","L"+80h
+        dw 15
+        db 030h,002h,008h,0BDh,009h,0BDh,002h,001h,0C5h,005h,000h,031h,002h,000h,0FFh
 MN_XCHGL:
         db "XCHG","L"+80h
         dw 15
@@ -1171,44 +1398,60 @@ MN_XOR:
         db 00Ch,001h,001h,0EEh,006h,001h,001h,000h,0FFh
 MN_XORL:
         db "XOR","L"+80h
-        dw 33
+        dw 69
         db 031h,003h,008h,0BDh,008h,0BDh,008h,0BDh,002h,004h,0C7h,033h,005h,040h,031h,002h
         db 000h,031h,002h,008h,0BDh,008h,0BDh,002h,004h,0C7h,032h,005h,040h,031h,001h,000h
-        db 0FFh
+        db 050h,003h,008h,0BDh,008h,0BDh,00Ch,002h,002h,001h,0CEh,005h,040h,031h,002h,006h
+        db 003h,002h,000h,050h,002h,008h,0BDh,00Ch,002h,002h,001h,0CEh,005h,040h,031h,001h
+        db 006h,002h,002h,000h,0FFh
 MN_XORW:
         db "XOR","W"+80h
-        dw 33
+        dw 69
         db 031h,003h,008h,0BDh,008h,0BDh,008h,0BDh,002h,004h,0C7h,033h,005h,000h,031h,002h
         db 000h,031h,002h,008h,0BDh,008h,0BDh,002h,004h,0C7h,032h,005h,000h,031h,001h,000h
-        db 0FFh
+        db 050h,003h,008h,0BDh,008h,0BDh,00Ch,002h,002h,001h,0CEh,005h,000h,031h,002h,006h
+        db 003h,002h,000h,050h,002h,008h,0BDh,00Ch,002h,002h,001h,0CEh,005h,000h,031h,001h
+        db 006h,002h,002h,000h,0FFh
+MN_ZEXB:
+        db "ZEX","B"+80h
+        dw 35
+        db 050h,002h,008h,0BDh,008h,0BDh,002h,001h,0CAh,005h,040h,031h,002h,001h,0FFh,001h
+        db 000h,000h,050h,001h,008h,0BDh,002h,001h,0CAh,005h,040h,031h,001h,001h,0FFh,001h
+        db 000h,000h,0FFh
+MN_ZEXW:
+        db "ZEX","W"+80h
+        dw 35
+        db 050h,002h,008h,0BDh,008h,0BDh,002h,001h,0CAh,005h,040h,031h,002h,001h,0FFh,001h
+        db 0FFh,000h,050h,001h,008h,0BDh,002h,001h,0CAh,005h,040h,031h,001h,001h,0FFh,001h
+        db 0FFh,000h,0FFh
         db 0
 MNIDX:                  ; first group of each letter A..Z
         dw MN_ADC
-        dw MN_BIT
+        dw MN_BFEXS
         dw MN_CALL
         dw MN_DAA
         dw MN_EI
         dw MN_FABS
         dw MNEND
         dw MN_HALT
-        dw MN_IM
+        dw MN_ICINV
         dw MN_JP
         dw MNEND
         dw MN_LD
-        dw MN_MFCR
+        dw MN_MACL
         dw MN_NEG
         dw MN_OR
         dw MN_PGINV
         dw MNEND
-        dw MN_RES
+        dw MN_RDCYC
         dw MN_SARB
         dw MNEND
         dw MNEND
         dw MNEND
         dw MNEND
-        dw MN_XCHGL
+        dw MN_XADDL
         dw MNEND
-        dw MNEND
+        dw MN_ZEXB
 MNEND:  db 0
 NKW     equ 57
 KW_IX   equ 20

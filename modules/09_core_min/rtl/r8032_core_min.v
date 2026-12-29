@@ -48,6 +48,7 @@ module r8032_core_min #(
     input  wire        i_flt, d_flt, input wire [2:0] i_cs, d_cs,
     output wire        cr_mmu_en, cr_mmu_user, output wire [7:0] cr_asid, output wire [19:0] cr_root,
     output wire        cr_fl_all, cr_fl_va_en, cr_fl_asid_en, output wire [31:0] cr_fl_va, output wire [7:0] cr_fl_asid, output wire cr_cinv,
+    output wire        cinv_i, cinv_d, output wire [31:0] cinv_va,   // REV14: ICINV / DCINV (rr): one-line cache invalidation by address (W stage)
     output wire        dma_cr_we, output wire [3:0] dma_cr_idx, output wire [31:0] dma_cr_wd,   // writes (MTCR/LDCR) to CR19..CR30 (bank indices 51..62) -> DMA
     output wire [31:0] dbg_pc,
     output wire [7:0]  dbg_f,
@@ -424,12 +425,12 @@ module r8032_core_min #(
     // REV4: issue in the clock right after the previous uop (1-clock floor) when, in native mode, the new uop is the first of an instruction
     // (chain uops: next uop and indices 2 clocks later), it reads no register the previous uop writes (A, B, or D for a partial write: the
     // value only exists from X2), and it reads no flag early (carry-in / shift insert / DAA / condition in X2, F as operand) after a flag writer
-    reg p_fw, p_fwx; always @(posedge clk) if (rst || flush) begin p_fw <= 1'b0; p_fwx <= 1'b0; end else if (issue) begin p_fw <= u[16] || u[86] || u[46] || u[98]; p_fwx <= u[46] || u[98] || (u[16] && u[6]); end   // REV12: 32-bit flag writers are not forwarded
+    reg p_fw, p_fwx; always @(posedge clk) if (rst || flush) begin p_fw <= 1'b0; p_fwx <= 1'b0; end else if (issue) begin p_fw <= u[16] || u[86] || u[46] || u[98]; p_fwx <= u[46] || u[98] || u[103] || (u[16] && u[6]); end   // REV12: 32-bit flag writers are not forwarded
     // (rd_fe / g1_ok are assigned after u_iss)
     // REV4: with uops 1 clock apart a later uop no longer means the load is old enough: the last 3 load / IN / MUL-DIV destinations are kept
     // with their own age (clocks the pipeline moved since their issue); a uop that reads one of them waits until it is 4 clocks old
     reg [2:0] lv; reg [5:0] ld0, ld1, ld2; reg [2:0] la0, la1, la2;
-    wire ld_new = u[10] && (u[8] || u[50] || u[98]);
+    wire ld_new = u[10] && (u[8] || u[50] || u[98] || u[103]);   // REV14: u[103] bit unit (result in M)
     always @(posedge clk) begin
         if (rst || flush) lv <= 3'd0;
         else if (!hold) begin
@@ -445,7 +446,8 @@ module r8032_core_min #(
 `endif
     function ldr(input v, input [5:0] d, input [2:0] a, input [5:0] ia, input [5:0] ib, input [5:0] id, input pwu, input au);
         ldr = v && (((a < LDU) && (ia == d || ib == d || (id == d && pwu))) || ((a < 3'd4) && au && ia == d)); endfunction   // REV11: operand A used as an address / branch target: 4 clocks (no M bypass into the adders)   // D: old value only read by a partial write
-    wire pw_u = pw(u);
+    // REV14: CMOVL (old value when false) and BFINS also read the old destination value (D port), although they write all 32 bits
+    wire pw_u = pw(u) || (!u[11] && ((u[14:12] != 3'd0) || u[81] || u[71])) || (u[103] && u[4:0] == 5'd19);
     wire au_u = u[8] || u[9] || u[11] || u[50] || u[51] || u[66] || u[70] || u[15] || (u[14:12] != 3'd0) || u[81] || u[71];   // REV11: A feeds addr_x2 / tgt_x2
     wire ld_wait = ldr(lv[0], ld0, la0, iA_q, iB_q, iD_q, pw_u, au_u) || ldr(lv[1], ld1, la1, iA_q, iB_q, iD_q, pw_u, au_u) || ldr(lv[2], ld2, la2, iA_q, iB_q, iD_q, pw_u, au_u);
     assign consume = (issue && u_last) || sk_term;   // OPT14: a soft skip also retires B's instruction (its remaining uops are discarded)
@@ -492,14 +494,14 @@ module r8032_core_min #(
     // privileged): the next instruction waits for an empty pipeline (as before REV50, when every instruction waited for the previous one)
     always @(posedge clk) begin
         if (rst || flush) ser_q <= 1'b0;
-        else if (issue) ser_q <= (u[10] && iD_q[5]) || u[77] || (u[76:74] != 3'd0) || u[50] || u[51] || u[102] || u[104] || u[105];
+        else if (issue) ser_q <= (u[10] && (iD_q[5] || iD_q == 6'd29)) || u[77] || (u[76:74] != 3'd0) || u[50] || u[51] || u[102] || u[104] || u[105];
         else if (pipe_empty_q && !issue_q) ser_q <= 1'b0;
     end
     // serf_q: the instruction may change how the next ones are fetched (MMU, privilege, mode): when it has left the pipeline, the front end
     // (prefetched bytes, stage A, B, predicted targets) is discarded and the fetch restarts at the next instruction (npc)
     always @(posedge clk) begin
         if (rst || flush || serf_skip) begin serf_q <= 1'b0; serf_st <= 1'b0; end
-        else if (issue && ((u[10] && iD_q[5]) || u[77] || u[102] || u[105]) && (u[76:74] == 3'd0)) begin serf_q <= 1'b1; serf_st <= 1'b0; end   // (EI/DI/RETN/IM do not affect the fetch)
+        else if (issue && ((u[10] && (iD_q[5] || iD_q == 6'd29)) || u[77] || u[102] || u[105]) && (u[76:74] == 3'd0)) begin serf_q <= 1'b1; serf_st <= 1'b0; end   // (EI/DI/RETN/IM do not affect the fetch)
         else if (issue && gov_wait && u[9]) begin serf_q <= 1'b1; if (!serf_q) serf_st <= 1'b1; end
         // REV56: in the governed modes (Z80/R800) a memory store also holds the next instruction until it has left the pipeline; then, if the
         // store's line was in the I cache (or being filled), the front end is refetched (self-modifying code: the memory system invalidates that
@@ -529,7 +531,7 @@ module r8032_core_min #(
     wire p_jpc = pfx_none && (a1[7:6] == 2'b11) && (a1[2:0] == 3'b010) && ({a3, a2} <= pca[15:0]);
     // OPT6: repeated block instructions (ED B0-B3, B8-BB: LDIR CPIR INIR OTIR LDDR CPDR INDR OTDR) predicted as repeating (target = own PC):
     // the iterations no longer flush the front end; only the last one (BC = 0 / B = 0 / match) is a misprediction
-    wire p_blk = is_eda && !is_cba && !xya_on && !banka_on && !irq_enta && (a2[7:4] == 4'hB) && !a2[2];
+    wire p_blk = is_eda && !is_cba && !xya_on && !banka_on && !irq_enta && (((a2[7:4] == 4'hB) && !a2[2]) || a2 == 8'h0F || a2 == 8'h36);   // REV14: + LDIRL (ED 0F), FILLL (ED 36)
     assign p_any = p_jp || p_jr || p_cl || p_rt || p_jrc || p_jpc || p_blk;
     assign p_tgt = p_blk ? pca : (p_jr || p_jrc) ? a_jr : p_rt ? ras_top : a_jp;
     assign redir = look_set && p_any && !ifp && !(irq_take && irq_new);                                          // (a pending fetch fault keeps the sequential path)
@@ -711,7 +713,7 @@ module r8032_core_min #(
     always @* begin
         u_iss = u;
         if (u[96]) begin u_iss[14:12] = ccm[2:0]; u_iss[81] = ccm[3]; end
-        if (r8h)   begin u_iss[48] = 1'b1; u_iss[72] = 1'b1; end
+        if (r8h)   begin u_iss[48] = 1'b1; u_iss[72] = !u[8]; end   // REV14: a load into B/D/H: high byte, address not shifted
         if (r8bh)  u_iss[80] = 1'b1;
     end
     // REV4: the same indices computed from stage A (its first uop in uop_q, window dwa), registered in the A -> B transfer clock
@@ -831,6 +833,8 @@ module r8032_core_min #(
     reg         fw_x3; reg [2:0] ck_x3;   // REV12m (timing): X3 flag-forward select and C source, decoded when the uop enters X3
     reg         v_x3; reg [106:0] u_x3; reg [31:0] addr_x3, st_x3, old_x3; reg [5:0] d_x3;
     reg [31:0] fa_x2, fa_x3; reg [2:0] fn_x2, fn_x3;   // REV12h: FPU uop operands (A, n) carried to M, where the command is sent
+    wire cmk_x2; reg cmk_x3;   // REV14: CMOVL with a false condition (X2 / X3)
+    reg [31:0] bu_a, bu_b, bu_m; wire [31:0] bu_r; wire [7:0] bu_f;   // REV14: bit unit operands (X3), result (M)
     wire [31:0] x3_res, x3_mrg, m_val, x2_res, x2_mrg; wire [7:0] x3_f; wire x3_hc12, x3_cfnb; wire [1:0] x3_xa53;
     // OPT7: the carry-in (ADC/SBC) is resolved in X2 with the current F (alu_prep did it in X1): F is read no earlier than X2
     // REV10 flag forwarding: an ALU flag reader in X2 (ADC/SBC carry-in, RL/RR insert, DAA) issued 1 clock after a flag writer gets the
@@ -839,6 +843,7 @@ module r8032_core_min #(
     wire [7:0] fl_x2;
     wire ci_x2e = ctl_x2[1] ? (fl_x2[0] ^ ctl_x2[2]) : ctl_x2[2];
     alu_core_s u_core(.clk(clk), .en(!hold), .xa(xa_x2), .yb(yb_x2), .yy(yy_x2), .ci(ci_x2e), .ctl(ctl_x2), .sz(u_x2[6:5]), .fin(fl), .fin_a(fl_x2), .res(x3_res), .fout(x3_f), .cf_nb(x3_cfnb), .xa53(x3_xa53), .hc12(x3_hc12), .res_a(x2_res));
+    r8032_bitu u_bu(.a(bu_a), .b(bu_b), .old(old_x3), .op(u_x3[4:0]), .sz(u_x3[6:5]), .r(bu_r), .f(bu_f));   // REV14
     // forwarding: X3 (ALU) > M (ALU result/address: res_m) > W (res_w, already with the aligned load data).
     // LOAD/IN data is never forwarded from M (the 64-bit aligner + sign extension was in the middle of the path): the hz interlock waits for the load to arrive in W.
     // forwarding selectors PRE-COMPUTED in the previous clock (comparators off the critical XR -> X1 path).
@@ -864,7 +869,7 @@ module r8032_core_min #(
     reg sy_a, sy_b, sy_d;
     always @(posedge clk) begin sy_a <= nx_x2_wr && (nx_dx2 == nx_a); sy_b <= nx_x2_wr && (nx_dx2 == nx_b); sy_d <= nx_x2_wr && (nx_dx2 == nx_d); end
     wire [2:0] wsz_x2 = u_x2[48] ? 3'd1 : (u_x2[6:5] == 2'd0) ? 3'd0 : (u_x2[6:5] == 2'd1) ? 3'd2 : 3'd4;
-    regmerge u_mrg2(.old(u_x2[67] ? 32'd0 : old_x2), .newv((u_x2[8] || u_x2[9]) ? addr_x2 : x2_res), .wsz(wsz_x2), .out(x2_mrg));
+    regmerge u_mrg2(.old(u_x2[67] ? 32'd0 : old_x2), .newv((u_x2[8] || u_x2[9]) ? addr_x2 : cmk_x2 ? old_x2 : x2_res), .wsz(wsz_x2), .out(x2_mrg));
     always @(posedge clk) begin sx_a <= nx_x3_wr && (nx_dx3 == nx_a); sx_b <= nx_x3_wr && (nx_dx3 == nx_b); sx_d <= nx_x3_wr && (nx_dx3 == nx_d); end
     wire [31:0] x3_fv = x3_mrg;
     reg sm_a, sw_a, sm_b, sw_b, sm_d, sw_d;
@@ -881,7 +886,8 @@ module r8032_core_min #(
     // OPT5: M forwards m_val = the complete value (loads / IN / MUL-DIV reads merged in M; XR only advances when M has its data)
     wire [31:0] fa_a0 = sy_a ? x2_mrg : sx_a ? x3_fv : sm_a ? m_val : sw_a ? w_data : rf_a;
     // REV13: register-file index 31 is never written; as source A it reads as the PC of the next instruction ((PC+dd) addressing, LEAL)
-    wire [31:0] fa_a = (a_xr == 6'd31) ? pcn_xr : fa_a0;
+    // REV14: index 30 reads as the free-running clock counter (RDCYC)
+    wire [31:0] fa_a = (a_xr == 6'd31) ? pcn_xr : (a_xr == 6'd30) ? tmr : fa_a0;
     wire [31:0] fa_b = sy_b ? x2_mrg : sx_b ? x3_fv : sm_b ? m_val : sw_b ? w_data : rf_b;
     wire [31:0] fa_d = sy_d ? x2_mrg : sx_d ? x3_fv : sm_d ? m_val : sw_d ? w_data : rf_d;
     // load-use interlock: instruction in XR depends on a load in X1/X2/M -> hold in XR
@@ -928,7 +934,7 @@ module r8032_core_min #(
     // yet: XR took x3_fv); it is in X1 while the producer is in M, where m_val (the merged value) is valid in the clock M completes (the
     // pipeline only moves then). zm_*: the XR source was X3 (and no younger X2 producer) and the X3 uop is a load-type uop.
     reg zm_a, zm_b, zm_d;
-    wire lw_x3 = u_x3[8] || u_x3[50] || u_x3[98];
+    wire lw_x3 = u_x3[8] || u_x3[50] || u_x3[98] || u_x3[103];
     always @(posedge clk) begin
         if (rst || flush) begin zm_a <= 1'b0; zm_b <= 1'b0; zm_d <= 1'b0; end
         else if (!hold) begin
@@ -945,7 +951,31 @@ module r8032_core_min #(
     wire [31:0] opb_e = (zy_bb && !u_x1[7]) ? (u_x1[80] ? (zb_v >> 8) : zb_v) : opb_x1;
     wire [31:0] st_e  = (zy_bb && !u_x1[65]) ? (u_x1[80] ? (zb_v >> 8) : zb_v) : st_x1;
     wire [31:0] old_e = zd ? zd_v : old_x1;
-    alu_prep u_prep(.a(opa_e), .b(opb_e), .op(u_x1[4:0]), .sz(u_x1[6:5]), .fin(fl), .xa(xa), .yb(yb), .yy(yy), .ci(ci), .ctl(ctl));
+    // REV14 word-mode LDIR (native mode): the uops of LDIR carry u[73] (unused by them otherwise). In X1 the new HL and DE (adjust uops)
+    // and BC (decrement uop) of the iteration are seen; when BC stays >= 4, HL and DE are 4-byte aligned and DE - HL is not 1..3 (the byte
+    // order of an overlapping copy), the NEXT iteration moves 4 bytes: 32-bit load / store and steps of 4. The first iteration is always a
+    // byte one; any other uop in X1 ends the mode. Only BC >= 4 and the overlap rule matter for correctness (alignment only for speed).
+    reg wm; reg [31:0] hl_n, de_n;
+    wire u1_inc = (u_x1[4:0] == 5'd8), u1_dec = (u_x1[4:0] == 5'd9), u1_mem = u_x1[8] || u_x1[9];
+    wire mk_x1 = u_x1[73] && (u1_mem || u_x1[11] || u1_inc || u1_dec);
+    wire inc4 = mk_x1 && wm && (u1_inc || u1_dec) && !u1_mem;
+    wire [31:0] wstp = wm ? 32'd4 : 32'd1;
+    wire [15:0] bc_n = opa_e[15:0] - wstp[15:0], dmh = de_n[15:0] - hl_n[15:0];
+    always @(posedge clk) begin
+        if (rst) wm <= 1'b0;
+        else if (!hold && v_x1 && !kx1) begin
+            if (!mk_x1) wm <= 1'b0;
+            else if (u1_inc && !u1_mem && u_x1[26:21] == 6'd3) hl_n <= opa_e + wstp;
+            else if (u1_inc && !u1_mem && u_x1[26:21] == 6'd2) de_n <= opa_e + wstp;
+            else if (u1_dec && !u1_mem && u_x1[26:21] == 6'd1)
+`ifdef R8032_NO_WLDIR
+                wm <= 1'b0;   // (testbenches that compare LDIR iteration by iteration with a Z80 model)
+`else
+                wm <= !gov_wait && (bc_n >= 16'd4) && (hl_n[1:0] == 2'd0) && (de_n[1:0] == 2'd0) && !(dmh == 16'd1 || dmh == 16'd2 || dmh == 16'd3);
+`endif
+        end
+    end
+    alu_prep u_prep(.a(opa_e), .b(opb_e), .op(u_x1[4:0]), .sz(u_x1[6:5]), .fin(fl), .one4(inc4), .xa(xa), .yb(yb), .yy(yy), .ci(ci), .ctl(ctl));
     always @(posedge clk) begin
         if (rst || flush) v_x2 <= 0;
         else if (!hold) begin
@@ -953,6 +983,7 @@ module r8032_core_min #(
             v_x2 <= v_x1 && !kx1; u_x2 <= u_x1; xa_x2 <= xa; yb_x2 <= yb; yy_x2 <= yy; ci_x2 <= ci; ctl_x2 <= ctl; d_x2 <= d_x1;
             st_x2 <= st_e; old_x2 <= old_e; fa_x2 <= opa_e; fn_x2 <= opb_e[2:0]; pc_x2 <= pc_x1; pr_x2 <= pr_x1; pt_x2 <= pt_x1; pcn_x2 <= pcn_x1;
             addr_x2 <= (opa_ea + imm_x1);
+            if (mk_x1 && wm && u1_mem) u_x2[6:5] <= 2'd2;   // REV14: word-mode LDIR load / store
             tgt_x2 <= (u_x1[70] ? pc_x1 : u_x1[66] ? (opa_ea + imm_x1) : u_x1[15] ? (pcn_x1 + imm_x1) : opa_ea);
         end
     end
@@ -1005,7 +1036,7 @@ module r8032_core_min #(
     endcase
     assign fl_x2 = (v_x3 && fw_x3) ? {fl[7:5], f_new[4], fl[3:2], f_new[1], c_fwd} : fl;
 `ifndef SYNTHESIS
-    always @(posedge clk) if (!rst && (fw_x3 != (u_x3[16] && !u_x3[98] && !u_x3[46] && !u_x3[6]) || ck_x3 != ckf(u_x3)))
+    always @(posedge clk) if (!rst && (fw_x3 != (u_x3[16] && !u_x3[98] && !u_x3[103] && !u_x3[46] && !u_x3[6]) || ck_x3 != ckf(u_x3)))
         $display("R8032 REV12m FWX3 MISMATCH u_x3=%h fw=%b ck=%d", u_x3, fw_x3, ck_x3);
 `endif
     reg cond_ok0;
@@ -1023,6 +1054,8 @@ module r8032_core_min #(
     reg tz;
     wire cond_x = (u_x2[14:12] == 3'd0) ? !f[7] : (u_x2[14:12] == 3'd1) ? tz : !tz;
     wire cond_ok = u_x2[81] ? cond_x : u_x2[71] ? (f[2] && !f[6]) : cond_ok0;     // u[71]: PV and not-Z (CPIR/CPDR)
+    // REV14 CMOVL: a NON-branch uop with a condition writes its result only if the condition holds (else the old value: same forwarding)
+    assign cmk_x2 = !u_x2[11] && ((u_x2[14:12] != 3'd0) || u_x2[81] || u_x2[71]) && !cond_ok;
     // REV51: flush_br = taken branch (also when predicted, for the testbenches); br_fl = the front-end must be redirected (not predicted and
     // taken, or predicted and not taken / other target)
     wire kx2;
@@ -1072,7 +1105,7 @@ module r8032_core_min #(
         if (rst) begin fl <= 8'd0; fl2 <= 8'd0; sw_f <= 1'b0; tz <= 1'b0; end
         else if (v_x3 && !hold && !br_fm) begin
             if (u_x3[46] && (!u_x3[45] || sw_f)) begin fl <= fl2; fl2 <= fl; sw_f <= u_x3[45] ? 1'b0 : ~sw_f; end
-            else if (u_x3[16] && !u_x3[98]) fl <= f_new;   // u[98] (MLT/DIV): the flags come from the unit, further below
+            else if (u_x3[16] && !u_x3[98]) fl <= u_x3[103] ? bu_f : f_new;   // u[98] (MLT/DIV): the flags come from the unit, further below
             if (md_q && mdu_done && u_m[16] && !ex_take_m) fl <= mdu_f;      // MLT/DIV: flags when the uop that triggered leaves M (hold = 0 in this clock)
             if (u_x3[86]) tz <= !nzres;
         end
@@ -1083,7 +1116,7 @@ module r8032_core_min #(
         if (rst) v_x3 <= 0;
         else if (!hold) begin
             fz_x3 <= fz_x2; fzc_x3 <= fzc_x2; fzp_x3 <= fzp_x2; fzt_x3 <= fzt_x2; fzrs_x3 <= fzrs_x2; fzrc_x3 <= fzrc_x2;
-            v_x3 <= v_x2 && !flush_q && !ex_take && !(kx2 && sk_go) && !br_fm; u_x3 <= u_x2; fw_x3 <= u_x2[16] && !u_x2[98] && !u_x2[46] && !u_x2[6]; ck_x3 <= ckf(u_x2); d_x3 <= d_x2; pc_x3 <= pc_x2; addr_x3 <= addr_x2; st_x3 <= st_x2; old_x3 <= old_x2; fa_x3 <= fa_x2; fn_x3 <= fn_x2;
+            v_x3 <= v_x2 && !flush_q && !ex_take && !(kx2 && sk_go) && !br_fm; u_x3 <= u_x2; fw_x3 <= u_x2[16] && !u_x2[98] && !u_x2[103] && !u_x2[46] && !u_x2[6]; cmk_x3 <= cmk_x2; bu_a <= xa_x2; bu_b <= yb_x2; ck_x3 <= ckf(u_x2); d_x3 <= d_x2; pc_x3 <= pc_x2; addr_x3 <= addr_x2; st_x3 <= st_x2; old_x3 <= old_x2; fa_x3 <= fa_x2; fn_x3 <= fn_x2;
         end
     end
 
@@ -1168,6 +1201,7 @@ module r8032_core_min #(
     //      otherwise TRIGGERS: [1] division, [0] signed; size = sz. The uop that triggers does not write: it waits in M (hold) until the unit finishes.
     //      MLTxL: DE:AX = AX * rr (64-bit product); DIVxL: DE:AX / rr -> AX = quotient, DE = remainder.
     reg  [31:0] mdu_a, mdu_b, mdu_hi, mdu_r0, mdu_r1; reg [1:0] mdu_sz; reg mdu_sgn, mdu_isdiv, mul_go, div_go;
+    reg mdu_lw; wire mul_lov; wire [31:0] mul_lo;   // REV14: low-half multiply (alu[2]: MULW/MULL/MACx): result 1 clock earlier, written by the triggering uop
     wire mul_rdy, mul_ov, div_busy, div_dn, div_err; wire [63:0] mul_p; wire [31:0] div_q, div_r;
     reg mdu_err; reg ex_ovr; reg [31:0] ex_aux, ex_epcv; reg [4:0] ex_cau; reg ex_pu;   // (declared here: used before the declaration)
     // REV12h: mini-FPU (u[106], always together with u[98]: same wait in M, same read path). Unit: ../../08_fpu/bcd/rtl/fpu_bcd.v (MSX BCD doubles,
@@ -1187,7 +1221,7 @@ module r8032_core_min #(
 `else
     assign fp_done = fp_go | mdu_fp; assign fp_r0 = 64'd0; assign fp_r1 = 16'd0; assign fp_sw = 16'd0; assign fp_emp = 8'hFF;
 `endif
-    mul_unit u_mul(.clk(clk), .rst(rst), .in_valid(mul_go), .sz(mdu_sz), .sgn(mdu_sgn), .a(mdu_a), .b(mdu_b), .ready(mul_rdy), .out_valid(mul_ov), .prod(mul_p));
+    mul_unit u_mul(.clk(clk), .rst(rst), .in_valid(mul_go), .sz(mdu_sz), .sgn(mdu_sgn), .a(mdu_a), .b(mdu_b), .ready(mul_rdy), .out_valid(mul_ov), .prod(mul_p), .lo(mdu_lw), .lo_valid(mul_lov), .lo_prod(mul_lo));
     div_unit u_div(.clk(clk), .rst(rst), .start(div_go), .sz(mdu_sz), .sgn(mdu_sgn), .hi(mdu_hi), .lo(mdu_a), .d(mdu_b), .busy(div_busy), .done(div_dn), .q(div_q), .r(div_r), .err(div_err));
     always @(posedge clk) begin
         mul_go <= 1'b0; div_go <= 1'b0;
@@ -1196,14 +1230,14 @@ module r8032_core_min #(
             if (!hold && !flush && v_x1 && u_x1[98] && !u_x1[106] && !kx1) begin
                 if (u_x1[4]) mdu_hi <= opa_e;
                 else if (!u_x1[3]) begin
-                    mdu_a <= opa_e; mdu_b <= opb_e; mdu_sz <= {u_x1[6], u_x1[5] & ~u_x1[6]}; mdu_sgn <= u_x1[0]; mdu_isdiv <= u_x1[1]; mdu_done <= 1'b0; mdu_fp <= 1'b0;
+                    mdu_a <= opa_e; mdu_b <= opb_e; mdu_sz <= {u_x1[6], u_x1[5] & ~u_x1[6]}; mdu_sgn <= u_x1[0]; mdu_isdiv <= u_x1[1]; mdu_lw <= u_x1[2] && !u_x1[1]; mdu_done <= 1'b0; mdu_fp <= 1'b0;
                     if (u_x1[1]) div_go <= 1'b1; else mul_go <= 1'b1;
                 end
             end
-            if (mdu_isdiv ? div_dn : mul_ov) begin
+            if (mdu_isdiv ? div_dn : (mul_ov || mul_lov)) begin
                 mdu_done <= 1'b1; mdu_err <= mdu_isdiv && div_err;
                 // divide error (zero divisor or out-of-range quotient): quotient = all ones, remainder = low part of the dividend (used only if the exception is disabled)
-                mdu_r0 <= !mdu_isdiv ? mul_p[31:0] : div_err ? 32'hFFFF_FFFF : div_q;
+                mdu_r0 <= !mdu_isdiv ? (mul_lov ? mul_lo : mul_p[31:0]) : div_err ? 32'hFFFF_FFFF : div_q;
                 mdu_r1 <= !mdu_isdiv ? mul_p[63:32] : div_err ? mdu_a : div_r;
             end
             if (md_q && mdu_done && !u_m[106]) mdu_done <= 1'b0;      // the uop that started it leaves M on this clock
@@ -1219,11 +1253,14 @@ module r8032_core_min #(
     wire mdu_c = mdu_isdiv ? mdu_err : mdu_sgn ? (mdu_hi2 != (mdu_los ? mdu_m : 32'd0)) : (mdu_hi2 != 32'd0);
     wire mdu_z = mdu_isdiv ? (!mdu_err && mdu_lo == 32'd0) : (mdu_lo == 32'd0 && mdu_hi2 == 32'd0);
     wire mdu_s = mdu_sgn && (mdu_isdiv ? (!mdu_err && mdu_los) : mdu_his);
-    assign mdu_f = {mdu_s, mdu_z, 1'b0, fl[4], 1'b0, (mdu_sgn | mdu_isdiv) & mdu_c, fl[1], mdu_c};
+    wire [31:0] mdu_lo_v = mdu_r0 & mdu_m; wire mdu_lo_z = (mdu_lo_v == 32'd0);
+    assign mdu_f = mdu_lw ? {mdu_los, mdu_lo_z, 1'b0, fl[4], 1'b0, 1'b0, fl[1], 1'b0} :      // REV14 low-half multiply: S, Z of the result; C = PV = 0
+                   {mdu_s, mdu_z, 1'b0, fl[4], 1'b0, (mdu_sgn | mdu_isdiv) & mdu_c, fl[1], mdu_c};
+
     assign ex_take_m = md_q && mdu_done && mdu_err && c_te && !u_m[106];      // divide error with the exception enabled (CR14 bit 2): the instruction is aborted, cause 6
     wire [31:0] mdu_out = u_m[106] ? ((u_m[1:0] == 2'd0) ? fp_q0[31:0] : (u_m[1:0] == 2'd1) ? fp_q0[63:32] : {16'd0, fp_q1}) :
                           (u_m[1:0] == 2'd0) ? mdu_r0 : (u_m[1:0] == 2'd1) ? mdu_r1 : {16'd0, mdu_r0[31:16]};
-    assign ldval = u_m[8] ? ldval_r : u_m[50] ? ({24'd0, io_rdata} << {iolane, 3'b000}) : u_m[98] ? mdu_out : res_m;
+    assign ldval = u_m[8] ? ldval_r : u_m[50] ? ({24'd0, io_rdata} << {iolane, 3'b000}) : u_m[98] ? mdu_out : u_m[103] ? bu_m : res_m;
     assign hold = (m_mem && !(d_ack && (!xing || beat))) || (md_q && !(u_m[106] ? fpd : mdu_done));
     // REV6: fused branch resolved in M with F (registered): wrong prediction -> flush; the younger uop in X3 does not enter M nor write F
     reg fz_tk_m;
@@ -1256,7 +1293,7 @@ module r8032_core_min #(
             md_q <= x3_go && u_x3[98] && !u_x3[4] && !u_x3[3];
             v_m <= x3_go; mm_q <= x3_go && (u_x3[8] || u_x3[9]);
             fz_m <= fz_x3; fzc_m <= fzc_x3; fzp_m <= fzp_x3; fzt_m <= fzt_x3; fzrs_m <= fzrs_x3; fzrc_m <= fzrc_x3; u_m <= u_x3; d_m <= d_x3; dn_m <= 1'b0;
-            res_m <= x3_mrg; addr_m <= addr_x3;   // OPT4: res_m = merged ALU result, or the merged address (a store may write it back: PUSH/CALL SP)
+            res_m <= x3_mrg; addr_m <= addr_x3; bu_m <= bu_r;   // OPT4: res_m = merged ALU result, or the merged address (a store may write it back: PUSH/CALL SP)
             pc_m <= pc_x3; st_m <= st_x3; old_m <= old_x3; xing <= xing_x3; addr4_m <= {addr_x3[31:2], 2'b00} + 32'd4;
         end
     end
@@ -1265,10 +1302,10 @@ module r8032_core_min #(
     wire [31:0] merged;
     // OPT1: merge of the ALU result in X3 (loads / IN / MUL-DIV results are still merged in W, their data arrives in M)
     wire [2:0] wsz_x3 = u_x3[48] ? 3'd1 : (u_x3[6:5] == 2'd0) ? 3'd0 : (u_x3[6:5] == 2'd1) ? 3'd2 : 3'd4;
-    regmerge u_mrg3(.old(u_x3[67] ? 32'd0 : old_x3), .newv((u_x3[8] || u_x3[9]) ? addr_x3 : x3_res), .wsz(wsz_x3), .out(x3_mrg));
+    regmerge u_mrg3(.old(u_x3[67] ? 32'd0 : old_x3), .newv((u_x3[8] || u_x3[9]) ? addr_x3 : cmk_x3 ? old_x3 : x3_res), .wsz(wsz_x3), .out(x3_mrg));
     // write size and zeroing of the old value computed in M and registered (takes the adder and muxes off the W -> register file path)
     reg [2:0] wsz_w; reg [31:0] oldz_w;
-    wire lw_m = u_m[8] || u_m[50] || u_m[98];   // the value is not res_m (load / IN / MUL-DIV): merged in M (OPT5)
+    wire lw_m = u_m[8] || u_m[50] || u_m[98] || u_m[103];   // the value is not res_m (load / IN / MUL-DIV): merged in M (OPT5)
     wire [2:0] wsz_l = u_m[48] ? 3'd1 : (u_m[6:5] == 2'd0) ? 3'd0 : (u_m[6:5] == 2'd1) ? 3'd2 : 3'd4;
     wire [31:0] m_mrg;
     regmerge u_mrgm(.old(u_m[67] ? 32'd0 : old_m), .newv(ldval), .wsz(wsz_l), .out(m_mrg));
@@ -1346,6 +1383,7 @@ module r8032_core_min #(
     // combinational pulses in the clock in which the write is in W (res_w valid in that clock)
     assign cr_fl_va_en = cw && d_w == 6'd48; assign cr_fl_va = res_w;
     assign cr_fl_all = cw && d_w == 6'd49 && res_w[0]; assign cr_fl_asid_en = cw && d_w == 6'd49 && res_w[1]; assign cr_fl_asid = res_w[15:8]; assign cr_cinv = cw && d_w == 6'd49 && res_w[2];
+    assign cinv_i = cw && d_w == 6'd29; assign cinv_d = cw && d_w == 6'd28; assign cinv_va = res_w;   // REV14
     wire [5:0] dma_dm = d_w - 6'd51;
     assign dma_cr_we = cw && d_w >= 6'd51 && d_w <= 6'd62; assign dma_cr_idx = dma_dm[3:0]; assign dma_cr_wd = res_w;
 

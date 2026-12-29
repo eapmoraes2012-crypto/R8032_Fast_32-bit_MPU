@@ -59,8 +59,8 @@ module tb_soc_exc;
         end else if (sc == 12) begin                                                 // STDBY waits for the interrupt (legacy IM: jumps to vector 0040h)
             ldrr(7, 16'h0001); mtcr(5'd10); retpc = p; emit(8'hED); emit(8'h24); ldrr(2, 16'hDDDD); emit(8'h18); emit(8'hFE);
             p = 16'h40; ldrr(2, 16'hBBBB); emit(8'h18); emit(8'hFE);
-        end else if (sc == 13 || sc == 14) begin                                     // illegal ED (ED 08): with TE=1 (CR14 bit 2) cause 7/aux 0; with TE=0 it is executed as NOP
-            ldrr(7, (sc == 13) ? 16'h0005 : 16'h0001); mtcr(5'd14); retpc = p; emit(8'hED); emit(8'h08); ldrr(2, 16'hAAAA); emit(8'h18); emit(8'hFE);
+        end else if (sc == 13 || sc == 14) begin                                     // illegal ED (ED CF; REV14: ED 08 is CALLR): with TE=1 (CR14 bit 2) cause 7/aux 0; with TE=0 it is executed as NOP
+            ldrr(7, (sc == 13) ? 16'h0005 : 16'h0001); mtcr(5'd14); retpc = p; emit(8'hED); emit(8'hCF); ldrr(2, 16'hAAAA); emit(8'h18); emit(8'hFE);
             p = 16'h40; mfcr(5'd11); emit(8'h18); emit(8'hFE);
         end else
         if (sc >= 4) begin
@@ -122,7 +122,7 @@ module tb_soc_exc;
         if (sc == 10) begin chk("CR11 cause 0", r43, 64'h0); chk("CR12", r44, 64'h0); chk("EPC in the user loop", (r45 >= 64'h4000 && r45 <= 64'h4003), 1); chk("AX=CR18", rf(0), 64'h2); chk("supervisor mode", mmu_user_w, 0);
             chk("BC counted", rf(1) != 0, 1); chk("IFF1=0", dut.u_sys.u_cpu.u_core.ie, 0); chk("IFF2=1", dut.u_sys.u_cpu.u_core.iff2, 1); chk("no faults", nfi + nfd, 0); end
         if (sc == 11) begin chk("DE second pass", rf(2), 64'hCCCC); chk("RESET turned the MMU off 1 time", nfall, 1); chk("no faults", nfi + nfd, 0); end
-        if (sc == 13) begin chk("CR11 cause 7 (illegal)", r43, 64'h7); chk("CR12 aux 0", r44, 64'h0); chk("CR13 EPC = ED 08", r45, retpc); chk("DE not executed", rf(2), 64'h0); chk("AX=cause", rf(0), 64'h7); chk("no faults", nfi + nfd, 0); end
+        if (sc == 13) begin chk("CR11 cause 7 (illegal)", r43, 64'h7); chk("CR12 aux 0", r44, 64'h0); chk("CR13 EPC = ED CF", r45, retpc); chk("DE not executed", rf(2), 64'h0); chk("AX=cause", rf(0), 64'h7); chk("no faults", nfi + nfd, 0); end
         if (sc == 14) begin chk("TE=0: no exception (CR11)", r43, 64'h0); chk("TE=0: DE executed", rf(2), 64'hAAAA); chk("no faults", nfi + nfd, 0); end
         if (sc == 12) begin chk("DE before the INT", de_antes, 64'h0); chk("DE handler", rf(2), 64'hBBBB); end
         $display("SDRAM violations=%0d", mdl.viol);

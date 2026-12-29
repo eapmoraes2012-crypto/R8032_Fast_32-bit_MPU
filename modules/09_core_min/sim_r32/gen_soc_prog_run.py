@@ -90,7 +90,7 @@ def hi16(p=.3): return rnd.getrandbits(16) << 16 if rnd.random() < p else 0
 def data_addr(n): return rnd.randrange(0x8000, 0xFFF0 - 8) | hi16()
 ALU3 = {'ADD': (0xC0, 0), 'SUB': (0xC0, 2), 'ADC': (0xC2, 0), 'SUBC': (0xC2, 2), 'AND': (0xC6, 0), 'OR': (0xC6, 2), 'XOR': (0xC7, 0)}
 def t_alu():                                    # REV13: three-operand ALU d := a op b (ED 11 bbb ccc, kk ddd aaa); CPx keeps its 2 operands (ED 02)
-    op = rnd.choice(['ADD', 'ADC', 'SUB', 'SUBC', 'AND', 'OR', 'XOR', 'CP']); s = rnd.choice('WL'); n = BITS[s]; c = st['f'] & FC
+    op = rnd.choice(['ADD', 'ADC', 'SUB', 'SUBC', 'AND', 'OR', 'XOR', 'CP']); s = 'L' if op in ('ADC', 'SUBC') else rnd.choice('WL'); n = BITS[s]; c = st['f'] & FC   # REV14: ADCW/SUBCW removed
     if op == 'CP':
         d, sc = rnd.choice(R6), rnd.choice(R6)
         res, f = arith(r[REG[d]], r[REG[sc]], n, True, 0, xy_from_b=True); st['f'] = f; seq([0xED, 0x02, TT[s] << 6 | d << 3 | sc]); return
@@ -284,7 +284,7 @@ def t_cr():
     elif j == 2: cr[k] = r['AX']; seq([0xED, 0x0C, k])                                                       # MTCR n
     else: r['AX'] = cr[k]; seq([0xED, 0x0A, k])                                                              # MFCR n
 # reserved opcodes that decode as 2-byte undefined ED opcodes whatever the next byte is (whole ED page row removed)
-REMOVED2 = [[0xED, 0x39], [0xED, 0x2B], [0xED, 0x34], [0xED, 0x05], [0xED, 0x23], [0xED, 0x36]]   # ED 23: WAKE, removed in REV7b          # (the FPU opcodes are implemented since the R8032 FPU)
+REMOVED2 = [[0xED, 0x39], [0xED, 0x2B], [0xED, 0x34], [0xED, 0x05], [0xED, 0x23], [0xED, 0xD3]]   # REV14: ED 36 is FILLL now; ED 23: WAKE, removed in REV7b          # (the FPU opcodes are implemented since the R8032 FPU)
 NOFPU = True                                    # REV8: the R8032 has no FPU: the FPU opcodes are reserved ids = 2-byte undefined ED opcodes
 REMOVED2 += [[0xED, 0x80], [0xED, 0x85], [0xED, 0x88 | rnd.randrange(8)], [0xED, 0x91], [0xED, 0x97], [0xED, 0x10], [0xED, 0x14], [0xED, 0x18 | rnd.randrange(8)],
              [0xED, 0xAF], [0xED, 0xBC], [0xED, 0x83], [0xED, 0x12], [0xED, 0x98 | rnd.randrange(8)], [0xED, 0x95]]
@@ -292,7 +292,7 @@ nrem = [0]
 def t_nop2():                                   # FENCE, ISYNC, illegal ED, PGINV, ED 23 (was WAKE), FLUSH (no visible effect here), reserved opcodes (TE = 0: NOP), PROT 0
     if rnd.random() < .15: cr[14] &= ~1; seq([0xED, 0x00]); return
     if rnd.random() < .5: nrem[0] += 1; seq(rnd.choice(REMOVED2)); return
-    seq(rnd.choice([[0xED, 0xA5], [0xED, 0xA6], [0xED, 0x08], [0xED, 0x0F], [0xED, 0xC4], [0xED, 0xFC], [0xED, 0x23], [0xED, 0x94]]))
+    seq(rnd.choice([[0xED, 0xA5], [0xED, 0xA6], [0xED, 0xCF], [0xED, 0xED], [0xED, 0xC4], [0xED, 0xFC], [0xED, 0x23], [0xED, 0x94]]))
 # ---------- FPU: each instruction = the unit commands its microcode sends (fop, n, din, dhi), executed on the unit model ----------
 M64 = (1 << 64) - 1
 nfp = {}
@@ -436,7 +436,7 @@ def one_trap(H, user, te):                      # draws and assembles ONE instru
     k = rnd.choice(kinds)
     if k == 'scall': n = rnd.getrandbits(8); trap([0xED, 0x22, n], 5, n, code[0] + 3, H); return 5, n
     if k == 'priv': trap(rnd.choice(PRIV), 7, 2, code[0], H); return 7, 2
-    if k == 'ill': trap(rnd.choice([[0xED, 0x08], [0xED, 0x0F]] + REMOVED2), 7, 0, code[0], H); return 7, 0    # undefined ED / reserved opcode
+    if k == 'ill': trap(rnd.choice([[0xED, 0xCF], [0xED, 0xED]] + REMOVED2), 7, 0, code[0], H); return 7, 0    # undefined ED / reserved opcode
     bs, apply = div_emit(rnd.choice('BWL'), rnd.random() < .5, True, True); trap(bs, 6, 0, code[0], H); return 6, 0   # divide error with TE: nothing changes
 def t_trap():                                   # exception in supervisor mode
     te = rnd.random() < .7; ldcr(14, 4 if te else 0)

@@ -23,6 +23,7 @@ module cache_dm #(parameter WR = 1, parameter WBD = 4, parameter IDX = 8, parame
     output reg  [31:0] st_rd_hit, st_rd_miss, st_wr, st_wr_hit,
     // REV56: invalidation of ONE line (inv_ln pulse, set inv_set; I cache, self-modifying code) and 'write buffer empty' (D cache)
     input  wire        inv_ln, input wire [IDX-1:0] inv_set, input wire [18-IDX:0] inv_tag,
+    input  wire        inv_any,   // REV14: with inv_ln: invalidate the line of that set whatever its tag (ICINV / DCINV by virtual address)
     output wire        wb_idle,
     // REV56: line lookup (I cache): lk_hit = the line {lk_tag, lk_set} is valid, being filled, or a one-line invalidation is pending
     input  wire [IDX-1:0] lk_set, input wire [18-IDX:0] lk_tag, output wire lk_hit,
@@ -37,7 +38,7 @@ module cache_dm #(parameter WR = 1, parameter WBD = 4, parameter IDX = 8, parame
     reg [TB:0] tA0 [0:(1<<IDX)-1]; reg [TB:0] tB0 [0:(1<<IDX)-1];
     reg [TB:0] tC0 [0:(1<<IDX)-1];
     reg [TB:0] tS0 [0:(1<<IDX)-1];   // REV12g: fourth copy, read with the speculative address   // REV56: third copy, read with the set of a one-line invalidation (only a line holding that tag is invalidated)
-    reg [TB-1:0] ln_tag;
+    reg [TB-1:0] ln_tag; reg ln_any;
     reg inv_pend, sweeping; reg [IDX-1:0] sw;
     reg ln_pend, fill_poison; reg [IDX-1:0] ln_set;   // REV56: one-line invalidation pending; a fill in progress during it ends invalid
     // stage 1
@@ -91,7 +92,7 @@ module cache_dm #(parameter WR = 1, parameter WBD = 4, parameter IDX = 8, parame
     wire [31:0] d_wd = fill_wr ? m_rdata : mrg;
     wire [TB:0] t0_c = tC0[ln_pend ? ln_set : lk_set];
     assign lk_hit = ln_pend || (t0_c[TB] && t0_c[TB-1:0] == lk_tag) || ((fs != F_NORMAL) && s1_addr[20:2] == {lk_tag, lk_set});
-    wire        ln_hit = t0_c[TB] && (t0_c[TB-1:0] == ln_tag);
+    wire        ln_hit = t0_c[TB] && (ln_any || (t0_c[TB-1:0] == ln_tag));
     wire        ln_wr  = ln_pend && !sweeping && (fs != F_TAG) && ln_hit;
     wire        ln_done = ln_pend && !sweeping && (fs != F_TAG);
     wire        tg_we0 = sweeping || (fs == F_TAG) || ln_wr;
@@ -135,7 +136,7 @@ module cache_dm #(parameter WR = 1, parameter WBD = 4, parameter IDX = 8, parame
             endcase
             if (fs == F_NORMAL && s1_valid && !s1_ok && !rd_miss && !wr_done) s1_ok <= 1;   // data re-read
             // REV56: one-line invalidation (written on a clock without a fill tag write or sweep; a fill in progress is poisoned)
-            if (inv_ln) begin ln_pend <= 1'b1; ln_set <= inv_set; ln_tag <= inv_tag; if (fs != F_NORMAL) fill_poison <= 1'b1; end
+            if (inv_ln) begin ln_pend <= 1'b1; ln_set <= inv_set; ln_tag <= inv_tag; ln_any <= inv_any; if (fs != F_NORMAL) fill_poison <= 1'b1; end
             else if (ln_done) begin ln_pend <= 1'b0; if (ln_hit) s1_ok <= 1'b0; end
             // invalidation: 2^IDX-clock sweep clearing the valid bit (cache unavailable during the sweep)
             if (inv) inv_pend <= 1;

@@ -12,6 +12,7 @@ module r8032_memsys #(parameter INIT_CYC = 20000, parameter REF_INT = 400, param
     input  wire        mmu_en, mmu_user, input wire [7:0] mmu_asid, input wire [19:0] mmu_root,
     input  wire        fl_all, fl_va_en, fl_asid_en, input wire [31:0] fl_va, input wire [7:0] fl_asid, output wire fl_busy_i, fl_busy_d,
     input  wire        cache_inv,
+    input  wire        cinv_i, cinv_d, input wire [7:0] cinv_set,   // REV14: ICINV / DCINV: invalidate the line of set cinv_set (any tag)
     input  wire        smc_done, output reg smc_miss,   // REV56: core refetch decision / the stores since the last decision hit no I-cache line
     input  wire        smc_en,    // REV56: governed modes (Z80/R800): every core store invalidates its I-cache line before the next fetch (self-modifying code)
     // 5th SDRAM master (DMA, lowest priority): protocol req until acc, then wait for done (rdata valid on the done clock)
@@ -35,18 +36,18 @@ module r8032_memsys #(parameter INIT_CYC = 20000, parameter REF_INT = 400, param
     wire ican = i_cancel || !c_i_req;   // the core withdrew the request (front-end flush): the in-flight response is discarded
     localparam S_IDLE = 2'd0, S_XL = 2'd1, S_CREQ = 2'd2, S_WAIT = 2'd3;
     // REV48: with the MMU off (en = 0 is a pure pass-through of the low 32 bits) the request skips the 2 translation clocks: IDLE -> CREQ directly
-    reg smc_pend, smc_full, ic_inv_ln, ic_inv_all; reg [7:0] smc_set; reg [10:0] smc_tag; wire dc_wb_idle;
+    reg smc_pend, smc_full, ic_inv_ln, ic_inv_all, smc_any, ic_inv_any; reg [7:0] smc_set; reg [10:0] smc_tag; wire dc_wb_idle;
     reg lk_v; reg [7:0] lk_set; reg [10:0] lk_tag; wire ic_lk_hit;   // REV56: I-cache lookup of the stored line, one clock after the store
     // REV56: while a store's I-line invalidation is pending, only fetches of THAT line wait (all fetches if two lines are pending); the
     // prefetch of other lines goes on, so the refetch after the store finds them in the cache as before
-    wire smc_blk = (smc_pend && (smc_full || c_i_pa[22:4] == {smc_tag, smc_set})) || ic_inv_ln || ic_inv_all;
+    wire smc_blk = (smc_pend && (smc_full || (smc_any ? (c_i_pa[11:4] == smc_set) : (c_i_pa[22:4] == {smc_tag, smc_set})))) || ic_inv_ln || ic_inv_all;
     wire i_new   = (ist == S_IDLE) && c_i_req && !i_ack_r && !smc_blk;   // !i_ack_r: on the fault-ack clock the core still holds the request (do not accept again)
     wire i_byp   = i_new && !mmu_en;
     wire iv_req  = i_new && mmu_en;
     // REV54: with the MMU off the request goes to the I-cache in the SAME clock (IDLE -> WAIT): 2 clocks per fetch instead of 3
     // FETCH2 (R8032-REV3), MMU off: in the clock a fetch hit is returned, the next word the core offers (c_i_nxt, c_i_pan) is sent to the I cache
     // at once (the I cache accepts back to back, B2B = 1): one 4-byte fetch per clock instead of one every 2 clocks
-    wire smc_blk_n = (smc_pend && (smc_full || c_i_pan[22:4] == {smc_tag, smc_set})) || ic_inv_ln || ic_inv_all;
+    wire smc_blk_n = (smc_pend && (smc_full || (smc_any ? (c_i_pan[11:4] == smc_set) : (c_i_pan[22:4] == {smc_tag, smc_set})))) || ic_inv_ln || ic_inv_all;
     // FETCH2: with the MMU off a word is acked only if it is the one the core requests NOW (ipa == c_i_pa): after a branch the core simply
     // requests the new address; a word still in flight for the old one is discarded and the new address goes to the I cache in that clock (i_rep)
     // REV12 (VMATCH = 1, timing): the comparison uses the untranslated address of the word in flight (ipv) and of the request (c_i_va), so it
@@ -99,7 +100,7 @@ module r8032_memsys #(parameter INIT_CYC = 20000, parameter REF_INT = 400, param
         .v_req(iv_req), .v_addr(c_i_pa), .v_acc(2'd2), .ready(iv_ready), .fl_busy(fl_busy_i), .p_valid(iv_pvalid), .p_addr(iv_paddr), .p_fault(iv_pfault), .p_cause(iv_pcause),
         .m_req(iw_req), .m_addr(iw_addr), .m_accept(iw_accept), .m_done(iw_done), .m_rdata(arbI_rdata), .st_hit(), .st_miss(), .st_walk(), .st_fault());
     wire ic_mbst, dc_mbst;   // line-fill burst requests of the caches (declared before the cache instances)
-    cache_dm #(.WR(0), .IDX(8), .STATS(0), .B2B(1)) u_ic(.s_req(1'b0), .s_addr(21'd0), .s_ok(),.clk(clk), .rst(rst), .inv(cache_inv | ic_inv_all), .inv_ln(ic_inv_ln), .inv_set(smc_set), .inv_tag(smc_tag), .wb_idle(), .lk_set(lk_set), .lk_tag(lk_tag), .lk_hit(ic_lk_hit), .req(ic_req), .we(1'b0), .addr(ic_addr), .wdata(32'd0), .be(4'd0),
+    cache_dm #(.WR(0), .IDX(8), .STATS(0), .B2B(1)) u_ic(.s_req(1'b0), .s_addr(21'd0), .s_ok(),.clk(clk), .rst(rst), .inv(cache_inv | ic_inv_all), .inv_ln(ic_inv_ln), .inv_set(smc_set), .inv_tag(smc_tag), .inv_any(ic_inv_any), .wb_idle(), .lk_set(lk_set), .lk_tag(lk_tag), .lk_hit(ic_lk_hit), .req(ic_req), .we(1'b0), .addr(ic_addr), .wdata(32'd0), .be(4'd0),
         .ready(ic_ready), .rvalid(ic_rvalid), .rdata(ic_rdata), .m_req(ic_mreq), .m_we(ic_mwe), .m_burst(ic_mbst), .m_addr(ic_maddr), .m_wdata(ic_mwd), .m_be(ic_mbe),
         .m_accept(ic_maccept), .m_done(ic_mdone), .m_rdata(arbI_rdata), .st_rd_hit(), .st_rd_miss(), .st_wr(), .st_wr_hit());
 
@@ -167,12 +168,15 @@ module r8032_memsys #(parameter INIT_CYC = 20000, parameter REF_INT = 400, param
         if (smc_en && dc_wacc) begin lk_v <= 1'b1; lk_set <= dc_addr[9:2]; lk_tag <= dc_addr[20:10]; end
         if (rst || smc_done) smc_miss <= 1'b1;
         if (lk_v && ic_lk_hit) smc_miss <= 1'b0;
-        if (rst) begin smc_pend <= 1'b0; smc_full <= 1'b0; smc_set <= 7'd0; end
-        else if (smc_en && dc_wacc) begin
-            if (smc_pend && (smc_set != dc_addr[9:2] || smc_tag != dc_addr[20:10])) smc_full <= 1'b1;
+        if (rst) begin smc_pend <= 1'b0; smc_full <= 1'b0; smc_set <= 7'd0; smc_any <= 1'b0; end
+        else if (cinv_i) begin   // REV14 ICINV: the line of that set (any tag), once the stores before it have drained
+            if (smc_pend && (smc_set != cinv_set || !smc_any)) smc_full <= 1'b1;
+            smc_pend <= 1'b1; smc_set <= cinv_set; smc_any <= 1'b1;
+        end else if (smc_en && dc_wacc) begin
+            if (smc_pend && (smc_any || smc_set != dc_addr[9:2] || smc_tag != dc_addr[20:10])) smc_full <= 1'b1;
             smc_pend <= 1'b1; smc_set <= dc_addr[9:2]; smc_tag <= dc_addr[20:10];
         end else if (smc_pend && dc_wb_idle) begin
-            ic_inv_ln <= !smc_full; ic_inv_all <= smc_full; smc_pend <= 1'b0; smc_full <= 1'b0;
+            ic_inv_ln <= !smc_full; ic_inv_all <= smc_full; ic_inv_any <= smc_any; smc_pend <= 1'b0; smc_full <= 1'b0; smc_any <= 1'b0;
         end
     end
     assign c_d_rd_w  = d_ack_r ? 32'd0 : dc_rdata;
@@ -197,7 +201,7 @@ module r8032_memsys #(parameter INIT_CYC = 20000, parameter REF_INT = 400, param
         .fl_all(fl_all), .fl_va_en(fl_va_en), .fl_asid_en(fl_asid_en), .fl_va(fl_va), .fl_asid(fl_asid),
         .v_req(dv_req), .v_addr(c_d_pa), .v_acc(c_d_we ? 2'd1 : 2'd0), .ready(dv_ready), .fl_busy(fl_busy_d), .p_valid(dv_pvalid), .p_addr(dv_paddr), .p_fault(dv_pfault), .p_cause(dv_pcause),
         .m_req(dw_req), .m_addr(dw_addr), .m_accept(dw_accept), .m_done(dw_done), .m_rdata(arbD_rdata), .st_hit(), .st_miss(), .st_walk(), .st_fault());
-    cache_dm #(.WR(1), .IDX(8), .STATS(0), .B2B(0), .SPEC(SPEC)) u_dc(.s_req(c_s_req && !mmu_en && !c_i_vchg && !((XB != 0) && c_s_pa[23])), .s_addr(c_s_pa[22:2]), .s_ok(ds_ok),.clk(clk), .rst(rst), .inv(cache_inv), .inv_ln(1'b0), .inv_set(8'd0), .inv_tag(11'd0), .wb_idle(dc_wb_idle), .lk_set(8'd0), .lk_tag(11'd0), .lk_hit(), .req(dc_req), .we(c_d_we), .addr(dc_addr), .wdata(c_d_wd), .be(c_d_be),
+    cache_dm #(.WR(1), .IDX(8), .STATS(0), .B2B(0), .SPEC(SPEC)) u_dc(.s_req(c_s_req && !mmu_en && !c_i_vchg && !((XB != 0) && c_s_pa[23])), .s_addr(c_s_pa[22:2]), .s_ok(ds_ok),.clk(clk), .rst(rst), .inv(cache_inv), .inv_ln(cinv_d), .inv_set(cinv_set), .inv_tag(11'd0), .inv_any(1'b1), .wb_idle(dc_wb_idle), .lk_set(8'd0), .lk_tag(11'd0), .lk_hit(), .req(dc_req), .we(c_d_we), .addr(dc_addr), .wdata(c_d_wd), .be(c_d_be),
         .ready(dc_ready), .rvalid(dc_rvalid), .rdata(dc_rdata), .m_req(dc_mreq), .m_we(dc_mwe), .m_burst(dc_mbst), .m_addr(dc_maddr), .m_wdata(dc_mwd), .m_be(dc_mbe),
         .m_accept(dc_maccept), .m_done(dc_mdone), .m_rdata(arbD_rdata), .st_rd_hit(), .st_rd_miss(), .st_wr(), .st_wr_hit());
 

@@ -17,9 +17,9 @@ cp -f $M/13_soc/fw/monitor_l?.hex $M/13_soc/pnr/
 cd $C9/sim
 for t in core bank seq blk io irq irq3 ldai xing exini cplneg; do iverilog -g2012 -o $O/m09_$t.vvp tb_$t.v $CORE && run m09_$t vvp -n $O/m09_$t.vvp; done
 iverilog -g2012 -o $O/m09_irq2.vvp tb_irq2.v $CORE && run m09_irq2 sh -c "vvp -n $O/m09_irq2.vvp; vvp -n $O/m09_irq2.vvp +im2"
-# ---- module 09: Z80 against the reference model (step by step: 2 random programs with all pages + 20,000 ZEXDOC instructions)
+# ---- module 09: Z80 against the reference model (step by step: 2 random programs with all pages + 20,000 ZEXDOC instructions) (-DR8032_NO_WLDIR: the trace has one line per LDIR iteration, so the native word mode is off here)
 cd $C9/sim_z80
-iverilog -g2012 -o $O/z80core.vvp tb_z80core.v $CORE && run m09_z80core sh -c "for v in r53 r56 zex; do echo --- \$v; vvp -n $O/z80core.vvp +hex=vec/\${v}_mem.hex +trace=vec/\${v}_trace.txt +fim=vec/\${v}_fim.hex; done"
+iverilog -g2012 -DR8032_NO_WLDIR -o $O/z80core.vvp tb_z80core.v $CORE && run m09_z80core sh -c "for v in r53 r56 zex; do echo --- \$v; vvp -n $O/z80core.vvp +hex=vec/\${v}_mem.hex +trace=vec/\${v}_trace.txt +fim=vec/\${v}_fim.hex; done"
 # ---- module 09: R8032 16/32-bit instructions + system against the Python model (step by step and free-running); REV8: no FPU (FPU opcodes undefined)
 cd $C9/sim_r32
 iverilog -g2012 -o $O/r32c.vvp tb_r32core.v $CORE && run m09_r32 sh -c "for v in p1 p2; do vvp -n $O/r32c.vvp +hex=vec/\${v}_mem.hex +trace=vec/\${v}_trace.txt +fim=vec/\${v}_fim.hex +fpu=vec/\${v}_fpu.hex; vvp -n $O/r32c.vvp +hex=vec/\${v}_mem.hex +trace=vec/\${v}_trace.txt +fim=vec/\${v}_fim.hex +fpu=vec/\${v}_fpu.hex +livre; done"
@@ -44,7 +44,7 @@ for t in soc soc_nat soc_hi soc_boot; do iverilog -g2012 -o $O/s_$t.vvp tb_$t.v 
 iverilog -g2012 -o $O/s_exc.vvp tb_soc_exc.v $SOC && run s_exc sh -c "for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do vvp -n $O/s_exc.vvp +sc=\$i; done"
 iverilog -g2012 -o $O/s_slot.vvp tb_slot_if.v $S/r8032_slot_if.v $S/r8032_slot_dec.v $R10/r8032_fifo_if.v && run s_slot_if vvp -n $O/s_slot.vvp
 iverilog -g2012 -DSIM -o $O/s_clk.vvp tb_clkgen.v $S/r8032_clkgen.v && run s_clkgen vvp -n $O/s_clk.vvp
-iverilog -g2012 -o $O/s_wait.vvp tb_wait.v $SOC && run s_wait_cpi sh -c "for k in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17; do vvp -n $O/s_wait.vvp +k=\$k | grep kind=; done"
+iverilog -g2012 -o $O/s_wait.vvp tb_wait.v $SOC && run s_wait_cpi sh -c "for k in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29; do vvp -n $O/s_wait.vvp +k=\$k | grep kind=; done"
 # OPT (REV2): Z80 benchmark programs in native mode (bench/bench.asm: sieve, CRC-16, bubble sort, Fibonacci, memory copy, multiply): clocks + RESULT check
 [ "$Q" = quick ] || { iverilog -g2012 -o $O/s_bench.vvp tb_bench.v $SOC && run s_bench sh -c "for e in 1:076b 2:f99a 3:5d60 4:03db 5:1e14 6:d200; do vvp -n $O/s_bench.vvp +b=\${e%%:*} +exp=\${e##*:} | grep -A1 '^bench'; done"; }
 # REV3: code fetched from a MegaRAM bank (the fetch-side mapper copies get the bank-register writes)
@@ -53,6 +53,8 @@ iverilog -g2012 -o $O/s_mega.vvp tb_bench.v $SOC && run s_mega_fetch sh -c "vvp 
 run s_jrw_back sh -c "vvp -n $O/s_mega.vvp +b=8 +exp=0005 | grep '^bench'"
 # REV13: three-operand ALU, MULL, (IX+rr) / (IY+rr), (PC+dd), LEAL on the full SoC (bench/bench32_7.asm, result checked against a Python model)
 run s_rev13 sh -c "vvp -n $O/s_mega.vvp +b=27 +exp=5858 | grep '^bench'"
+# REV14: bit unit, immediates, CMOVL, MACL, PUSHM/POPM, word LDIR, LDIRL/FILLL, XADDL, DJNZL, CALLR, scaled index, ICINV/DCINV, RDCYC (bench/bench32_8.asm: 24 self-checks)
+run s_rev14 sh -c "vvp -n $O/s_mega.vvp +b=28 +exp=0018 | grep '^bench'"
 # the Tang Nano self-test (fw/selftest.asm) on the SoC with the SDRAM model: about 50 minutes, only with SELFTEST=1
 if [ "$SELFTEST" = 1 ]; then { iverilog -g2012 -s tb_selftest -o $O/s_selftest.vvp tb_selftest.v ../rtl/r8032_selftest_top.v $SOC && run s_selftest vvp -n $O/s_selftest.vvp; }; fi
 if [ "$Q" != quick ]; then

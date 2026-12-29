@@ -11,7 +11,7 @@ and calls, multiply/divide, atomics, system and MMU; the mini-FPU of REV12h: FAD
 | --- | --- |
 | [`modules/13_soc/msx/asm/R8032AS.COM`](../modules/13_soc/msx/asm/R8032AS.COM) | Ready-to-use binary (17 KB) |
 | [`r8032as.asm`](../modules/13_soc/msx/asm/r8032as.asm) | Source (Z80 assembly) |
-| [`r8tab.asm`](../modules/13_soc/msx/asm/r8tab.asm) | Instruction table (193 mnemonics, 459 operand forms), generated |
+| [`r8tab.asm`](../modules/13_soc/msx/asm/r8tab.asm) | Instruction table (221 mnemonics, 623 operand forms), generated |
 | [`r8isa.py`](../modules/13_soc/msx/asm/r8isa.py) | The instruction set definition the table is generated from |
 | [`asmref.py`](../modules/13_soc/msx/asm/asmref.py) | The same assembler in Python (PC cross-assembler and test reference) |
 
@@ -134,6 +134,17 @@ assembled as `op d,d,b` (same length and speed): the old two-operand opcodes no 
 the next instruction; the assembler takes it literally, so a label is written `(PC+label-($+5))`, 5 = length of the
 instruction); `LEAL rr,(PC+dd)` gives that address.
 
+**REV14.** Shifts and rotates by a count: `SHLL d,a,n` (also `SHLL d,n` = `SHLL d,d,n`) and by a register `SHLL d,b`
+(d := d << b); the same for SHR, SAR, ROL, ROR in W and L (SLAx / SRLx are accepted for SHLx / SHRx). `CLZL`, `POPCL`, `BSWAP`
+(`op d,a` or `op d`), `RDCYC d`. Bit fields: `BFEXT d,a,pos,len`, `BFEXS`, `BFINS`. Immediate ALU: `ADDL d,a,nn` (and `ADDL d,nn`),
+ANDx, ORx, XORx, `CPL a,nn` / `CPW a,nn`, `MULL d,a,nn`, `LEAL d,a,dd` (add without flags); **the L forms of ADD, CP, MUL and
+LEAL sign-extend the 16-bit value** (write −32768…32767; `CPL HL,0FF80h` compares with FFFFFF80h), AND / OR / XOR zero-extend it.
+Extension: `LDZB LDSB LDZW LDSW d,(a)` and the aliases `ZEXB ZEXW SEXB SEXW d,a` (or `d`). `CMOVL cc,d,a`. `CALLR label`,
+`DJNZL r,label`. `LDIRL`, `FILLL`. `PUSHM first,last` / `POPM first,last` with the registers in the order AX BC DE HL IX IY
+(first before last; `PUSHM BC` = `PUSHM BC,BC`). Scaled index `(IX+rr*2)` (LDW) and `(IX+rr*4)` (LDL), also IY, written without
+spaces around `*`; `LEAL d,(IX+rr)` and `LEAL d,(IX+rr*4)`. `MACW/MACL d,a,b`, `XADDL d,(a)`, `ICINV (rr)`, `DCINV (rr)`.
+`ADCW` and `SUBCW`/`SBCW` no longer exist (use ADCL / SUBCL, or the Z80 `ADC HL,rr` / `SBC HL,rr`).
+
 The size is in the mnemonic: **W** = 16, **L** = 32 bits (`ADDL`, `LDL`, `CMPW`, `PUSHL`…), as in
 Appendix A of the [datasheet](R8032_Datasheet.md). There are no 64-bit (Q) forms (*unknown instruction*). The register operand `rr` is one of `BC DE HL IX IY AX`; the size-prefixed names
 `LBC LDE LHL LIX LIY LAX` are accepted as well.
@@ -150,6 +161,12 @@ Appendix A of the [datasheet](R8032_Datasheet.md). There are no 64-bit (Q) forms
         ld a,(iy+de)                ; 8-bit form                  ED DB 17
         ldl de,(pc+tab-($+5))       ; REV13: PC-relative          ED A7 42 dd dd
         leal ix,(pc+tab-($+5))      ; IX := address of tab
+        shll hl,de,3                ; REV14: HL := DE << 3        ED F2 22 03
+        addl hl,de,-1               ; REV14: immediate            ED C8 62 FF FF
+        bfext de,hl,8,12            ; REV14: DE := HL bits 8..19  ED BD 14 08 0C
+        cmovl nz,hl,de              ; REV14                       ED BE 22
+        ldl de,(ix+bc*4)            ; REV14: scaled index         ED F5 02
+        pushm bc,iy                 ; REV14: BC DE HL IX IY       ED E3 03
         cmpl hl,de
         jrw nz,loop                 ; 16-bit relative jump
         jpl (hl)

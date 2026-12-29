@@ -10,6 +10,7 @@ module alu_prep(
     input  wire [4:0]  op,
     input  wire [1:0]  sz,
     input  wire [7:0]  fin,
+    input  wire        one4,   // REV14: INC/DEC step 4 (word-mode LDIR iteration)
     output wire [31:0] xa,     // X operand already masked by size
     output wire [31:0] yb,     // operand B masked (without inversion)
     output wire [31:0] yy,     // adder operand Y (masked, with inversion)
@@ -25,7 +26,7 @@ module alu_prep(
     wire is_one = (op == INC) || (op == DEC);
     always @* begin
         xr  = is_neg ? 32'd0 : a;
-        br_ = is_neg ? a : (is_one ? 32'd1 : b);
+        br_ = is_neg ? a : (is_one ? (one4 ? 32'd4 : 32'd1) : b);
         ctl = 22'd0;
         case (op)
             ADD: ctl[5] = 1'b1;
