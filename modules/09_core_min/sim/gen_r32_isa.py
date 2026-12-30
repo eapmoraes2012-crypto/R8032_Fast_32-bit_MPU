@@ -193,6 +193,11 @@ for i, mn, hx in NEW14: out.append([str(i), mn, hx] + [''] * (len(hdr) - 3))
 open('amb_idx.mem', 'w').write('\n'.join('%02X' % x for x in amb2) + '\n')
 w = lambda f, v, fmt: open(f, 'w').write('\n'.join(fmt % x for x in v) + '\n')
 w('rom_ed_a.mem', ra2, '%03X'); w('rom_ed_b.mem', rb2, '%03X'); w('ctrl.mem', c2, '%08x'); w('ctrl_b.mem', cb2, '%08x')
+import re as _re   # REV14e mnemonics (names only; encodings and ids unchanged)
+_RN = {'LEAL': 'LDAL', 'CMOVL': 'CLDL', 'MACW': 'MLTACW', 'MACL': 'MLTACL', 'SUBCL': 'SBCL', 'MULW': 'MLTW', 'MULL': 'MLTL',
+       'XCHGL': 'EXL', 'XADDL': 'EXADDL', 'RDCYC': 'LDCYC'}
+for r in out:
+    if len(r) > 1: r[1] = _re.sub(r'^(\w+)', lambda m: _RN.get(m.group(1), m.group(1)), r[1])
 open('instr_ids.csv', 'w', encoding='utf-8').write('\n'.join(';'.join(r) for r in out) + '\n')
 open('removed_ids.txt', 'w').write('R8032: reserved ED-page instruction ids (they decode as undefined ED opcodes)\n' +
     ''.join('%3d  %-12s %s\n' % (i, gone[i][1], gone[i][0]) for i in sorted(gone)))

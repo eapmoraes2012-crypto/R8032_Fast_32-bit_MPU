@@ -127,21 +127,23 @@ The standard Zilog syntax: `LD A,(IX+5)`, `EX AF,AF'`, `JR NZ,loop`, `OUT (C),A`
 
 ### R8032 extensions
 
-**REV13.** The 16/32-bit ADD, ADC, SUB, SUBC (also written SBC), AND, OR, XOR and the new MUL take **three operands**,
+**REV14e mnemonics** (up to 6 characters, Z80 style; same encodings): LDAL (was LEAL), CLDL (CMOVL), MLTACW / MLTACL (MACW / MACL), SBCL (SUBCL), MLTW / MLTL (MULW / MULL), EXL (XCHGL), EXADDL (XADDL), LDCYC (RDCYC). The old names are no longer accepted.
+
+**REV13.** The 16/32-bit ADD, ADC, SUB, SBC, AND, OR, XOR and MLT take **three operands**,
 `op d,a,b` (d := a op b, any of the six registers in each place). The two-operand writing `op d,b` is still accepted and is
 assembled as `op d,d,b` (same length and speed): the old two-operand opcodes no longer exist. New addressing:
 `(IX+rr)` / `(IY+rr)` (register index, W/L and 8-bit `LD`) and `(PC+dd)` (signed 16-bit displacement from the address of
 the next instruction; the assembler takes it literally, so a label is written `(PC+label-($+5))`, 5 = length of the
-instruction); `LEAL rr,(PC+dd)` gives that address.
+instruction); `LDAL rr,(PC+dd)` gives that address.
 
-**REV14** (REV14b: without the bit unit, so no shifts by n, CLZL, POPCL, BSWAP, bit fields, LDSB/LDSW, SEXB/SEXW). `RDCYC d`. Immediate ALU: `ADDL d,a,nn` (and `ADDL d,nn`),
-ANDx, ORx, XORx, `CPL a,nn` / `CPW a,nn`, `MULL d,a,nn`, `LEAL d,a,dd` (add without flags); **the L forms of ADD, CP, MUL and
-LEAL sign-extend the 16-bit value** (write −32768…32767; `CPL HL,0FF80h` compares with FFFFFF80h), AND / OR / XOR zero-extend it.
-Extension: `LDZB LDZW d,(a)` and the aliases `ZEXB ZEXW d,a` (or `d`). `CMOVL cc,d,a`. `CALLR label`,
+**REV14** (REV14b: without the bit unit, so no shifts by n, CLZL, POPCL, BSWAP, bit fields, LDSB/LDSW, SEXB/SEXW). `LDCYC d`. Immediate ALU: `ADDL d,a,nn` (and `ADDL d,nn`),
+ANDx, ORx, XORx, `CPL a,nn` / `CPW a,nn`, `MLTL d,a,nn`, `LDAL d,a,dd` (add without flags); **the L forms of ADD, CP, MUL and
+LDAL sign-extend the 16-bit value** (write −32768…32767; `CPL HL,0FF80h` compares with FFFFFF80h), AND / OR / XOR zero-extend it.
+Extension: `LDZB LDZW d,(a)` and the aliases `ZEXB ZEXW d,a` (or `d`). `CLDL cc,d,a`. `CALLR label`,
 `DJNZL r,label`. `LDIRL`, `FILLL`. `PUSHM first,last` / `POPM first,last` with the registers in the order AX BC DE HL IX IY
 (first before last; `PUSHM BC` = `PUSHM BC,BC`). Scaled index `(IX+rr*2)` (LDW) and `(IX+rr*4)` (LDL), also IY, written without
-spaces around `*`; `LEAL d,(IX+rr)` and `LEAL d,(IX+rr*4)`. `MACW/MACL d,a,b`, `XADDL d,(a)`, `ICINV (rr)`, `DCINV (rr)`.
-`ADCW` and `SUBCW`/`SBCW` no longer exist (use ADCL / SUBCL, or the Z80 `ADC HL,rr` / `SBC HL,rr`).
+spaces around `*`; `LDAL d,(IX+rr)` and `LDAL d,(IX+rr*4)`. `MLTACW/MLTACL d,a,b`, `EXADDL d,(a)`, `ICINV (rr)`, `DCINV (rr)`.
+`ADCW` and `SUBCW`/`SBCW` no longer exist (use ADCL / SBCL, or the Z80 `ADC HL,rr` / `SBC HL,rr`).
 
 The size is in the mnemonic: **W** = 16, **L** = 32 bits (`ADDL`, `LDL`, `CMPW`, `PUSHL`…), as in
 Appendix A of the [datasheet](R8032_Datasheet.md). There are no 64-bit (Q) forms (*unknown instruction*). The register operand `rr` is one of `BC DE HL IX IY AX`; the size-prefixed names

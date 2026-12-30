@@ -1,6 +1,6 @@
 ; bench32_8.asm - REV14 instruction test on the full SoC (not a benchmark) (REV14b: the bit-unit checks were removed with the unit):
-; ALU immediates, CMOVL, MULL immediate, MACL, PUSHM/POPM, word-mode LDIR, LDIRL, FILLL, XADDL, DJNZL, CALLR, LDSB/LDZW, scaled index,
-; LEAL forms, ICINV (self-modifying code in native mode), DCINV, RDCYC. Each check that passes adds 1: RESULT = 15 (000Fh) when all pass.
+; ALU immediates, CLDL, MLTL immediate, MLTACL, PUSHM/POPM, word-mode LDIR, LDIRL, FILLL, EXADDL, DJNZL, CALLR, LDSB/LDZW, scaled index,
+; LDAL forms, ICINV (self-modifying code in native mode), DCINV, LDCYC. Each check that passes adds 1: RESULT = 15 (000Fh) when all pass.
 ; Assemble: python3 ../../msx/asm/asmref.py bench32_8.asm b.bin; -> b28.hex (32-bit words)
         org 0
         xor a
@@ -37,23 +37,23 @@ start:
         andl de,de,0F0h
         cpl de,0F0h
         call z,pass
-        ldl hl,5                ; 10 CMOVL
+        ldl hl,5                ; 10 CLDL
         ldl de,7
         ldl bc,9
         cpl hl,5
-        cmovl z,hl,de
-        cmovl nz,hl,bc
+        cldl z,hl,de
+        cldl nz,hl,bc
         cpl hl,7
         call z,pass
-        ldl hl,1000             ; 11 MULL immediate (signed immediate)
-        mull de,hl,-3
+        ldl hl,1000             ; 11 MLTL immediate (signed immediate)
+        mltl de,hl,-3
         ldl bc,-3000
         cmpl de,bc
         call z,pass
-        ldl hl,10               ; 12 MACL
+        ldl hl,10               ; 12 MLTACL
         ldl de,20
         ldl bc,3
-        macl hl,de,bc
+        mltacl hl,de,bc
         cpl hl,70
         call z,pass
         ldl bc,1                ; 13 PUSHM / POPM
@@ -96,9 +96,9 @@ c14:    ldl ax,(ix+bc*4)
         ldl de,0A5A5A5A5h
         cmpl hl,de
         call z,pass
-        ldl hl,tmp              ; 16 XADDL
+        ldl hl,tmp              ; 16 EXADDL
         ldl de,5
-        xaddl de,(hl)
+        exaddl de,(hl)
         cpl de,10
         jr nz,c16
         ldl de,(hl)
@@ -119,13 +119,13 @@ c17:    addl hl,hl,2
         ldl bc,0FF80h           ; (CPL with an immediate sign-extends it: 0FF80h would be -128)
         cmpl de,bc
         call z,pass
-c19:    leal ix,(pc+tab-($+5))  ; 20 LDL (IX+rr*4), LEAL (IX+rr*4)
+c19:    ldal ix,(pc+tab-($+5))  ; 20 LDL (IX+rr*4), LDAL (IX+rr*4)
         ldl bc,2
         ldl de,(ix+bc*4)
         cpl de,333h
         jr nz,c20
-        leal hl,(ix+bc*4)
-        leal de,ix,8
+        ldal hl,(ix+bc*4)
+        ldal de,ix,8
         cmpl hl,de
         call z,pass
 c20:    call patch              ; 21 ICINV: patch "LD A,1" into "LD A,2" (native mode: no automatic self-modifying-code check)
@@ -145,10 +145,10 @@ c21:    ldl hl,tmp              ; 22 DCINV (write-through cache: the data stays)
         ldl de,(hl)
         cpl de,77h
         call z,pass
-        rdcyc hl                ; 23 RDCYC: a few clocks pass
+        ldcyc hl                ; 23 LDCYC: a few clocks pass
         nop
         nop
-        rdcyc de
+        ldcyc de
         subl de,de,hl
         cpl de,1
         jr c,c23

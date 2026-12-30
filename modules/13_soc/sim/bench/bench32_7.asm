@@ -1,5 +1,5 @@
-; bench32_7.asm - REV13 instruction test on the full SoC (not a benchmark): three-operand ALU, MULL, (IX+rr), (IY+rr),
-; (PC+dd), LEAL and the 8-bit (xy+rr) / (PC+dd) forms; RESULT = checksum (see the expected value in tb_bench usage: +b=27 +exp=...).
+; bench32_7.asm - REV13 instruction test on the full SoC (not a benchmark): three-operand ALU, MLTL, (IX+rr), (IY+rr),
+; (PC+dd), LDAL and the 8-bit (xy+rr) / (PC+dd) forms; RESULT = checksum (see the expected value in tb_bench usage: +b=27 +exp=...).
 ; Assemble: python3 ../../msx/asm/asmref.py bench32_7.asm b.bin; pad to 1 KB -> b27.hex
         org 0
         xor a
@@ -23,7 +23,7 @@ DONE:   jr DONE
         org 50h
 RESULT: dw 0
         org 80h
-start:  leal ix,(pc+tab-($+5))  ; IX = tab (PC-relative address)
+start:  ldal ix,(pc+tab-($+5))  ; IX = tab (PC-relative address)
         ldl bc,0                ; offset i*4
         ldl hl,0                ; sum
         ldl de,0                ; xor
@@ -31,7 +31,7 @@ start:  leal ix,(pc+tab-($+5))  ; IX = tab (PC-relative address)
 loop:   ldl ax,(ix+bc)          ; AX = tab[i]
         addl hl,hl,ax
         xorl de,de,ax
-        mull iy,iy,ax
+        mltl iy,iy,ax
         ldl ax,4
         addl bc,bc,ax
         ldl ax,64
@@ -41,9 +41,9 @@ loop:   ldl ax,(ix+bc)          ; AX = tab[i]
         andl bc,ax,iy
         orl bc,bc,de
         adcl hl,bc,iy
-        subcl de,hl,ax          ; (REV14: was SBCW, removed; DE is overwritten below)
+        sbcl de,hl,ax          ; (REV14: was SBCW, removed; DE is overwritten below)
         ldl (pc+tmp-($+5)),bc   ; PC-relative store, then read back through (IY+rr)
-        leal iy,(pc+tmp-($+5))
+        ldal iy,(pc+tmp-($+5))
         ldl de,2
         ld a,(iy+de)            ; byte 2 of tmp
         ld h,a                  ; high byte of HL

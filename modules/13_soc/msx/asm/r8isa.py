@@ -106,11 +106,11 @@ def X(mn, ops, tpl, id, **o): F(mn, ops, tpl, id=id, **o)
 SZ = ((0, 'W'), (1, 'L'))
 # REV13: three-operand ALU d,a,b (ED 11 bbb ccc, kk ddd aaa: d = op1 -> b3[5:3], a = op2 -> b3[2:0], b = op3 -> b2[5:3]).
 # The 2-operand forms were removed from the ISA; "ADDL HL,BC" is still accepted and assembled as ADDL HL,HL,BC (same length and time).
-for base, b2, kk, ids in (('ADD', 0xC0, 0, (4, 5)), ('SUB', 0xC0, 2, (34, 35)), ('ADC', 0xC2, 0, (1, 2)), ('SUBC', 0xC2, 2, (31, 32)),
-                          ('AND', 0xC6, 0, (107, 108)), ('OR', 0xC6, 2, (110, 111)), ('XOR', 0xC7, 0, (113, 114)), ('MUL', 0xC7, 2, (304, 305))):
+for base, b2, kk, ids in (('ADD', 0xC0, 0, (4, 5)), ('SUB', 0xC0, 2, (34, 35)), ('ADC', 0xC2, 0, (1, 2)), ('SBC', 0xC2, 2, (31, 32)),
+                          ('AND', 0xC6, 0, (107, 108)), ('OR', 0xC6, 2, (110, 111)), ('XOR', 0xC7, 0, (113, 114)), ('MLT', 0xC7, 2, (304, 305))):
     for (s, L), i in zip(SZ, ids):
         if i in (1, 31): continue                                    # REV14: ADCW / SUBCW removed (their slots are MACW / MACL)
-        mn = base + L + (' SBC' + L if base == 'SUBC' else '')
+        mn = base + L                                                # REV14e: SBCW/L (was SUBCx), MLTW/L (was MULx)
         X(mn, 'rr,rr,rr', 'E %02X|3<<3 %02X|1<<3|2' % (b2, (kk + s) << 6), i)
         X(mn, 'rr,rr', 'E %02X|2<<3 %02X|1<<3|1' % (b2, (kk + s) << 6), i)
 for (s, L), i in zip(SZ, (37, 38)): X('CMP%s CP%s' % (L, L), 'rr,rr', 'E 02 %02X|1<<3|2' % (s << 6), i)
@@ -143,7 +143,7 @@ for x, xb in (('IX', 5), ('IY', 3)):
 # REV13: (PC+dd), dd = signed 16-bit displacement from the address of the NEXT instruction: ED A7 kk mmm rrr dd dd
 for (s, L), (ild, ist) in zip(SZ, ((312, 314), (313, 315))):
     X('LD' + L, 'rr,(PC+dd)', 'E A7 %02X|1 D2:2' % (s << 6), ild); X('LD' + L, '(PC+dd),rr', 'E A7 %02X|2 D1:2' % ((2 + s) << 6), ist)
-X('LD', 'r,(PC+dd)', 'E A7 08|1 D2:2', 316); X('LD', '(PC+dd),r', 'E A7 48|2 D1:2', 317); X('LEAL', 'rr,(PC+dd)', 'E A7 10|1 D2:2', 318)
+X('LD', 'r,(PC+dd)', 'E A7 08|1 D2:2', 316); X('LD', '(PC+dd),r', 'E A7 48|2 D1:2', 317); X('LDAL', 'rr,(PC+dd)', 'E A7 10|1 D2:2', 318)
 X('POPL', 'rr', 'E 38 08|1', 103); X('PUSHL', 'rr', 'E 38 88|1', 105)
 # CPL / NEG by size (ED 26)
 X('CPLB', 'rr', 'E 26 08|1', 294); X('NEGB', 'rr', 'E 26 01|1<<3', 295)
@@ -169,7 +169,7 @@ X('JP', 'USER,(u4)', 'E B4|2', 175)
 for (s, L), (i_, o_) in zip(SZ, ((163, 166), (164, 167))):
     X('IN' + L, 'rr,(C)', 'E 27 %02X|1<<3' % (s << 6 | 1), i_); X('OUT' + L, '(C),rr', 'E 27 %02X|2<<3' % (s << 6 | 6), o_)
 # atomics
-X('XCHGL', 'rr,(rr)', 'E AC 00|1<<3|2', 187)
+X('EXL', 'rr,(rr)', 'E AC 00|1<<3|2', 187)
 X('CASL', '(rr),rr', 'E AD 00|1<<3|2', 189)
 # system
 X('EXINI', '', 'E 09', 291); X('MFCR', 'k5', 'E 0A I1:1', 292); X('MTCR', 'k5', 'E 0C I1:1', 293)
@@ -195,18 +195,18 @@ for m, c, i in (('FLDM', 0x50, 299), ('FSTM', 0x51, 300), ('FSPM', 0x52, 301)): 
 
 # ======================================================================= REV14: modern instructions
 # REV14b: the bit unit (shifts by n, CLZL, POPCL, BSWAP, bit fields, LDSB/LDSW, SEXB/SEXW) was removed for area; RDCYC d remains
-X('RDCYC', 'rr', 'E CB C0|1<<3', 322)   # REV14c: page CB = LDZB 00, XADDL 01, LDZW 10, RDCYC / ICINV / DCINV 11
+X('LDCYC', 'rr', 'E CB C0|1<<3', 322)   # REV14c: page CB = LDZB 00, EXADDL 01, LDZW 10, LDCYC / ICINV / DCINV 11 (REV14e names)
 # ALU with a 16-bit immediate (L: ADD / CP / LEAL / MUL sign-extend it, AND / OR / XOR zero-extend it); "op d,nn" = "op d,d,nn"
 for mn, b2, kk, i in (('ADDW', 0xC8, 0, 323), ('ADDL', 0xC8, 1, 324), ('ANDW', 0xCA, 0, 327), ('ANDL', 0xCA, 1, 328), ('ORW', 0xCA, 2, 329),
-                      ('ORL', 0xCA, 3, 330), ('XORW', 0xCE, 0, 331), ('XORL', 0xCE, 1, 332), ('LEAL', 0xCE, 2, 333), ('MULL', 0xCE, 3, 334)):
+                      ('ORL', 0xCA, 3, 330), ('XORW', 0xCE, 0, 331), ('XORL', 0xCE, 1, 332), ('LDAL', 0xCE, 2, 333), ('MLTL', 0xCE, 3, 334)):
     X(mn, 'rr,rr,nn', 'E %02X %02X|1<<3|2 I3:2' % (b2, kk << 6), i)
-    if mn != 'LEAL': X(mn, 'rr,nn', 'E %02X %02X|1<<3|1 I2:2' % (b2, kk << 6), i)
+    if mn != 'LDAL': X(mn, 'rr,nn', 'E %02X %02X|1<<3|1 I2:2' % (b2, kk << 6), i)
 X('CMPW CPW', 'rr,nn', 'E C8 80|1 I2:2', 325); X('CMPL CPL', 'rr,nn', 'E C8 C0|1 I2:2', 326)
 X('ZEXB', 'rr,rr', 'E CA 40|1<<3|2 FF 00', 328); X('ZEXW', 'rr,rr', 'E CA 40|1<<3|2 FF FF', 328)          # = ANDL d,a,00FFh / 0FFFFh
 X('ZEXB', 'rr', 'E CA 40|1<<3|1 FF 00', 328); X('ZEXW', 'rr', 'E CA 40|1<<3|1 FF FF', 328)
-# conditional move (32 bits): CMOVL cc,d,a
+# conditional load (32 bits): CLDL cc,d,a (REV14e; was CMOVL)
 for c, ccn in enumerate(('NZ', 'Z', 'NC', 'C', 'PO', 'PE', 'P', 'M')):
-    X('CMOVL', ccn + ',rr,rr', 'E %02X %02X|2<<3|3' % (0xBE + (c >> 2), (c & 3) << 6), 351 + c)
+    X('CLDL', ccn + ',rr,rr', 'E %02X %02X|2<<3|3' % (0xBE + (c >> 2), (c & 3) << 6), 351 + c)
 # loads with zero extension to 32 bits
 for k, mn in ((0, 'LDZB'), (2, 'LDZW')): X(mn, 'rr,(rr)', 'E CB %02X|1<<3|2' % (k << 6), 359 + k)
 # PUSHM / POPM first,last (order AX BC DE HL IX IY; first <= last), or one register
@@ -222,9 +222,9 @@ for x, q in (('IX', 0), ('IY', 2)):
     X('LDW', 'rr,(%s+rr*2)' % x, 'E F4 %02X|1|2<<3' % (q << 6), 405 + q); X('LDW', '(%s+rr*2),rr' % x, 'E F4 %02X|2|1<<3' % ((q + 1) << 6), 406 + q)
     X('LDL', 'rr,(%s+rr*4)' % x, 'E F5 %02X|1|2<<3' % (q << 6), 409 + q); X('LDL', '(%s+rr*4),rr' % x, 'E F5 %02X|2|1<<3' % ((q + 1) << 6), 410 + q)
 for x, xb in (('IX', 5), ('IY', 3)):
-    X('LEAL', 'rr,(%s+rr)' % x, 'E %02X 80|1|2<<3' % (0xC3 | xb << 3), 425); X('LEAL', 'rr,(%s+rr*4)' % x, 'E %02X C0|1|2<<3' % (0xC3 | xb << 3), 426)
+    X('LDAL', 'rr,(%s+rr)' % x, 'E %02X 80|1|2<<3' % (0xC3 | xb << 3), 425); X('LDAL', 'rr,(%s+rr*4)' % x, 'E %02X C0|1|2<<3' % (0xC3 | xb << 3), 426)
 # cache lines, relative call, block word copy / fill, atomic add, DJNZ on any register, multiply-accumulate
 X('ICINV', '(rr)', 'E CB C8|1', 416); X('DCINV', '(rr)', 'E CB F0|1', 417)
 X('CALLR', 'ee', 'E 08 R1:2', 418); X('LDIRL', '', 'E 0F', 419); X('FILLL', '', 'E 36', 420)
-X('XADDL', 'rr,(rr)', 'E CB 40|1<<3|2', 421); X('DJNZL', 'rr,ee', 'E 2A C0|1 R2:2', 422)
-X('MACW', 'rr,rr,rr', 'E C2|3<<3 00|1<<3|2', 423); X('MACL', 'rr,rr,rr', 'E C2|3<<3 80|1<<3|2', 424)
+X('EXADDL', 'rr,(rr)', 'E CB 40|1<<3|2', 421); X('DJNZL', 'rr,ee', 'E 2A C0|1 R2:2', 422)
+X('MLTACW', 'rr,rr,rr', 'E C2|3<<3 00|1<<3|2', 423); X('MLTACL', 'rr,rr,rr', 'E C2|3<<3 80|1<<3|2', 424)

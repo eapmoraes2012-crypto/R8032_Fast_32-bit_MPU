@@ -1,6 +1,6 @@
 # R8032 — Fast 32-bit CPU for the MSX — Datasheet
 
-> **Edition 1.17 · December 30, 2026 · design revision R8032-REV14d**
+> **Edition 1.18 · December 30, 2026 · design revision R8032-REV14e**
 >
 > The R8032 is a 32-bit design: the internal datapath and buses are 32 bits wide, with no 64-bit instructions. REV12 runs the REV6 pipeline (fusion, 1-clock chains) with the REV10 improvements at **35.8 MHz (cartridge, 35.7955 MHz) / 36 MHz (self-test)**, with the REV12g memory system (burst line fills, speculative D-cache reads) and a **mini-FPU** that computes in the MSX BCD double format (section 5.2). With the FPU the clock is 35.8 MHz (cartridge) / 36 MHz (self-test); without it (REV12g) 42.95 / 43.2 MHz, 14/14 on the board.
 
@@ -196,15 +196,16 @@ The set starts from the Z80 and adds extensions through the ED prefix:
 - **The whole Z80 set,** including the undocumented instructions (IXH/IXL/IYH/IYL, SLL, IN F,(C), OUT (C),0, DD CB / FD CB with a register copy). It is verified instruction by instruction against a reference Z80 model, including ZEXDOC (chapter 11).
 - **The R800 multiplications** MULUB and MULUW (MLTUB/MLTUW).
 - **The R8032 extensions** (287 forms, 116 mnemonics, Appendix C):
-  - arithmetic and logic: **three-operand** 16/32-bit ADD, ADC, SUB, SUBC (SBC), AND, OR, XOR and MUL (`ADDL HL, DE, BC`: HL := DE + BC, REV13; the assembler still accepts `ADDL HL, BC` = `ADDL HL, HL, BC`); CMP, INC, DEC, CPL, NEG; 1-bit shifts and rotations (SAR, SHL, SHR, RLC, RRC); BIT/SET/RES on 16 and 32 bits;
-  - loads and stack: LDW/LDL register, immediate, (rr), (nnnn) with a **32-bit absolute address**, (IX+dd)/(IY+dd) with a 16-bit displacement, **(IX+rr)/(IY+rr)** with a register index and **(PC+dd)** relative to the next instruction (REV13; also 8-bit `LD r`, and `LEAL rr,(PC+dd)`); PUSHL/POPL;
+  - arithmetic and logic: **three-operand** 16/32-bit ADD, ADC, SUB, SBC, AND, OR, XOR and MLT (`ADDL HL, DE, BC`: HL := DE + BC, REV13; the assembler still accepts `ADDL HL, BC` = `ADDL HL, HL, BC`); CMP, INC, DEC, CPL, NEG; 1-bit shifts and rotations (SAR, SHL, SHR, RLC, RRC); BIT/SET/RES on 16 and 32 bits;
+  - loads and stack: LDW/LDL register, immediate, (rr), (nnnn) with a **32-bit absolute address**, (IX+dd)/(IY+dd) with a 16-bit displacement, **(IX+rr)/(IY+rr)** with a register index and **(PC+dd)** relative to the next instruction (REV13; also 8-bit `LD r`, and `LDAL rr,(PC+dd)`); PUSHL/POPL;
   - control flow: JRW/DJNZW (16-bit relative), JPL (32-bit absolute, through a register, conditional), CALLL, RETL;
   - multiply and divide: MLTSB/MLTUB, MLTSW/MLTUW (→ DE:HL), MLTSL/MLTUL LAX,rr (→ **DE:AX** = AX × rr, 64-bit product); DIVSB/DIVUB, DIVSW/DIVUW (DE:AX / rr), DIVSL/DIVUL (**DE:AX 64-bit / rr 32-bit** → AX quotient, DE remainder);
-  - atomics: CASL, XCHGL;
+  - atomics: CASL, EXL;
   - I/O and system: INW/INL, OUTW/OUTL on port (C); MFCR, MTCR, LDCR, STCR, PGINV, FLUSH, PROT, RESET, STDBY, SCALL, SYSRT, JP USER, FENCE, ISYNC, SVCTX, LDCTX, EXINI;
-  - **REV14:** ALU with a 16-bit immediate (ADD, AND, OR, XOR, CP, MULL, LEAL d,a,dd); loads with zero extension (LDZB, LDZW; aliases ZEXB, ZEXW) (REV14b: the bit unit and its instructions — shifts by n, CLZL, POPCL, BSWAP, bit fields, LDSB/LDSW — were removed for area); CMOVL cc; CALLR; DJNZL on any register; LDIRL and FILLL (32-bit words); PUSHM / POPM of a register range; scaled index (IX+rr\*2) / (IX+rr\*4) and LEAL d,(xy+rr[\*4]); MACW / MACL; XADDL; ICINV / DCINV (one cache line); RDCYC (clock counter). ADCW / SUBCW were removed (their slots are MACW / MACL). Word-mode LDIR in native mode (4 bytes per iteration when aligned); MULW / MULL in one micro-operation;
+  - **REV14e (mnemonics up to 6 characters, Z80 style; encodings unchanged):** LEAL → LDAL, CMOVL → CLDL, MACW / MACL → MLTACW / MLTACL, SUBCL → SBCL, MULW / MULL → MLTW / MLTL, XCHGL → EXL, XADDL → EXADDL, RDCYC → LDCYC. The old names are not accepted by the assembler any more.
+  - **REV14:** ALU with a 16-bit immediate (ADD, AND, OR, XOR, CP, MLTL, LDAL d,a,dd); loads with zero extension (LDZB, LDZW; aliases ZEXB, ZEXW) (REV14b: the bit unit and its instructions — shifts by n, CLZL, POPCL, BSWAP, bit fields, LDSB/LDSW — were removed for area); CLDL cc; CALLR; DJNZL on any register; LDIRL and FILLL (32-bit words); PUSHM / POPM of a register range; scaled index (IX+rr\*2) / (IX+rr\*4) and LDAL d,(xy+rr[\*4]); MLTACW / MLTACL; EXADDL; ICINV / DCINV (one cache line); LDCYC (clock counter). ADCW / SUBCW were removed (their slots are MLTACW / MLTACL). Word-mode LDIR in native mode (4 bytes per iteration when aligned); MLTW / MLTL in one micro-operation;
 
-  - **REV14c (opcode compaction):** RDCYC, ICINV, DCINV, LDZB, LDZW and XADDL share the page ED CB; PUSHM and POPM share ED E3; DJNZL moved into the branch page ED 2A. Instructions, lengths and clocks are unchanged; only these encodings changed. ED C5, CC, CD, D5 and E5 are free again.
+  - **REV14c (opcode compaction):** LDCYC, ICINV, DCINV, LDZB, LDZW and EXADDL share the page ED CB; PUSHM and POPM share ED E3; DJNZL moved into the branch page ED 2A. Instructions, lengths and clocks are unchanged; only these encodings changed. ED C5, CC, CD, D5 and E5 are free again.
 
 **Opcode space reserved for the R8064 (REV14c).** Two groups of ED opcodes are kept for the 64-bit R8064, so its integer and FPU instructions can be added without moving any R8032 encoding:
 
@@ -290,25 +291,25 @@ Opcodes ED 40 to 7F are the instructions inherited from the Z80. `rr` is a regis
 | A5 | FENCE |
 | A6 | ISYNC |
 | A8 to AB | LDD, CPD, IND, OUTD |
-| AC | XCHGL rr,(rr') |
+| AC | EXL rr,(rr') |
 | AD | CASL (rr'),rr |
 | AE | SVCTX (uu); LDCTX (uu) |
-| A7 | REV13 (PC+dd): LDW/LDL rr,(PC+dd) and (PC+dd),rr; LD r,(PC+dd) and (PC+dd),r; LEAL rr,(PC+dd) |
+| A7 | REV13 (PC+dd): LDW/LDL rr,(PC+dd) and (PC+dd),rr; LD r,(PC+dd) and (PC+dd),r; LDAL rr,(PC+dd) |
 | AF | FSAVE (uu); FRSTR (uu) |
 | B0 to B3 | LDIR, CPIR, INIR, OTIR |
 | B4\~B7 | JP USER, (uu): B4 = BC, B5 = DE, B6 = HL, B7 = AX |
 | B8 to BB | LDDR, CPDR, INDR, OTDR |
 | BC | FPU page: FADD ST0,STn (00\~07), FXCH (08\~0F), FLD STn (10\~17), FSTP STn (18\~1F), FCOM STn (20\~27), FADDK ST0,STn (28\~2F), FSUBK ST0,STn (30\~37), FCHS (40), FABS (41), FLD1 (42), FLDM (50), FSTM (51), FSPM (52) (HL); the other third bytes are undefined |
 | C0\~F8 (11 bbb 000) | REV13 three-operand ADDW, ADDL, SUBW, SUBL d,a,b (3rd byte kk ddd aaa; b = bbb) |
-| C2\~FA (11 bbb 010) | REV13 three-operand ADCL, SUBCL d,a,b; REV14 MACW, MACL d,a,b (kk 00 / 10, were ADCW / SUBCW) |
+| C2\~FA (11 bbb 010) | REV13 three-operand ADCL, SBCL d,a,b; REV14 MLTACW, MLTACL d,a,b (kk 00 / 10, were ADCW / SUBCW) |
 | C6\~FE (11 bbb 110) | REV13 three-operand ANDW, ANDL, ORW, ORL d,a,b |
-| C7\~FF (11 bbb 111) | REV13 three-operand XORW, XORL, MULW, MULL d,a,b |
-| DB, EB (11 xxx 011) | REV13 LD r,(xy+rr); LD (xy+rr),r (xxx = IY 011 / IX 101); REV14 LEAL rr,(xy+rr') and LEAL rr,(xy+rr'*4) (kk 10 / 11) |
-| BE, BF | REV14 CMOVL cc,d,a (BE: NZ Z NC C, BF: PO PE P M by kk) |
-| C8, CA, CE | REV14 ALU with a 16-bit immediate: ADDW ADDL CPW CPL / ANDW ANDL ORW ORL / XORW XORL LEAL MULL (kk ddd aaa nn nn) |
-| CB | REV14c page: LDZB d,(a) (kk 00), XADDL d,(a) (kk 01), LDZW d,(a) (kk 10); kk 11: RDCYC d (aaa 000), ICINV (a) (ddd 001), DCINV (a) (ddd 110) |
+| C7\~FF (11 bbb 111) | REV13 three-operand XORW, XORL, MLTW, MLTL d,a,b |
+| DB, EB (11 xxx 011) | REV13 LD r,(xy+rr); LD (xy+rr),r (xxx = IY 011 / IX 101); REV14 LDAL rr,(xy+rr') and LDAL rr,(xy+rr'*4) (kk 10 / 11) |
+| BE, BF | REV14 CLDL cc,d,a (BE: NZ Z NC C, BF: PO PE P M by kk) |
+| C8, CA, CE | REV14 ALU with a 16-bit immediate: ADDW ADDL CPW CPL / ANDW ANDL ORW ORL / XORW XORL LDAL MLTL (kk ddd aaa nn nn) |
+| CB | REV14c page: LDZB d,(a) (kk 00), EXADDL d,(a) (kk 01), LDZW d,(a) (kk 10); kk 11: LDCYC d (aaa 000), ICINV (a) (ddd 001), DCINV (a) (ddd 110) |
 | E3 | REV14c PUSHM / POPM first,last (3rd byte 0k fff lll: k 0 PUSHM, 1 POPM) |
-| C5, CC, CD, D5, E5 | free (REV14c; were XADDL, LDZB/LDZW, ICINV/DCINV, DJNZL, POPM) |
+| C5, CC, CD, D5, E5 | free (REV14c; were EXADDL, LDZB/LDZW, ICINV/DCINV, DJNZL, POPM) |
 | F4, F5 | REV14 LDW (xy+rr*2), LDL (xy+rr*4), load and store |
 
 | DC, EC (11 xxx 100) | REV13 LDW/LDL rr,(xy+rr') and (xy+rr'),rr |
@@ -329,7 +330,7 @@ Opcodes ED 40 to 7F are the instructions inherited from the Z80. `rr` is a regis
 
 REV13 used the free columns 11 bbb 000 / 010 / 110 / 111 (three-operand ALU), DB/EB and DC/EC (`(xy+rr)`) and A7 (`(PC+dd)`), and freed ED 36 (the two-operand XORW/XORL). The decoder pages of the new forms are logic (`r8032_rom_bx`, pages 33\~39), not BSRAM. REV14 pages 40\~56 are logic too (5-bit page index). REV14c packs the REV14 forms into pages 40 (ED CB) and 51 (ED E3) and the BSRAM page 10 (ED 2A); pages 16, 50 and 52 are empty again. **REV14d: all 57 pages are in the BSRAM ROM_B** (14,592 × 10 bits; `r8032_rom_bx` is no longer used), read with the same 1-clock latency, so no clock count changes.
 
-The REV13 forms were not moved: the three-operand columns 11 bbb 000 / 010 / 110 / 111 keep the third register in the second byte and already reuse the codes 001 and 110, which are not registers, for the immediate forms (ED C8, CA, CE); (xy+rr), the scaled index and CMOVL fill their third bytes. Packing them further would need a fourth byte, so they keep their length and speed.
+The REV13 forms were not moved: the three-operand columns 11 bbb 000 / 010 / 110 / 111 keep the third register in the second byte and already reuse the codes 001 and 110, which are not registers, for the immediate forms (ED C8, CA, CE); (xy+rr), the scaled index and CLDL fill their third bytes. Packing them further would need a fourth byte, so they keep their length and speed.
 
 Many used second bytes still leave third bytes free (ROM_B pages), so new forms can be added without a new second byte. The largest: ED 03 (RETL cc) 248 of 256 free; ED 38 (PUSHL/POPL) 244; ED AE, AF 248; ED 3D 238; ED 06, 07, 28, 3F 237; ED 26 234; ED 27, 3E 232; ED 3C 226; ED 37, AC, AD, DD, FD 220; ED 29 218; ED A7 212; ED BC 194; ED 2F 192; ED 2A 180; ED E3 214; ED CB 130; ED 02 184; ED DB, EB 172; ED 3A, 3B 130; ED 30\~33 128 each; each three-operand column byte 112; ED 20 / 21 64 each.
 
@@ -441,9 +442,9 @@ Measured in simulation on the full SoC (MMU off, code and data in the caches; `m
 | CALLL + RETL (RETL not predicted) | 4.59 | 7.01 | 9.85 | 11.66 | 26.94 |
 | CALL + RET | 4.25 | 4.99 | 5.91 | 6.89 | 15.15 |
 
-REV13 forms (REV13, same testbench `tb_wait.v`, kinds 10\~17; clocks per instruction): ADDL HL,DE,BC 2.12 (= ADDL HL,BC before); MULL HL,DE,BC 8.56; LDL HL,(IX+BC) 2.12 (= LDL HL,(DE)); LDL (IX+BC),HL 3.88 (= LDL (BC),HL); LD A,(IX+BC) 4.83 (three micro-operations: address, load, byte move); LEAL HL,(PC+dd) 2.33; LDL HL,(PC+dd) 2.33 with an aligned address (= LDL HL,(IX+dd)), 3.22 when the word is not aligned (two transactions).
+REV13 forms (REV13, same testbench `tb_wait.v`, kinds 10\~17; clocks per instruction): ADDL HL,DE,BC 2.12 (= ADDL HL,BC before); MLTL HL,DE,BC 8.56; LDL HL,(IX+BC) 2.12 (= LDL HL,(DE)); LDL (IX+BC),HL 3.88 (= LDL (BC),HL); LD A,(IX+BC) 4.83 (three micro-operations: address, load, byte move); LDAL HL,(PC+dd) 2.33; LDL HL,(PC+dd) 2.33 with an aligned address (= LDL HL,(IX+dd)), 3.22 when the word is not aligned (two transactions).
 
-REV14 forms (`tb_wait.v` kinds 18\~29; clocks per instruction, independent instructions unless noted; REV14b: kinds 18, 19, 29 are LDZW, RDCYC, XADDL): ADDL HL,DE,1234h (5 bytes) 2.18; CMOVL NZ,HL,DE 2.12; LDZB HL,(DE) 2.12; MULL HL,DE,BC 4.77 (REV13: 8.56); MACL HL,DE,BC 5.71; LD A,(IX+BC) 3.00 (REV13: 4.83); LDL HL,(IX+BC\*4) 3.94; PUSHM BC,IY + POPM BC,IY (6 registers each) 21.3 for the pair. Block copies of 256 bytes with the caches warm (RDCYC around the instruction): LDIR 2.4 clocks per byte with HL and DE aligned (word mode; 9.1 per byte otherwise), LDIRL 2.3, FILLL 1.3.
+REV14 forms (`tb_wait.v` kinds 18\~29; clocks per instruction, independent instructions unless noted; REV14b: kinds 18, 19, 29 are LDZW, LDCYC, EXADDL): ADDL HL,DE,1234h (5 bytes) 2.18; CLDL NZ,HL,DE 2.12; LDZB HL,(DE) 2.12; MLTL HL,DE,BC 4.77 (REV13: 8.56); MLTACL HL,DE,BC 5.71; LD A,(IX+BC) 3.00 (REV13: 4.83); LDL HL,(IX+BC\*4) 3.94; PUSHM BC,IY + POPM BC,IY (6 registers each) 21.3 for the pair. Block copies of 256 bytes with the caches warm (LDCYC around the instruction): LDIR 2.4 clocks per byte with HL and DE aligned (word mode; 9.1 per byte otherwise), LDIRL 2.3, FILLL 1.3.
 
 The REV1 column is the REV1 tree measured with the same testbench (REV2 fixes the iteration count of `tb_wait.v`, which missed loop passes once branches are predicted; the REV1 datasheet's CALLL + RETL figure, 26.35, came from the old count). The loop figures include the JR that closes the loop every 16 instructions (a NOP alone takes 1 clock). REV6 issues the micro-operations of a chain 1 clock apart (PUSH + POP, CALL + RET, CALLL + RETL above). The remaining limits (REV6): 2 clocks after a branch micro-operation inside a chain and after a flag writer for a flag reader; 3 clocks per ED-page instruction (decoder); 4 clocks from a load to its use; one extra M clock per load (synchronous cache read); about 6 clocks from a branch resolved in X2 to the first micro-operation of its target (REV2: about 9).
 
@@ -674,7 +675,7 @@ Device GW2AR-LV18QN88C8/I7. Flow: Yosys 0.71 (`synth_gowin -nowidelut`) and next
 
 **REV14b (area, open-source flow):** without the bit unit, 21,919 LUT4 after packing (105 %), 2,514 ALU, 9,108 DFF, 39 BSRAM — 170 LUT4 more than REV13. Still above 100 % in this flow; check with Gowin EDA.
 
-**REV14 (area, open-source flow).** Same cartridge build, Yosys 0.71 `synth_gowin -nowidelut` and nextpnr-himbaechel (GW2AR-18), REV13 → REV14: synthesis 17,051 → 18,053 LUT1–LUT4, 2,062 → 2,585 ALU, 7,311 → 7,417 flip-flops, 279 → 295 RAM16SDP4, BSRAM 39 → 39, MULT18X18 4 → 4; nextpnr packing 21,749 → 23,641 LUT4 (104 % → 114 % of 20,736), 2,466 → 3,228 ALU. With this flow neither REV13 nor REV14 fits the GW2AR-18 any more (the REV6 numbers below came from an older Yosys); the size must be checked with Gowin EDA. The REV14 cost is the bit unit (funnel shifter, CLZ, popcount, bit-field masks), the 17 new logic decoder pages and the CMOVL / word-LDIR / RDCYC control. Moving all logic decoder pages (33\~56) back into the BSRAM ROM_B (+5 blocks, 44 of 46) would recover part of it.
+**REV14 (area, open-source flow).** Same cartridge build, Yosys 0.71 `synth_gowin -nowidelut` and nextpnr-himbaechel (GW2AR-18), REV13 → REV14: synthesis 17,051 → 18,053 LUT1–LUT4, 2,062 → 2,585 ALU, 7,311 → 7,417 flip-flops, 279 → 295 RAM16SDP4, BSRAM 39 → 39, MULT18X18 4 → 4; nextpnr packing 21,749 → 23,641 LUT4 (104 % → 114 % of 20,736), 2,466 → 3,228 ALU. With this flow neither REV13 nor REV14 fits the GW2AR-18 any more (the REV6 numbers below came from an older Yosys); the size must be checked with Gowin EDA. The REV14 cost is the bit unit (funnel shifter, CLZ, popcount, bit-field masks), the 17 new logic decoder pages and the CLDL / word-LDIR / LDCYC control. Moving all logic decoder pages (33\~56) back into the BSRAM ROM_B (+5 blocks, 44 of 46) would recover part of it.
 
 REV6 (42.95 MHz): nextpnr placement 16,457 LUT4 (79 %), 7,471 DFF (48 %), 40 BSRAM; routed 47.6 MHz with seed 3 at the 42.95 MHz constraint, no hold violations (seed 2 did not finish routing). The critical path is still stage A's lookahead (instruction position → aligner → bytes available → load decision → uop ROM address), now also selecting the capture-register window. +253 LUTs, +357 flip-flops and +234 ALUs over REV5b: the fusion fields through XR–M and their target adders, the port-2 chain path and its index computation.
 
@@ -730,7 +731,7 @@ All results below come from the R8032 regression (`modules/rt_core.sh`, iverilog
 | 1-clock issue (REV4) | stage-A indices checked against stage B's at every instruction (simulation check in the core); random tests above with new seeds; benchmarks | no difference; all OK |
 | **Board (Tang Nano 20K)** | `r8032_selftest.fs` at 43.2 MHz, 7 MB SDRAM test; clock counts within 0.02 % of the simulation, Z80-mode sieve identical (34,174,761) | **14 / 14 OK** |
 | REV13 forms | random native programs with the three-operand ALU, MUL, (xy+rr), (PC+dd) (seeds 101–120, 201–203, vectors p1/p2, step by step and free-running); `s_rev13` (`bench32_7.asm` on the full SoC, result checked against a Python model); `verify_rom.py` 459 forms; R8032AS crosstest | 0 divergences; all OK |
-| REV14 forms | random native programs with every REV14 instruction and the word-mode LDIR rule in the model (seeds 1–24, the regression seeds 101–120 and vectors p1/p2, step by step and free-running); `s_rev14` (`bench32_8.asm` on the full SoC, 24 self-checks: ICINV on self-modifying code, word LDIR through the caches, RDCYC, …); `verify_rom.py` 623 forms; R8032AS crosstest | 0 divergences; 24 / 24; all OK |
+| REV14 forms | random native programs with every REV14 instruction and the word-mode LDIR rule in the model (seeds 1–24, the regression seeds 101–120 and vectors p1/p2, step by step and free-running); `s_rev14` (`bench32_8.asm` on the full SoC, 24 self-checks: ICINV on self-modifying code, word LDIR through the caches, LDCYC, …); `verify_rom.py` 623 forms; R8032AS crosstest | 0 divergences; 24 / 24; all OK |
 | REV14c encodings | full `rt_core.sh` regression with the new decode ROMs (random seeds 101–120 and 1–8, vectors p1/p2 regenerated, `s_rev14` with `bench32_8.asm` reassembled); `verify_rom.py` 566 forms; R8032AS crosstest | 0 divergences; 000F; all OK |
 | MSX software | R8032.COM: 17 cases against the cartridge model; R8032AS: ROM check (every extension form against the RTL decode ROMs), Z80 base set identical to sjasmplus, 11,255 extension lines cross-checked between the MSX program and the PC assembler, `/G` send-and-run | all OK |
 
@@ -797,6 +798,7 @@ The MSX slot bus is 5 V TTL; the V9968\_Cartridge board uses three SN74LVC8T245 
 | R8032-REV14b | 2026-12-29 | Bit unit removed for area (shifts by n, CLZL, POPCL, BSWAP, bit fields, LDSB/LDSW); open-source flow 23,641 → 21,919 LUT4 (REV13: 21,749) |
 | R8032-REV14c | 2026-12-29 | Opcode space for the R8064: ED 05 = Q prefix (64-bit forms), R8064 FPU opcodes kept; REV14 forms packed into ED CB, E3 and 2A (LDZB/LDZW, XADDL, ICINV/DCINV, POPM, DJNZL re-encoded); 19 free ED opcodes |
 | R8032-REV14d | 2026-12-30 | ED decoder: all 57 ROM_B pages in BSRAM (43 of 46 blocks), decoder −161 LUT; same clock counts |
+| R8032-REV14e | 2026-12-30 | Mnemonics up to 6 characters in the Z80 style: LDAL, CLDL, MLTACW/MLTACL, SBCL, MLTW/MLTL, EXL, EXADDL, LDCYC (were LEAL, CMOVL, MACW/MACL, SUBCL, MULW/MULL, XCHGL, XADDL, RDCYC); encodings unchanged |
 | R8032-REV12x | 2026-12-15 | Compact FPU: FDIV tries 5B, 2B, 2B, B per quotient digit (2B and 5B precomputed) and rejects a trial on the top 4 digits without a pass: 537 → 353 clocks average with 14 random digits (max. 977 → 464); +205 LUT, +16 ALU, +135 FF (Yosys); tan 1.10×, atan 1.16×, ln 1.11× faster than REV12w |
 | R8032-REV12w | 2026-12-15 | Compact FPU: FMUL with decimal Booth recoding (a multiplier digit above 5 = subtractions + a carry): about 1.7× faster (14 random digits: 352 → 212 clocks average); +49 LUT, +20 ALU; sin / cos 1.7×, tan 1.5×, atan 1.2×, ln 1.23× faster in software |
 | R8032-REV12v | 2026-12-15 | FADDK / FSUBK: k = A is signed (−128…127), so they also scale by 10^+k |
@@ -820,6 +822,7 @@ The MSX slot bus is 5 V TTL; the V9968\_Cartridge board uses three SN74LVC8T245 
 | Datasheet 1.15 | 2026-12-29 | REV14b: bit unit removed |
 | Datasheet 1.16 | 2026-12-29 | REV14c: reserved R8064 opcode space (Q prefix, FPU), compacted opcode map, free ED opcodes |
 | Datasheet 1.17 | 2026-12-30 | REV14d: decoder pages in BSRAM |
+| Datasheet 1.18 | 2026-12-30 | REV14e: new mnemonics |
 
 ## 15. Multitasking
 
@@ -833,7 +836,7 @@ Single core; multitasking is interleaved execution driven by a kernel in softwar
 | Timer | CR08 | preemption tick (32 bits) |
 | Exceptions | CR09 to CR13 | entry into the kernel |
 | Register context | SVCTX (uu), LDCTX (uu) | 64-byte block (15.8) |
-| Synchronization | CASL, XCHGL, DI, EI | locks and critical sections |
+| Synchronization | CASL, EXL, DI, EI | locks and critical sections |
 | Idle | HALT, STDBY | idle task |
 
 **Context switch** (timer preemption): (1) the timer equals CR08; a user task enters as cause 0 (EPC in CR13, previous mode in CR18 bit 1); (2) the handler switches to the supervisor stack (CR00–CR07 as scratch) and runs SVCTX into the outgoing TCB, then saves CR13, CR18 and the registers outside the block; (3) the scheduler picks a task; (4) write CR15 and CR14 (ASID) — no flush needed unless an ASID is reused; (5) write the next tick to CR08; (6) LDCTX the new task and restore its other registers, CR18 and CR13; (7) SYSRT. The kernel is mapped in every task with G = 1, U = 0. A fault in the middle of LDCTX restarts it with `uu` already changed, so the block must be mapped.
@@ -909,7 +912,7 @@ Adds the source operand to the destination and stores the result in the destinat
 | ADDL d, a, b \[32 bits\] | 11 101 101 · 11 bbb 000 · 01 ddd aaa / ED C0+ -- | – | – | – | – |
 
 
-**Three-operand forms (REV13):** `d` (b3[5:3]), `a` (b3[2:0]) and `b` (the second byte, bits 5:3) are any of BC, DE, IY, HL, IX, AX (or a bank N0..N7 / BC'..AX' with a bank prefix). The flags are those of the former two-operand form. MULW / MULL d, a, b (ED C7+, kk = 10 / 11): d := low half of a × b (REV14: one micro-operation; flags S and Z of the result, C = PV = 0, H and N kept). REV14: ADCW / SUBCW were removed (ED C2+ kk = 00 / 10 are MACW / MACL); ADCL / SUBCL remain.
+**Three-operand forms (REV13):** `d` (b3[5:3]), `a` (b3[2:0]) and `b` (the second byte, bits 5:3) are any of BC, DE, IY, HL, IX, AX (or a bank N0..N7 / BC'..AX' with a bank prefix). The flags are those of the former two-operand form. MLTW / MLTL d, a, b (ED C7+, kk = 10 / 11): d := low half of a × b (REV14: one micro-operation; flags S and Z of the result, C = PV = 0, H and N kept). REV14: ADCW / SUBCW were removed (ED C2+ kk = 00 / 10 are MLTACW / MLTACL); ADCL / SBCL remain.
 
 #### AND — Logical AND
 
@@ -982,9 +985,9 @@ Pushes the return address (16 or 32 bits) and transfers control to the target, o
 | CALLL cc,(rr) | 11 101 101 · 00 110 111 · 11 cc tt / ED 37 -- | – | – | – | – |
 | CALLL imm32 | 11 101 101 · 00 110 101 · imm32 / ED 35 -- -- -- | – | – | – | – |
 
-#### CAS / XCHG — Atomic Operations
+#### CAS / EX — Atomic Operations
 
-**Syntax:** `CASL (rr'), rr | XCHGL rr, (rr')`
+**Syntax:** `CASL (rr'), rr | EXL rr, (rr')`
 
 **Operation:** `CAS: if accumulator = (rr’), then (rr’) ← rr and Z ← 1; else accumulator ← (rr’) and Z ← 0 (atomic)`; `XCHG: rr ↔ (rr’) (atomic exchange)`
 
@@ -995,7 +998,7 @@ CAS atomically compares the accumulator (AX, 32 bits) with memory; XCHG atomical
 | Syntax | Opcode (binary / hex) |
 | --- | --- |
 | CASL (rr’), rr \[rr = 32 bits; rr’ = 32-bit address\] | 11 101 101 · 10 101 101 · 00 rr rr’ / ED AD -- |
-| XCHGL rr, (rr’) \[rr = 32 bits; rr’ = 32-bit address\] | 11 101 101 · 10 101 100 · 00 rr rr’ / ED AC -- |
+| EXL rr, (rr’) \[rr = 32 bits; rr’ = 32-bit address\] | 11 101 101 · 10 101 100 · 00 rr rr’ / ED AC -- |
 
 #### CCF / SCF / DAA / NOP — Flag Control and No Operation
 
@@ -1372,9 +1375,9 @@ Copies the source operand (register, immediate, memory or special register) to t
 | LDW / LDL (PC+dd), rr \[REV13\] | 11 101 101 · 10 100 111 · 1s 000 rr · dd / ED A7 -- -- -- | – | – | – | – |
 | LD r, (PC+dd) \[REV13\] | 11 101 101 · 10 100 111 · 00 001 r · dd / ED A7 -- -- -- | – | – | – | – |
 | LD (PC+dd), r \[REV13\] | 11 101 101 · 10 100 111 · 01 001 r · dd / ED A7 -- -- -- | – | – | – | – |
-| LEAL rr, (PC+dd) \[REV13\] | 11 101 101 · 10 100 111 · 00 010 rr · dd / ED A7 -- -- -- | – | – | – | – |
+| LDAL rr, (PC+dd) \[REV13\] | 11 101 101 · 10 100 111 · 00 010 rr · dd / ED A7 -- -- -- | – | – | – | – |
 
-**REV13 addressing.** `(xy+rr)`: address = IX or IY + rr (any of BC, DE, IY, HL, IX, AX), 32 bits, no displacement; no bank prefix. `(PC+dd)`: address = the address of the NEXT instruction + dd (signed 16 bits), as for JR; the assembler takes `(PC+dd)` literally, so a label is written `(PC+label-($+5))`. `LEAL rr,(PC+dd)` loads that address itself (position-independent code). The 8-bit forms take the Z80 register r (B C D E H L A).
+**REV13 addressing.** `(xy+rr)`: address = IX or IY + rr (any of BC, DE, IY, HL, IX, AX), 32 bits, no displacement; no bank prefix. `(PC+dd)`: address = the address of the NEXT instruction + dd (signed 16 bits), as for JR; the assembler takes `(PC+dd)` literally, so a label is written `(PC+label-($+5))`. `LDAL rr,(PC+dd)` loads that address itself (position-independent code). The 8-bit forms take the Z80 register r (B C D E H L A).
 
 #### LDI / LDD / LDIR / LDDR — Block Load
 
@@ -1721,9 +1724,9 @@ Subtracts the source operand from the destination and stores the result in the d
 | SUBW d, a, b | 11 101 101 · 11 bbb 000 · 10 ddd aaa / ED C0+ -- | – | – | – | – |
 | SUBL d, a, b \[32 bits\] | 11 101 101 · 11 bbb 000 · 11 ddd aaa / ED C0+ -- | – | – | – | – |
 
-#### SUBC — Subtract with Carry (16/32 bits)
+#### SBCL — Subtract with Carry (32 bits)
 
-**Syntax:** `SUBC[W|L] d, a, b` (alias `SBC[W|L]`; REV13: d := a − b − CY; `SUBC[W|L] d, b` = `SUBC[W|L] d, d, b`)
+**Syntax:** `SBCL d, a, b` (REV14e name, was SUBCL; REV13: d := a − b − CY; `SBCL d, b` = `SBCL d, d, b`; the 16-bit form was removed in REV14)
 
 **Operation:** `rr ← rr - rr’ – CY`
 
@@ -1733,8 +1736,7 @@ Subtracts the source operand and the carry flag from the destination for 16 and 
 
 | Syntax | Opcode (binary / hex) |
 | --- | --- |
-| SUBCW (SBCW) d, a, b | 11 101 101 · 11 bbb 010 · 10 ddd aaa / ED C2+ -- |
-| SUBCL (SBCL) d, a, b \[32 bits\] | 11 101 101 · 11 bbb 010 · 11 ddd aaa / ED C2+ -- |
+| SBCL d, a, b \[32 bits\] | 11 101 101 · 11 bbb 010 · 11 ddd aaa / ED C2+ -- |
 
 #### XOR — Logical Exclusive OR
 
@@ -1812,21 +1814,21 @@ REV14b removed the bit unit: SHL/SHR/SAR/ROL/ROR by n or by a register, CLZL, PO
 | --- | --- | --- | --- |
 | `ADDW/ADDL d,a,nn`, `ANDW/ANDL`, `ORW/ORL`, `XORW/XORL d,a,nn` | d := a op nn (L: ADD sign-extends nn, logic zero-extends it; `op d,nn` = `op d,d,nn`) | as the register form | 2.2 |
 | `CPW/CPL a,nn` | flags of a − nn (L: nn sign-extended) | as CMPW / CMPL | 2.2 |
-| `LEAL d,a,dd` | d := a + dd (sign-extended), flags unchanged | — | 2.2 |
-| `MULL d,a,nn` | d := low 32 bits of a × nn (sign-extended) | S, Z; C = PV = 0 | 4.8 |
-| `MACW/MACL d,a,b` | d := d + low half of a × b | as ADDW / ADDL | 5.7 |
+| `LDAL d,a,dd` | d := a + dd (sign-extended), flags unchanged | — | 2.2 |
+| `MLTL d,a,nn` | d := low 32 bits of a × nn (sign-extended) | S, Z; C = PV = 0 | 4.8 |
+| `MLTACW/MLTACL d,a,b` | d := d + low half of a × b | as ADDW / ADDL | 5.7 |
 | `LDZB/LDZW d,(a)` | d := byte / word at (a), zero extended to 32 bits | — | 2.1 |
-| `CMOVL cc,d,a` | if cc (NZ Z NC C PO PE P M): d := a | — | 2.1 |
+| `CLDL cc,d,a` | if cc (NZ Z NC C PO PE P M): d := a | — | 2.1 |
 | `CALLR nn` | push the 4-byte return address; PC := next instruction + nn (signed 16 bits) | — | as CALLL |
 | `DJNZL r,nn` | r := r − 1 (32 bits); if r ≠ 0, PC := next instruction + nn | — | as DJNZW |
 | `LDIRL` | repeat (DE) := (HL) (32 bits), HL += 4, DE += 4, BC −= 1 (32-bit count of words) until BC = 0 | H = N = 0, PV = BC ≠ 0 (0 at the end) | 2.3 per byte |
 | `FILLL` | repeat (DE) := AX, DE += 4, BC −= 1 until BC = 0 | as LDIRL | 1.3 per byte |
 | `PUSHM f,l` / `POPM f,l` | push / pop the registers f..l in the order AX BC DE HL IX IY (POPM restores what PUSHM saved); SP changes only after the last access, so a fault restarts the instruction | — | ~1 per register (PUSHM), ~2 (POPM) |
 | `LDW d,(IX+rr*2)`, `LDW (IX+rr*2),d`, `LDL d,(IX+rr*4)`, `LDL (IX+rr*4),d` (also IY) | address = xy + rr × 2 / × 4 | — | 3.9 |
-| `LEAL d,(xy+rr)` / `LEAL d,(xy+rr*4)` | d := xy + rr / xy + rr × 4 | — | 2.1 / 4 |
-| `XADDL d,(a)` | atomically: t := (a); (a) := t + d; d := t | of the 32-bit add | ~5 |
+| `LDAL d,(xy+rr)` / `LDAL d,(xy+rr*4)` | d := xy + rr / xy + rr × 4 | — | 2.1 / 4 |
+| `EXADDL d,(a)` | atomically: t := (a); (a) := t + d; d := t | of the 32-bit add | ~5 |
 | `ICINV (rr)` / `DCINV (rr)` | invalidate the I-cache / D-cache line that holds address rr (the line of that set whatever its tag; ICINV waits for the stores before it to reach the SDRAM and refetches) | — | pipeline drain |
-| `RDCYC d` | d := free-running clock counter (the timer of CR8) | — | 2.1 |
+| `LDCYC d` | d := free-running clock counter (the timer of CR8) | — | 2.1 |
 
 **Word-mode LDIR (native mode).** From the second iteration, when BC ≥ 4, HL and DE are multiples of 4 and DE − HL is not 1\~3, an iteration moves 4 bytes and steps HL, DE and BC by 4. The result, the flags and the interrupt points are those of the byte-by-byte copy; the Z80 and R800 modes never use it.
 

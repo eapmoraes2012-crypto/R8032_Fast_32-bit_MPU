@@ -29,7 +29,7 @@ id;mnemonic;hex
 28;MLTUW HL, rr;ED 3E --
 29;MLTUL LAX, rr;ED 3E --
 30;(removed in R8032: Q (64-bit)) MLTUQ QA, rr;ED 3E --
-32;SUBCL rr, rr’, rr’’;ED C2+ --
+32;SBCL rr, rr’, rr’’;ED C2+ --
 33;(removed in R8032: Q (64-bit)) SUBCQ rr, rr’;ED 3D --
 34;SUBW rr, rr’, rr’’;ED C0+ --
 35;SUBL rr, rr’, rr’’;ED C0+ --
@@ -184,7 +184,7 @@ id;mnemonic;hex
 184;FENCE;ED A5
 185;ISYNC;ED A6
 186;PGINV (uu);ED C4~FC
-187;XCHGL rr, (rr’);ED AC --
+187;EXL rr, (rr’);ED AC --
 188;(removed in R8032: Q (64-bit)) XCHGQ rr, (rr’);ED AC --
 189;CASL (rr’), rr;ED AD --
 190;(removed in R8032: Q (64-bit)) CASQ (rr’), rr;ED AD --
@@ -298,8 +298,8 @@ id;mnemonic;hex
 301;FSPM (HL);ED BC 52
 302;FADDK ST0, STn;ED BC --
 303;FSUBK ST0, STn;ED BC --
-304;MULW rr, rr’, rr’’;ED C7+ --
-305;MULL rr, rr’, rr’’;ED C7+ --
+304;MLTW rr, rr’, rr’’;ED C7+ --
+305;MLTL rr, rr’, rr’’;ED C7+ --
 306;LDW rr, (xy+rr’);ED DC/EC --
 307;LDL rr, (xy+rr’);ED DC/EC --
 308;LDW (xy+rr’), rr;ED DC/EC --
@@ -312,8 +312,8 @@ id;mnemonic;hex
 315;LDL (PC+dd), rr;ED A7 -- -- --
 316;LD r, (PC+dd);ED A7 -- -- --
 317;LD (PC+dd), r;ED A7 -- -- --
-318;LEAL rr, (PC+dd);ED A7 -- -- --
-322;RDCYC rr;ED CB --
+318;LDAL rr, (PC+dd);ED A7 -- -- --
+322;LDCYC rr;ED CB --
 323;ADDW rr, rr’, nn;ED C8 -- nn nn
 324;ADDL rr, rr’, nn;ED C8 -- nn nn
 325;CPW rr, nn;ED C8 -- nn nn
@@ -324,16 +324,16 @@ id;mnemonic;hex
 330;ORL rr, rr’, nn;ED CA -- nn nn
 331;XORW rr, rr’, nn;ED CE -- nn nn
 332;XORL rr, rr’, nn;ED CE -- nn nn
-333;LEAL rr, (rr’+dd);ED CE -- dd dd
-334;MULL rr, rr’, nn;ED CE -- nn nn
-351;CMOVL NZ, rr, rr’;ED BE --
-352;CMOVL Z, rr, rr’;ED BE --
-353;CMOVL NC, rr, rr’;ED BE --
-354;CMOVL C, rr, rr’;ED BE --
-355;CMOVL PO, rr, rr’;ED BF --
-356;CMOVL PE, rr, rr’;ED BF --
-357;CMOVL P, rr, rr’;ED BF --
-358;CMOVL M, rr, rr’;ED BF --
+333;LDAL rr, (rr’+dd);ED CE -- dd dd
+334;MLTL rr, rr’, nn;ED CE -- nn nn
+351;CLDL NZ, rr, rr’;ED BE --
+352;CLDL Z, rr, rr’;ED BE --
+353;CLDL NC, rr, rr’;ED BE --
+354;CLDL C, rr, rr’;ED BE --
+355;CLDL PO, rr, rr’;ED BF --
+356;CLDL PE, rr, rr’;ED BF --
+357;CLDL P, rr, rr’;ED BF --
+358;CLDL M, rr, rr’;ED BF --
 359;LDZB rr, (rr’);ED CB --
 361;LDZW rr, (rr’);ED CB --
 363;PUSHM AX-AX;ED E3 3F
@@ -391,9 +391,9 @@ id;mnemonic;hex
 418;CALLR nn;ED 08 nn nn
 419;LDIRL;ED 0F
 420;FILLL;ED 36
-421;XADDL rr, (rr’);ED CB --
+421;EXADDL rr, (rr’);ED CB --
 422;DJNZL rr, nn;ED 2A -- nn nn
-423;MACW rr, rr’, rr’’;ED C2+ --
-424;MACL rr, rr’, rr’’;ED C2+ --
-425;LEAL rr, (xy+rr’);ED DB/EB --
-426;LEAL rr, (xy+rr’*4);ED DB/EB --
+423;MLTACW rr, rr’, rr’’;ED C2+ --
+424;MLTACL rr, rr’, rr’’;ED C2+ --
+425;LDAL rr, (xy+rr’);ED DB/EB --
+426;LDAL rr, (xy+rr’*4);ED DB/EB --
