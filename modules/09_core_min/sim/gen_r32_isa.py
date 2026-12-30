@@ -223,7 +223,7 @@ for i, mn, hx in NEW14: out.append([str(i), mn, hx] + [''] * (len(hdr) - 3))
 # the Z80 ED instructions, the R800 multiplications, the mini-FPU (and its reserved R8064 opcodes) and the prefixes (05, 0B, 0D, 0E).
 import nfmap, json
 KEEP = set(range(0x40, 0x80)) | {0xA0, 0xA1, 0xA2, 0xA3, 0xA8, 0xA9, 0xAA, 0xAB, 0xB0, 0xB1, 0xB2, 0xB3, 0xB8, 0xB9, 0xBA, 0xBB,
-        0xC1, 0xC9, 0xD1, 0xD9, 0xE1, 0xE9, 0xF9, 0xC3, 0xF3, 0x14, 0x80, 0x82, 0x92, 0xAF, 0xBC} | set(range(0x18, 0x20)) | set(range(0x88, 0x90)) | set(range(0x98, 0xA0))
+        0xC1, 0xC9, 0xD1, 0xD9, 0xE1, 0xE9, 0xF9, 0xC3, 0xF3}   # REV15b: the FPU moved to page ED 26
 OLDLEN = {i: c2[i] & 15 for i in range(512)}
 for b in range(256):
     if b not in KEEP: ra2[b] = 0
@@ -234,7 +234,7 @@ for i, src in list({456 + k: s_ for k, s_ in enumerate((306, 307, 308, 309, 310,
     assert c2[i] == 0, i
     c2[i] = c2[src]; cb2[i] = cb2[src]
 SHIFT = {}
-for k, pp in enumerate(nfmap.PAGES):
+for k, pp in enumerate(nfmap.PAGES_ALL):
     pg = free_pages[k]; rb2[pg * 256:(pg + 1) * 256] = [0] * 256
     assert ra2[pp] == 0, hex(pp); ra2[pp] = 0x400; amb2[pp] = pg
 for i in nfmap.NF:

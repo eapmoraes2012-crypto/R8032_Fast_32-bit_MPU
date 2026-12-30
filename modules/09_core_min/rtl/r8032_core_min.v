@@ -239,7 +239,7 @@ module r8032_core_min #(
     reg [3:0] rs_b, rs_xr, rs_x1, rs_x2; reg [4:0] rc_b, rc_xr, rc_x1, rc_x2; reg rt_b, rt_xr, rt_x1, rt_x2;   // OPT15: RAS checkpoint with the branch           // REV51: B's instruction was predicted taken to ptgt_b (fetch already redirected)
     // bank prefix: ED 0B (shadow) / ED 0E (N0-N3) / ED 0D (N4-N7) before an instruction of the ED page
     reg [1:0]   bank;             // 0 none, 1 shadow, 2 N0-N3, 3 N4-N7 (B)
-    wire pfx_w = (win_q[7:0] == 8'hED) && (win_q[15:8] == 8'h0B || win_q[15:8] == 8'h0E || win_q[15:8] == 8'h0D);
+    wire pfx_w = 1'b0;   // REV15b: the bank prefixes are removed (ED 0B / 0D / 0E are undefined ED opcodes); the bank logic is constant and pruned
     wire bank_on = (bank != 2'd0);
     wire banka_on = (banka != 2'd0);
     wire [7:0] b1 = dwin[7:0], b2 = dwin[15:8], b3 = dwin[23:16], b4 = dwin[31:24];   // B
@@ -256,7 +256,7 @@ module r8032_core_min #(
     function [109:0] pfx(input [103:0] w);   // {window without prefix, xy, bank, is_ed, is_cb}
         reg pw_, px_;
         begin
-            pw_ = (w[7:0] == 8'hED) && (w[15:8] == 8'h0B || w[15:8] == 8'h0E || w[15:8] == 8'h0D);
+            pw_ = 1'b0;   // REV15b: no bank prefix
             px_ = (w[7:0] == 8'hDD || w[7:0] == 8'hFD) && !(w[15:8] == 8'hDD || w[15:8] == 8'hFD || w[15:8] == 8'hED);
             pfx[109:6] = pw_ ? {8'h00, w[103:16], 8'hED} : px_ ? {8'h00, w[103:8]} : w;
             pfx[5:4] = !px_ ? 2'd0 : (w[7:0] == 8'hDD) ? 2'd1 : 2'd2;
@@ -289,7 +289,7 @@ module r8032_core_min #(
     // OPT12: bytes a window needs before stage A takes it directly: the whole instruction (main page, CB), 3 (ED: page + modifier byte), 4 (DD/FD, bank prefix)
     function [3:0] opn(input [15:0] w);
         opn = (w[7:0] == 8'hDD || w[7:0] == 8'hFD) ? 4'd4 :
-              (w[7:0] == 8'hED) ? ((w[15:8] == 8'h0B || w[15:8] == 8'h0E || w[15:8] == 8'h0D) ? 4'd4 : 4'd3) :
+              (w[7:0] == 8'hED) ? 4'd3 :
               mlen(w[7:0]);   // main page and CB: the whole instruction (so it can go to B at once)
     endfunction
     wire [103:0] dwin_n = pfx_w ? {8'h00, win_q[103:16], 8'hED} : pfx_xy ? {8'h00, win_q[103:8]} : win_q;

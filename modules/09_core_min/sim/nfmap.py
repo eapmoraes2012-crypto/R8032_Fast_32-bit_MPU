@@ -12,6 +12,7 @@
 #
 # NF[id] = (pp, op, kind, length)   kind: 'R3' op | b (b = register), 'BIT' op | bit << 3, 'CR' op | k, 'O' fixed op byte
 PAGES = (0x20, 0x21, 0x22, 0x23, 0x24, 0x25)
+PAGES_ALL = PAGES + (0x26,)   # REV15b: + the FPU page
 R16 = ['AX', 'BC', 'DE', 'HL', "AX'", "BC'", "DE'", "HL'"] + ['R%d' % i for i in range(8)]
 NF = {}
 def o(i, pp, op, ln, kind='O'):
@@ -64,6 +65,16 @@ for k, i in enumerate((126, 128, 130, 127, 129, 131)): o(i, 0x24, k, 4, 'BIT')  
 # ---- ED 25: control registers  ED 25 ooo kkkkk [0000 rrrr]
 o(180, 0x25, 0x00, 4, 'CR'); o(181, 0x25, 0x20, 4, 'CR'); o(292, 0x25, 0x40, 3, 'CR'); o(293, 0x25, 0x60, 3, 'CR')   # LDCR STCR MFCR MTCR
 
+# ---- ED 26 (REV15b): FPU  ED 26 op [0000 rrrr]; n = op[2:0] (STn) as in the former encodings
+for i, op in ((195, 0x00), (196, 0x08), (197, 0x10), (198, 0x18), (199, 0x20), (302, 0x28), (303, 0x30), (63, 0x38), (42, 0x48), (54, 0x58)):
+    o(i, 0x26, op, 3, 'ST')                                   # FADD FXCH FLD FSTP FCOM FADDK FSUBK FSUB FDIV FMUL ST0,STn / STn
+for i, op in ((200, 0x40), (201, 0x41), (202, 0x42), (62, 0x44), (299, 0x50), (300, 0x51), (301, 0x52), (40, 0x60), (43, 0x62), (51, 0x6A)):
+    o(i, 0x26, op, 3)                                         # FCHS FABS FLD1 FSTSW FLDM FSTM FSPM (HL) FCOPP FINIT FLDZ
+o(193, 0x26, 0x70, 4); o(194, 0x26, 0x71, 4)                  # FSAVE (rr) / FRSTR (rr)
+FPU_RESERVED = range(0x80, 0x100)                             # ED 26 80~FF: R8064 FPU instructions the mini-FPU does not have
+# ---- ED 28~2D (REV15b): Q pages of the R8064: ED (20+n+8) = 64-bit form of page ED (20+n), same op and length; reserved (illegal) on the R8032
+Q_PAGES = tuple(p + 8 for p in PAGES)
+
 PROT1 = (0x23, 0x01)          # second encoding of id 176
 
 def ops(i):
@@ -72,6 +83,7 @@ def ops(i):
     if kind == 'R3': return [(pp, op | b) for b in range(16)]
     if kind == 'BIT': return [(pp, op | b << 3) for b in range(32 if i in (127, 129, 131) else 16)]   # W: bits 0-15
     if kind == 'CR': return [(pp, op | k) for k in range(32)]
+    if kind == 'ST': return [(pp, op | n) for n in range(8)]
     return [(pp, op)] + ([PROT1] if i == 176 else [])
 
 def enc(i, p1=0, p0=0, b=0, op=None):
@@ -81,10 +93,12 @@ def enc(i, p1=0, p0=0, b=0, op=None):
     if kind == 'R3': o_ |= b
     elif kind == 'BIT': o_ |= b << 3
     elif kind == 'CR': o_ |= b
+    elif kind == 'ST': o_ |= b & 7
     out = [0xED, pp, o_]
     if has_b4(i): out.append((p1 & 15) << 4 | (p0 & 15))
     return out
 
 # instructions without the register byte (everything after op is an immediate / displacement)
-NOB4 = {69, 71, 81, 83, 466, 470, 474, 118, 124, 132, 134, 138, 176, 177, 178, 183, 184, 185, 291, 292, 293, 418, 419, 420, 53} | set(range(363, 405))
+NOB4 = {69, 71, 81, 83, 466, 470, 474, 118, 124, 132, 134, 138, 176, 177, 178, 183, 184, 185, 291, 292, 293, 418, 419, 420, 53} | set(range(363, 405)) \
+       | {195, 196, 197, 198, 199, 302, 303, 63, 42, 54, 200, 201, 202, 62, 299, 300, 301, 40, 43, 51}   # FPU (REV15b)
 def has_b4(i): return i not in NOB4

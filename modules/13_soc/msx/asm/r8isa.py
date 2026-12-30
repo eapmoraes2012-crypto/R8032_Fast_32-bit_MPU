@@ -192,19 +192,7 @@ X('RESET', '', 'E 25', 177); X('STDBY', '', 'E 24', 178); X('FLUSH', '', 'E 94',
 X('SVCTX', '(rr)', 'E AE 08|1', 191); X('LDCTX', '(rr)', 'E AE 48|1', 192)
 # REV12h: mini-FPU (MSX BCD doubles, 14 digits; same encodings as the R8064: such a program runs unchanged there). Only the instructions the
 # mini-FPU has; the other FPU opcodes are undefined ED opcodes in the R8032 (the R8064 assembler has them)
-for nm, c in (('BC', 0), ('DE', 2), ('HL', 4), ('AX', 7)): X('FSAVE', '(%s)' % nm, 'E AF %02X' % (0x08 | c), 193); X('FRSTR', '(%s)' % nm, 'E AF %02X' % (0x48 | c), 194)
-for m, c, i in (('FCOPP', '80', 40), ('FINIT', '82', 43), ('FLDZ', '92', 51), ('FSTSW', '14', 62)):
-    X(m, '', 'E ' + c, i)
-X('FCOPP', 'ST0,ST1', 'E 80', 40)
-for m, b2, i in (('FDIV', 0x88, 42), ('FMUL', 0x98, 54), ('FSUB', 0x18, 63)):
-    X(m, 'st', 'E %02X|1' % b2, i); X(m, 'ST0,st', 'E %02X|2' % b2, i)
-X('FADD', 'st', 'E BC 00|1', 195); X('FADD', 'ST0,st', 'E BC 00|2', 195)
-# REV12u (R8032 only): FADDK / FSUBK ST0,STn: ST0 := ST0 +- STn x 10^-k, k = register A (shift-and-add step of the calculator log / atan / exp algorithms)
-X('FADDK', 'st', 'E BC 28|1', 302); X('FADDK', 'ST0,st', 'E BC 28|2', 302); X('FSUBK', 'st', 'E BC 30|1', 303); X('FSUBK', 'ST0,st', 'E BC 30|2', 303)
-for m, c, i in (('FXCH', 0x08, 196), ('FLD', 0x10, 197), ('FSTP', 0x18, 198), ('FCOM', 0x20, 199)): X(m, 'st', 'E BC %02X|1' % c, i)
-for m, c, i in (('FCHS', 0x40, 200), ('FABS', 0x41, 201), ('FLD1', 0x42, 202)): X(m, '', 'E BC %02X' % c, i)
-for m, c, i in (('FLDM', 0x50, 299), ('FSTM', 0x51, 300), ('FSPM', 0x52, 301)): X(m, '(HL)', 'E BC %02X' % c, i)
-
+# REV15b: the FPU is page ED 26 (ED 26 op [0000 rrrr]; STn in op[2:0]); defined after the NF translation (see below)
 # ======================================================================= REV14: modern instructions
 # REV14b: the bit unit (shifts by n, CLZL, POPCL, BSWAP, bit fields, LDSB/LDSW, SEXB/SEXW) was removed for area; RDCYC d remains
 X('LDCYC', 'rr', 'E CB C0|1<<3', 322)   # REV14c: page CB = LDZB 00, EXADDL 01, LDZW 10, LDCYC / ICINV / DCINV 11 (REV14e names)
@@ -291,9 +279,18 @@ def _nf_form(mn, ops, tpl, o):
     return out
 _new = []
 for (mn, ops, tpl, o) in FORMS:
-    if o.get('id') in _nf.NF and o['id'] not in (193, 194): _new += _nf_form(mn, ops, tpl, o)
+    if o.get('id') in _nf.NF: _new += _nf_form(mn, ops, tpl, o)
     else: _new.append((mn, ops, tpl, o))
 FORMS[:] = _new
+# REV15b: mini-FPU in page ED 26 (the R8064 FPU instructions the mini-FPU does not have are reserved: ED 26 80~FF)
+F('FSAVE', '(rr)', 'ED 26 70 00|1', id=193); F('FRSTR', '(rr)', 'ED 26 71 00|1', id=194)
+for m, c, i in (('FCOPP', 0x60, 40), ('FINIT', 0x62, 43), ('FLDZ', 0x6A, 51), ('FSTSW', 0x44, 62), ('FCHS', 0x40, 200), ('FABS', 0x41, 201), ('FLD1', 0x42, 202)):
+    F(m, '', 'ED 26 %02X' % c, id=i)
+F('FCOPP', 'ST0,ST1', 'ED 26 60', id=40)
+for m, c, i in (('FADD', 0x00, 195), ('FADDK', 0x28, 302), ('FSUBK', 0x30, 303), ('FSUB', 0x38, 63), ('FDIV', 0x48, 42), ('FMUL', 0x58, 54)):
+    F(m, 'st', 'ED 26 %02X|1' % c, id=i); F(m, 'ST0,st', 'ED 26 %02X|2' % c, id=i)
+for m, c, i in (('FXCH', 0x08, 196), ('FLD', 0x10, 197), ('FSTP', 0x18, 198), ('FCOM', 0x20, 199)): F(m, 'st', 'ED 26 %02X|1' % c, id=i)
+for m, c, i in (('FLDM', 0x50, 299), ('FSTM', 0x51, 300), ('FSPM', 0x52, 301)): F(m, '(HL)', 'ED 26 %02X' % c, id=i)
 # REV15: moves between the 16 registers and IX / IY / SP, (IY+rr) LDAL forms come from the IX ones above
 for k, x in enumerate(('IX', 'IY', 'SP')):
     b = 464 + 4 * k; ob = 0xB0 + 4 * k

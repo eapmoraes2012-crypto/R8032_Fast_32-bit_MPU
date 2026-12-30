@@ -502,6 +502,29 @@ but that is an estimate, not a measurement. To reproduce: `cd 13_soc/sim/dhry &&
   8.07× the R800 mode. REV12x is the new stable base.
 
 
+## REV15b (2026-12-30): FPU page ED 26, Q pages, bank prefixes removed
+
+- **FPU → page ED 26** (`ED 26 op [0000 rrrr]`, n = op\[2:0\]): FADD 00+n, FXCH 08+n, FLD 10+n, FSTP 18+n, FCOM 20+n, FADDK 28+n, FSUBK 30+n,
+  FSUB 38+n, FCHS 40, FABS 41, FLD1 42, FSTSW 44, FDIV 48+n, FLDM/FSTM/FSPM (HL) 50/51/52, FMUL 58+n, FCOPP 60, FINIT 62, FLDZ 6A,
+  FSAVE (rr) 70, FRSTR (rr) 71 (any of the 16 registers). ED 26 80\~FF are reserved for the R8064 FPU instructions the mini-FPU does not have.
+  The forms that were 2 bytes (ED 18+n, 88+n, 98+n, 14, 80, 82, 92) are now 3; the ED BC forms keep 3 bytes; FSAVE/FRSTR 3 → 4.
+  Same micro-operations and FPU commands (n is still the low 3 bits of the byte at the operand offset).
+- **Q pages ED 28\~2D** (reserved on the R8032): `ED pp+8 op ...` = 64-bit form of `ED pp op ...`, no extra byte. The Q prefix ED 05 is free.
+- **Bank prefixes removed in the core** (`pfx_w` = 0; the bank logic is constant): ED 0B / 0D / 0E are free undefined opcodes.
+- **Free ED second bytes: 153** (REV15: 106): 00\~1F, 2E\~3F, 80\~9F, A4\~A7, AC\~AF, B4\~B7, BC\~C0, C2, C4\~C8, CA\~D0, D2\~D8, DA\~E0,
+  E2\~E8, EA\~F2, F4\~F8, FA\~FF; plus page ED 27 and the free op bytes of each page.
+- Software: assembler FPU forms in ED 26 (605 forms), self-test firmware reassembled (2,435 bytes), random-program model with the new FPU
+  encodings and FSAVE/FRSTR on all 16 registers.
+
+### Verification
+| Test | Result |
+| --- | --- |
+| Full regression `rt_core.sh` (all modules; vectors p1/p2 regenerated with the ED 26 FPU encodings) | all OK (`s_rev14` 0014h, exceptions 1–14, monitor, cartridge, `tb_wait` clocks identical) |
+| Random R8032 programs with FPU, FSAVE/FRSTR on 16 registers, seeds 1–12, step by step and free-running | 24 / 24, 0 divergences |
+| Assembler `run_tests.sh` (ROM check 605 forms, crosstest, `/G`) | ALL TESTS PASSED |
+| Self-test firmware on the SoC (`tb_selftest.v`, includes the BCD FPU test) | ALL OK (15 tests; native sieve 58.70x Z80 mode, 9.44x R800 mode) |
+| Area (Yosys 0.71 + nextpnr pack, cartridge) | 22,191 LUT4 (REV15: 22,333; −142 from the bank logic), 9,073 DFF, BSRAM 41 / 46 (REV15: 43) |
+
 ## REV15 (2026-12-30): new extension format, 16 registers addressed directly
 
 **Format.** Every R8032 extension is now `ED pp op [dddd aaaa] [immediate / displacement]`: a **two-byte prefix** `ED pp`

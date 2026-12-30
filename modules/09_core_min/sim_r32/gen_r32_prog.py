@@ -447,8 +447,8 @@ def t_cr():
 # undefined ED second bytes (2-byte NOPs with TE = 0, cause 7 with TE = 1): every byte that is not a Z80 / R800 / FPU opcode, a prefix or a
 # REV15 page (the REV14 extension bytes included), and the reserved R8064 FPU opcodes
 _KEEP = set(range(0x40, 0x80)) | {0xA0, 0xA1, 0xA2, 0xA3, 0xA8, 0xA9, 0xAA, 0xAB, 0xB0, 0xB1, 0xB2, 0xB3, 0xB8, 0xB9, 0xBA, 0xBB,
-         0xC1, 0xC9, 0xD1, 0xD9, 0xE1, 0xE9, 0xF9, 0xC3, 0xF3, 0x14, 0x80, 0x82, 0x92, 0xAF, 0xBC} | set(range(0x18, 0x20)) | set(range(0x88, 0x90)) | set(range(0x98, 0xA0))
-REMOVED2 = [[0xED, x] for x in range(256) if x not in _KEEP and x not in (0x05, 0x0B, 0x0D, 0x0E) and not 0x20 <= x <= 0x25]
+         0xC1, 0xC9, 0xD1, 0xD9, 0xE1, 0xE9, 0xF9, 0xC3, 0xF3}   # REV15b: FPU in page ED 26, no bank prefixes
+REMOVED2 = [[0xED, x] for x in range(256) if x not in _KEEP and not 0x20 <= x <= 0x26]
 NOFPU = False                                   # REV12h: mini-FPU (BCD); the FPU opcodes it does not have are 2-byte undefined ED opcodes
 nrem = [0]
 def t_nop2():                                   # FENCE, ISYNC, PGINV, FLUSH (no visible effect here), undefined opcodes (TE = 0: NOP), PROT 0
@@ -495,14 +495,14 @@ def fld(v=None, kind=None):                     # a value onto the stack through
         v = fpref53.to80(dval()) if rnd.random() < .5 else (rnd.getrandbits(1) << 79 | (16383 + rnd.randint(-40, 40)) << 64 | 1 << 63 | rnd.getrandbits(63))
         a = faddr(); poke(a, v, 10); fhl(a); fx(0, 0x26, 0, rdm(a, 64), rdm(a + 8, 16)); fcnt('FLD80'); seq([0xED, 0x85])
     else:
-        a = faddr(); poke(a, msxval() if rnd.random() < .9 else rnd.getrandbits(64), 8); fhl(a); fx(0, 0x18, 0, rdm(a, 64)); fcnt('FLDM'); seq([0xED, 0xBC, 0x50])
+        a = faddr(); poke(a, msxval() if rnd.random() < .9 else rnd.getrandbits(64), 8); fhl(a); fx(0, 0x18, 0, rdm(a, 64)); fcnt('FLDM'); seq(E(299))
 def fconst():
     k = rnd.randrange(2); fx(0, 0x2A + k); fcnt('FLDK')
-    seq([[0xED, 0xBC, 0x42], [0xED, 0x92]][k])
+    seq([E(202), E(51)][k])
 def fstore():
     k = rnd.choice([4, 6]); pop = rnd.random() < .5; a = faddr(); fhl(a)
     if k == 6:                                                                                   # FSTSW: F := {0, C3, 0, 0, 0, C2, 0, C0}
-        r0, _ = fx(0, 0x29); st['f'] = r0 & 0xFF; fcnt('FSTSW'); seq([0xED, 0x14]); return
+        r0, _ = fx(0, 0x29); st['f'] = r0 & 0xFF; fcnt('FSTSW'); seq(E(62)); return
     fop, nb, ops = [(0x0C, 8, (0x4D, 0x4E)), (0x0B, 4, (0x4B, 0x4C)), (0x07, 8, None), (0x27, 10, None), (0x19, 8, (0x51, 0x52)), (0x0C, 8, (0x4D, 0x4E))][k]
     r0, r1 = fx(0, fop)
     if r0 is None: r0 = 0
@@ -512,22 +512,22 @@ def fstore():
     fcnt(('FST64', 'FST32', 'FIST', 'FST80', 'FSTM', 'FST64')[k] + ('P' if pop else ''))
     if k == 2: seq([0xED, 0x84 if pop else 0x83])
     elif k == 3: seq([0xED, 0x13 if pop else 0x12])
-    else: seq([0xED, 0xBC, ops[pop]])
+    else: seq(E(301 if pop else 300) if k == 4 else [0xED, 0xBC, ops[pop]])
 def farith():
     d = fdepth(); n = rnd.randrange(8) if rnd.random() < .2 else rnd.randrange(max(1, min(8, d))); k = rnd.choice([0, 1, 2, 3, 0, 1, 2, 3, 6, 7, 8, 9])
-    if k < 4: fx(0, k, n); fcnt('FARITH'); seq([[0xED, 0xBC, n], [0xED, 0x18 | n], [0xED, 0x98 | n], [0xED, 0x88 | n]][k])
+    if k < 4: fx(0, k, n); fcnt('FARITH'); seq(E((195, 63, 54, 42)[k], b=n))
     elif k == 4: fx(0, 0x04); fcnt('FSQRT'); seq([0xED, 0x11])
     elif k == 5: fx(0, 0x08); fcnt('FRINT'); seq([0xED, 0xBC, 0x43])
-    elif k == 6: fx(0, 0x05, n); fcnt('FCOM'); seq([0xED, 0xBC, 0x20 | n])
-    elif k == 7: fx(0, 0x15); fcnt('FCOPP'); seq([0xED, 0x80])
-    elif k == 8: fx(0, 0x23); fcnt('FCHS'); seq([0xED, 0xBC, 0x40])
-    else: fx(0, 0x24); fcnt('FABS'); seq([0xED, 0xBC, 0x41])
+    elif k == 6: fx(0, 0x05, n); fcnt('FCOM'); seq(E(199, b=n))
+    elif k == 7: fx(0, 0x15); fcnt('FCOPP'); seq(E(40))
+    elif k == 8: fx(0, 0x23); fcnt('FCHS'); seq(E(200))
+    else: fx(0, 0x24); fcnt('FABS'); seq(E(201))
 def fstack():
     n = rnd.randrange(8); k = rnd.randrange(10)
-    if k < 3: fx(0, 0x20, n); fcnt('FLDST'); seq([0xED, 0xBC, 0x10 | n])
-    elif k < 6: fx(0, 0x21, n); fcnt('FXCH'); seq([0xED, 0xBC, 0x08 | n])
-    elif k < 9: fx(0, 0x22, n); fcnt('FSTP'); seq([0xED, 0xBC, 0x18 | n])
-    else: fx(0, 0x25); fcnt('FINIT'); seq([0xED, 0x82])
+    if k < 3: fx(0, 0x20, n); fcnt('FLDST'); seq(E(197, b=n))
+    elif k < 6: fx(0, 0x21, n); fcnt('FXCH'); seq(E(196, b=n))
+    elif k < 9: fx(0, 0x22, n); fcnt('FSTP'); seq(E(198, b=n))
+    else: fx(0, 0x25); fcnt('FINIT'); seq(E(43))
 TRANS = [(0x34, [0xED, 0x97]), (0x35, [0xED, 0x81]), (0x36, [0xED, 0x10]), (0x37, [0xED, 0x15]), (0x38, [0xED, 0x93]), (0x39, [0xED, 0x17]), (0x3A, [0xED, 0x16]),
          (0x3B, [0xED, 0x95]), (0x3C, [0xED, 0x96]), (0x3D, [0xED, 0xBC, 0x44]), (0x3E, [0xED, 0xBC, 0x45]), (0x3F, [0xED, 0xBC, 0x46])]
 def ftrans():
@@ -543,15 +543,15 @@ def ftrans():
         else: fld(rnd.choice([fnum(-10, 4), (1023 + rnd.randint(0, 5)) << 52 | (rnd.getrandbits(4) << 48)]), '64'); fld(rnd.choice([fnum(-10, 10, False), fnum(-3, 5)]), '64')
     fop, bs = TRANS[k]; fx(0, fop); fcnt(('FSIN', 'FCOS', 'FSINC', 'FTAN', 'FLN', 'FYL2X', 'FYL2P', 'FREM', 'FREM1', 'FATN', 'FEXP', 'FPOW')[k]); seq(bs)
 def fsave():
-    u = rnd.choice([0, 2, 4, 7]); q = {0: 1, 2: 2, 4: 3, 7: 0}[u]; ldl(q, rnd.randrange(0x8000, 0xFF80) & ~1 | hi16()); a = r[REG[q]]   # FSAVE (uu): old 3-bit code
+    q = rnd.randrange(16); ldl(q, rnd.randrange(0x8000, 0xFF80) & ~1 | hi16()); a = r[REG[q]]   # FSAVE (uu): old 3-bit code
     if rnd.random() < .6:
         r0, _ = fx(0, 0x30); wrm(a, r0, 64)
         for i in range(8): r0, r1 = fx(0, 0x31); wrm(a + 8 + 10 * i, r0, 64); wrm(a + 16 + 10 * i, r1, 16)
-        fcnt('FSAVE'); seq([0xED, 0xAF, 0x08 | u])
+        fcnt('FSAVE'); seq(E(193, 0, q))
     else:
         fx(0, 0x32, 0, rdm(a, 32))
         for i in range(8): fx(0, 0x33, 0, rdm(a + 8 + 10 * i, 64), rdm(a + 16 + 10 * i, 16))
-        fcnt('FRSTR'); seq([0xED, 0xAF, 0x48 | u])
+        fcnt('FRSTR'); seq(E(194, 0, q))
 def t_fpu():
     d = fdepth(); k = rnd.random()
     if d < 2 and k < .7: rnd.choice([fld, fld, fconst])()

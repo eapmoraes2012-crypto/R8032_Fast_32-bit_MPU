@@ -1,6 +1,6 @@
 # R8032 — Fast 32-bit CPU for the MSX — Datasheet
 
-> **Edition 1.20 · December 30, 2026 · design revision R8032-REV15**
+> **Edition 1.21 · December 30, 2026 · design revision R8032-REV15b**
 >
 > The R8032 is a 32-bit design: the internal datapath and buses are 32 bits wide, with no 64-bit instructions. REV12 runs the REV6 pipeline (fusion, 1-clock chains) with the REV10 improvements at **35.8 MHz (cartridge, 35.7955 MHz) / 36 MHz (self-test)**, with the REV12g memory system (burst line fills, speculative D-cache reads) and a **mini-FPU** that computes in the MSX BCD double format (section 5.2). With the FPU the clock is 35.8 MHz (cartridge) / 36 MHz (self-test); without it (REV12g) 42.95 / 43.2 MHz, 14/14 on the board.
 
@@ -144,7 +144,7 @@ EXX swaps BC/DE/HL with BC'/DE'/HL', and EX AF,AF' swaps AX with AX'. The swap i
 
 ### 4.2 Bank prefixes (removed in REV15)
 
-REV14f and earlier reached BC'..AX' and N0..N7 through the prefixes ED 0B (shadow), ED 0E (N0\~N3) and ED 0D (N4\~N7). REV15 gives every extension the 16 registers directly, so the prefixes have no use: ED 0B / 0D / 0E are reserved, and an instruction behind them is illegal (2-byte NOP, or cause 7 with CR14.TE = 1).
+REV14f and earlier reached BC'..AX' and N0..N7 through the prefixes ED 0B (shadow), ED 0E (N0\~N3) and ED 0D (N4\~N7). REV15 gives every extension the 16 registers directly, so the prefixes have no use; REV15b removes their logic: ED 0B / 0D / 0E are free, undefined ED opcodes (2-byte NOP, or cause 7 with CR14.TE = 1).
 
 ### 4.3 Control registers
 
@@ -199,7 +199,7 @@ The set starts from the Z80 and adds extensions through the ED prefix:
   - multiply and divide: MLTSB/MLTUB, MLTSW/MLTUW (→ DE:HL), MLTSL/MLTUL LAX,rr (→ **DE:AX** = AX × rr, 64-bit product); DIVSB/DIVUB, DIVSW/DIVUW (DE:AX / rr), DIVSL/DIVUL (**DE:AX 64-bit / rr 32-bit** → AX quotient, DE remainder);
   - atomics: CASL, EXL;
   - I/O and system: INW/INL, OUTW/OUTL on port (C); MFCR, MTCR, LDCR, STCR, PGINV, FLUSH, PROT, RESET, STDBY, SCALL, SYSRT, JP USER, FENCE, ISYNC, SVCTX, LDCTX, EXINI;
-  - **REV15 encoding (new format, NF):** every extension is `ED pp op [dddd aaaa] [immediate]` with the two-byte prefix ED 20\~25 (page) and a register byte of two 4-bit codes, so all extensions reach the 16 registers AX BC DE HL AX' BC' DE' HL' R0\~R7 directly; the bank prefixes are gone; each form is one byte longer than in REV14f, with the same micro-operations and clocks per micro-operation. 106 ED second bytes and the pages ED 26, ED 27 are free for future instructions (section 5.1).
+  - **REV15 encoding (new format, NF):** every extension is `ED pp op [dddd aaaa] [immediate]` with the two-byte prefix ED 20\~25 (page) and a register byte of two 4-bit codes, so all extensions reach the 16 registers AX BC DE HL AX' BC' DE' HL' R0\~R7 directly; the bank prefixes are gone; each form is one byte longer than in REV14f, with the same micro-operations and clocks per micro-operation. REV15b moves the mini-FPU to page ED 26 and makes ED 28\~2D the Q (64-bit) pages of the R8064, so **153 ED second bytes** and the page ED 27 are free for future instructions (section 5.1).
   - **REV14f addressing:** `(SP+dd)` (16-bit signed displacement from SP), `(SP+rr)` and `(PC+rr)` (SP or the address of the next instruction plus a register), for LDW, LDL, the 8-bit LD r and LDAL (also `LDAL d,(SP+rr*4)` / `(PC+rr*4)`): stack frames and position-independent tables.
   - **REV14e (mnemonics up to 6 characters, Z80 style; encodings unchanged):** LEAL → LDAL, CMOVL → CLDL, MACW / MACL → MLTACW / MLTACL, SUBCL → SBCL, MULW / MULL → MLTW / MLTL, XCHGL → EXL, XADDL → EXADDL, RDCYC → LDCYC. The old names are not accepted by the assembler any more.
   - **REV14:** ALU with a 16-bit immediate (ADD, AND, OR, XOR, CP, MLTL, LDAL d,a,dd); loads with zero extension (LDZB, LDZW; aliases ZEXB, ZEXW) (REV14b: the bit unit and its instructions — shifts by n, CLZL, POPCL, BSWAP, bit fields, LDSB/LDSW — were removed for area); CLDL cc; CALLR; DJNZL on any register; LDIRL and FILLL (32-bit words); PUSHM / POPM of a register range; scaled index (IX+rr\*2) / (IX+rr\*4) and LDAL d,(xy+rr[\*4]); MLTACW / MLTACL; EXADDL; ICINV / DCINV (one cache line); LDCYC (clock counter). ADCW / SUBCW were removed (their slots are MLTACW / MLTACL). Word-mode LDIR in native mode (4 bytes per iteration when aligned); MLTW / MLTL in one micro-operation;
@@ -208,10 +208,10 @@ The set starts from the Z80 and adds extensions through the ED prefix:
 
 **Opcode space reserved for the R8064 (REV14c).** Two groups of ED opcodes are kept for the 64-bit R8064, so its integer and FPU instructions can be added without moving any R8032 encoding:
 
-- **Q prefix `ED 05`:** `ED 05 pp op ...` is the Q-size (64-bit) form of the NF instruction `ED pp op ...` of size L (REV15; for example `ED 05 20 1x --` = ADDQ d,a,b; `ED 05 22 07 --` = LDQ d,n64). One opcode covers every present and future L form.
-- **FPU:** the 24 opcodes of the R8064 FPU instructions the mini-FPU does not have (ED 10\~13, 15\~17, 81, 83\~87, 90, 91, 93, 95\~97) keep their R8064 encodings; with the 24 mini-FPU opcodes (section 5.2) they form the full FPU map.
+- **Q pages ED 28\~2D (REV15b):** `ED (pp+8) op ...` is the Q-size (64-bit) form of the NF instruction `ED pp op ...` of size L, with the same op and register byte and no extra byte (a Q immediate is 8 bytes; for example `ED 28 1x --` = ADDQ d,a,b, as `ED 20 1x --` = ADDL; `ED 2A 07 -- n64` = LDQ d,n64). One rule covers every present and future L form, with no extra byte. The Q prefix ED 05 of REV14c–REV15 is free.
+- **FPU (REV15b):** the FPU is the NF page ED 26: the mini-FPU uses op 00\~71 (section 5.2), and op 80\~FF are reserved for the R8064 FPU instructions the mini-FPU does not have.
 
-**Reserved opcodes.** The reserved instruction ids (the Q-size forms, WAKE and the FPU instructions the mini-FPU does not have, list in Appendix C) and the Q prefix ED 05 are **undefined ED opcodes** on the R8032: with CR14.TE = 0 (reset) they execute as a **2-byte NOP**, exactly like an undefined ED opcode on the Z80; with TE = 1 they raise cause 7 (CR12 = 0). Only the two bytes `ED xx` are consumed; the bytes that follow are executed as the next instruction.
+**Reserved opcodes.** The reserved instruction ids (the Q-size forms, WAKE and the FPU instructions the mini-FPU does not have, list in Appendix C) the Q pages ED 28\~2D and ED 26 80\~FF are **undefined** on the R8032: with CR14.TE = 0 (reset) they execute as a **2-byte NOP**, exactly like an undefined ED opcode on the Z80; with TE = 1 they raise cause 7 (CR12 = 0). Only the two bytes `ED xx` (an undefined second byte or a Q page) or the three bytes `ED 26 op` are consumed; the bytes that follow are executed as the next instruction.
 
 **Encoding notes**
 
@@ -238,13 +238,11 @@ ED pp op [dddd aaaa] [immediate / displacement]
 | 40\~7F | Z80 ED instructions (IN r,(C); OUT (C),r; SBC/ADC HL,rr; LD (nn),rr; LD rr,(nn); NEG; RETN; RETI; IM 0/1/2; LD I,A; LD R,A; LD A,I; LD A,R; RRD; RLD) |
 | A0\~A3, A8\~AB, B0\~B3, B8\~BB | Z80 block instructions (LDI ... OTDR) |
 | C1, C9, D1, D9, E1, E9, F9; C3, F3 | R800 MULUB A,r (MLTUB); MULUW HL,BC / HL,SP (MLTUW) |
-| 14, 18\~1F, 80, 82, 88\~8F, 92, 98\~9F, AF, BC | mini-FPU (section 5.2) |
 | 20\~25 | **NF pages** of the R8032 extensions (tables below) |
-| 26, 27 | reserved NF pages (future extensions) |
-| 05 | reserved: Q prefix of the R8064 |
-| 10\~13, 15\~17, 81, 83\~87, 90, 91, 93, 95\~97 | reserved: R8064 FPU opcodes not in the mini-FPU |
-| 0B, 0D, 0E | reserved (former bank prefixes) |
-| **free (106)** | 00\~04, 06\~0A, 0C, 0F, 28\~3F, 94, A4\~A7, AC\~AE, B4\~B7, BD\~C0, C2, C4\~C8, CA\~D0, D2\~D8, DA\~E0, E2\~E8, EA\~F2, F4\~F8, FA\~FF |
+| 26 | **NF page of the FPU** (REV15b; mini-FPU, section 5.2; op 80\~FF reserved for the R8064 FPU) |
+| 27 | reserved NF page (future extensions) |
+| 28\~2D | reserved: **Q pages** of the R8064 (`ED pp+8` = 64-bit form of page `ED pp`) |
+| **free (153)** | 00\~1F, 2E\~3F, 80\~9F, A4\~A7, AC\~AF, B4\~B7, BC\~C0, C2, C4\~C8, CA\~D0, D2\~D8, DA\~E0, E2\~E8, EA\~F2, F4\~F8, FA\~FF |
 
 A free or reserved second byte runs as a 2-byte NOP, or raises cause 7 (CR12 = 0) with CR14.TE = 1.
 
@@ -497,8 +495,34 @@ A free or reserved second byte runs as a 2-byte NOP, or raises cause 7 (CR12 = 0
 | 40\~5F | MFCR n | 3 |
 | 60\~7F | MTCR n | 3 |
 
-**Free op bytes per page:** ED 20: 0 of 256; ED 21: 200 of 256; ED 22: 115 of 256; ED 23: 221 of 256; ED 24: 112 of 256; ED 25: 128 of 256; ED 26 and ED 27: reserved whole pages (256 each).
+**ED 26 — mini-FPU (REV15b; `ED 26 op [· 0000 rrrr]`, n = op[2:0]; 80\~FF reserved for the R8064 FPU)**
 
+| op | Instruction | Bytes |
+| --- | --- | --- |
+| 00\~07 | FADD ST0, STn | 3 |
+| 08\~0F | FXCH STn | 3 |
+| 10\~17 | FLD STn | 3 |
+| 18\~1F | FSTP STn | 3 |
+| 20\~27 | FCOM STn | 3 |
+| 28\~2F | FADDK ST0, STn | 3 |
+| 30\~37 | FSUBK ST0, STn | 3 |
+| 38\~3F | FSUB ST0, STn | 3 |
+| 40 | FCHS | 3 |
+| 41 | FABS | 3 |
+| 42 | FLD1 | 3 |
+| 44 | FSTSW | 3 |
+| 48\~4F | FDIV ST0, STn | 3 |
+| 50 | FLDM (HL) | 3 |
+| 51 | FSTM (HL) | 3 |
+| 52 | FSPM (HL) | 3 |
+| 58\~5F | FMUL ST0, STn | 3 |
+| 60 | FCOPP ST0, ST1 | 3 |
+| 62 | FINIT | 3 |
+| 6A | FLDZ | 3 |
+| 70 | FSAVE (uu) | 4 |
+| 71 | FRSTR (uu) | 4 |
+
+**Free op bytes per page:** ED 20: 0 of 256; ED 21: 200 of 256; ED 22: 115 of 256; ED 23: 221 of 256; ED 24: 112 of 256; ED 25: 128 of 256; ED 26: 36 of 256 (ED 26 80\~FF reserved); ED 27: reserved page; ED 28\~2D: Q pages of the R8064 (reserved).
 
 The decode ROMs keep their sizes (ROM_A 256 entries, ROM_B 57 pages in BSRAM); the six NF pages use six of the pages freed by the old second bytes.
 
@@ -508,7 +532,7 @@ REV12h adds a **mini-FPU** that computes directly in the **MSX double** format (
 sign (bit 7) and exponent (excess 64; 0 = zero), bytes 1–7 = 14 BCD digits, high digit first; value = 0.d1…d14 × 10^(E−64). Registers ST0–ST7
 form a stack, as on the x87 and the R8064 FPU, and hold the MSX double as loaded.
 
-**Instructions** (the same encodings as the R8064 FPU: a program that uses only these runs unchanged on the R8064, where it computes in binary
+**Instructions** (REV15b: page ED 26, `ED 26 op [0000 rrrr]`, n = op[2:0], table in section 5.1; the R8064 FPU takes the same page, so a program that uses only these runs unchanged on the R8064, where it computes in binary
 IEEE and results may differ in the last digit):
 
 | Group | Instructions |
@@ -526,7 +550,7 @@ FFFFFFFFFFFFFFFF (a register with a digit above 9 is indefinite; an indefinite o
 normalizes the value it loads and turns an invalid digit into the indefinite value with IE. Stack faults (empty register read, full push):
 IE + SF, as on the x87. The control word is fixed (round to nearest, exceptions masked: only the status flags).
 
-**FADDK / FSUBK** (REV12u, R8032 only; `ED BC 28+n` / `ED BC 30+n`): ST0 := ST0 ± STn × 10^−k with k = A taken as signed (−128…127; REV12v, before 0–255), one rounding, same flags and timing as
+**FADDK / FSUBK** (REV12u, R8032 only; REV15b `ED 26 28+n` / `ED 26 30+n`): ST0 := ST0 ± STn × 10^−k with k = A taken as signed (−128…127; REV12v, before 0–255), one rounding, same flags and timing as
 FADD / FSUB (≈35 clocks; the alignment takes up to 16 more for a large k). The unit lowers the exponent of STn by k before the alignment: an
 8-bit subtractor, about 20 LUT and 13 ALU. Uses: the shift-and-add step of the calculator algorithms (pseudo-division for ln / atan,
 pseudo-multiplication for exp / tan), and an exact decimal scaling x·10^−k in both directions (FLDZ, then FADDK ST0,STn with A = k or −k). Measured on the full SoC (`13_soc/sim/faddk/lnatan.py`):
@@ -534,7 +558,7 @@ in software FADDK alone does not beat a table-driven polynomial: ln 2,967 clocks
 2,056 (100-entry table + 3-term series), because each trial of the pseudo-division costs 60–120 clocks (FLD, FADDK, FCOM, FSTSW, branch).
 On the R8064 these opcodes are undefined.
 
-**Not in the mini-FPU** (undefined ED opcodes: 2-byte NOP, or cause 7 with CR14.TE = 1 so software can emulate them): FSQRT, FRINT, the
+**Not in the mini-FPU** (REV15b: reserved op bytes ED 26 80\~FF: 3-byte NOP, or cause 7 with CR14.TE = 1 so software can emulate them): FSQRT, FRINT, the
 transcendentals (FSIN, FCOS, FSINC, FTAN, FLN, FYL2X, FYL2P, FATN, FEXP, FPOW), FREM/FREM1, FLDPI/FLDL2/FLDLG/FLDLN, and the binary / integer
 loads and stores (FLD32, FLD64, FLD80, FILD, FST32, FSP32, FST64, FSP64, FST80, FSTP8, FIST, FISTP).
 
@@ -544,17 +568,17 @@ loads and stores (FLD32, FLD64, FLD80, FILD, FST32, FSP32, FST64, FSP64, FST80, 
 
 **Memory and context instructions** (REV12q; R8032 clocks measured in simulation on the full SoC, native mode, compact unit; the Z80 / R800
 columns are the time the R8032 takes in its Z80 / R800 modes at 35.8 MHz (CPT 10), derived from those clocks; these instructions do not exist on a
-real Z80 or R800, where ED AF / ED BC is an 8-T undefined pair and the third byte runs as another instruction, e.g. FLDM (HL) = NOP + LD D,B):
+real Z80 or R800, where ED 26 is an 8-T undefined pair and the third byte runs as another instruction, e.g. FLDM (HL) = ED 26 + LD D,B):
 
 | Mnemonic | Operation | Flags | Binary | Hex | Z80 T | Z80 + M1 | R800 | R800 + waits | R8032 | R8032 with waits |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| FSAVE (uu) | (uu) ← FPU state (88-byte block: status word + ST0–ST7); the FPU is unchanged | F: none. FPU: none | 11101101 10101111 00001uuu | ED AF 08+u | ≈20 | ≈20 | ≈40 | ≈40 | 200 | 201 |
-| FRSTR (uu) | FPU state ← (uu) (88-byte block) | F: none. FPU: all, from the block | 11101101 10101111 01001uuu | ED AF 48+u | ≈21 | ≈21 | ≈41 | ≈58 | 204 | 288 |
-| FLDM (HL) | push the MSX double at (HL): ST0 ← (HL) | F: none. FPU: C1 ← 0; IE for an invalid digit; IE + SF when the stack is full | 11101101 10111100 01010000 | ED BC 50 | 8 | 10 | ≈5 | ≈8 | 23 | 37 |
-| FSTM (HL) | (HL) ← ST0 as an MSX double | F: none. FPU: C1 ← 0; IE + SF when ST0 is empty | 11101101 10111100 01010001 | ED BC 51 | 8 | 10 | ≈3 | ≈3 | 14 | 15 |
-| FSPM (HL) | (HL) ← ST0, then pop | F: none. FPU: C1 ← 0; IE + SF when ST0 is empty | 11101101 10111100 01010010 | ED BC 52 | 8 | 10 | ≈4 | ≈4 | 19 | 19 |
+| FSAVE (rr) | (rr) ← FPU state (88-byte block: status word + ST0–ST7); the FPU is unchanged | F: none. FPU: none | 11101101 00100110 01110000 0000rrrr | ED 26 70 0r | ≈20 | ≈20 | ≈40 | ≈40 | 200 | 201 |
+| FRSTR (rr) | FPU state ← (rr) (88-byte block) | F: none. FPU: all, from the block | 11101101 00100110 01110001 0000rrrr | ED 26 71 0r | ≈21 | ≈21 | ≈41 | ≈58 | 204 | 288 |
+| FLDM (HL) | push the MSX double at (HL): ST0 ← (HL) | F: none. FPU: C1 ← 0; IE for an invalid digit; IE + SF when the stack is full | 11101101 00100110 01010000 | ED 26 50 | 8 | 10 | ≈5 | ≈8 | 23 | 37 |
+| FSTM (HL) | (HL) ← ST0 as an MSX double | F: none. FPU: C1 ← 0; IE + SF when ST0 is empty | 11101101 00100110 01010001 | ED 26 51 | 8 | 10 | ≈3 | ≈3 | 14 | 15 |
+| FSPM (HL) | (HL) ← ST0, then pop | F: none. FPU: C1 ← 0; IE + SF when ST0 is empty | 11101101 00100110 01010010 | ED 26 52 | 8 | 10 | ≈4 | ≈4 | 19 | 19 |
 
-uu (low 3 bits of the third byte): BC = 000 (FSAVE ED AF 08, FRSTR ED AF 48), DE = 010 (0A / 4A), HL = 100 (0C / 4C), AX = 111 (0F / 4F).
+rr (REV15b): any of the 16 register codes in the low nibble of the 4th byte (for example FSAVE (HL) = ED 26 70 03, FRSTR (R2) = ED 26 71 0A). The clocks in the table were measured with the REV14f encoding (one byte shorter).
 
 - **Z80 T, Z80 + M1** (T-states): the Z80-mode timing table counts these instructions as an undefined ED pair: 8 T, 10 T with the M1 wait of
   each of the two opcode bytes. FLDM, FSTM and FSPM fit in that time; FSAVE and FRSTR take longer (~200 clocks), so their column is the real clocks / 10.
@@ -905,6 +929,7 @@ All results below come from the R8032 regression (`modules/rt_core.sh`, iverilog
 | REV14c encodings | full `rt_core.sh` regression with the new decode ROMs (random seeds 101–120 and 1–8, vectors p1/p2 regenerated, `s_rev14` with `bench32_8.asm` reassembled); `verify_rom.py` 566 forms; R8032AS crosstest | 0 divergences; 000F; all OK |
 | REV14f addressing | full `rt_core.sh` regression with (SP+dd), (SP+rr), (PC+rr) in the random R8032 programs (step by step and free-running, vectors p1/p2 regenerated); `s_rev14` (`bench32_8.asm`, 19 checks); `verify_rom.py` 587 forms; R8032AS crosstest | 0 divergences; 0013h; all OK |
 | REV15 NF encoding | full `rt_core.sh` regression with the NF decoder (random R8032 programs with the 16 register codes, IX/IY/SP moves and EXX on direct shadow registers, seeds 1–12 and the regression seeds, step by step and free-running, vectors p1/p2 regenerated); directed tests re-encoded (core, SoC, exceptions 1–14); monitor and self-test firmware reassembled; `s_rev14` (`bench32_8.asm`, 20 checks); `verify_rom.py` 611 forms; R8032AS crosstest | 0 divergences; 0014h; all OK |
+| REV15b FPU page, Q pages | full `rt_core.sh` regression (vectors p1/p2 regenerated with the ED 26 FPU encodings); random R8032 programs with the FPU and FSAVE/FRSTR on 16 registers, seeds 1–12, step by step and free-running; self-test on the SoC (15 tests, BCD FPU included); `verify_rom.py` 605 forms; R8032AS crosstest | 0 divergences; all OK |
 | MSX software | R8032.COM: 17 cases against the cartridge model; R8032AS: ROM check (every extension form against the RTL decode ROMs), Z80 base set identical to sjasmplus, 11,255 extension lines cross-checked between the MSX program and the PC assembler, `/G` send-and-run | all OK |
 
 **Open items.**
@@ -973,6 +998,7 @@ The MSX slot bus is 5 V TTL; the V9968\_Cartridge board uses three SN74LVC8T245 
 | R8032-REV14e | 2026-12-30 | Mnemonics up to 6 characters in the Z80 style: LDAL, CLDL, MLTACW/MLTACL, SBCL, MLTW/MLTL, EXL, EXADDL, LDCYC (were LEAL, CMOVL, MACW/MACL, SUBCL, MULW/MULL, XCHGL, XADDL, RDCYC); encodings unchanged |
 | R8032-REV14f | 2026-12-30 | Addressing (SP+dd) (ED A7, mmm 011~101), (SP+rr) (ED CC / D3) and (PC+rr) (ED CD / FB) for LDW, LDL, LD r and LDAL; 15 free ED opcodes |
 | R8032-REV15 | 2026-12-30 | New format of the extensions `ED pp op [dddd aaaa]` (pages ED 20\~25, 26/27 reserved): 4-bit register codes reach AX BC DE HL AX' BC' DE' HL' R0\~R7 directly (bank prefixes removed; N0\~N7 renamed R0\~R7); IX/IY/SP moves (ED 22 B0\~BB); (IY+rr) ids 456–463; +1 byte per extension, same micro-operations; 106 free ED second bytes |
+| R8032-REV15b | 2026-12-30 | FPU moved to the NF page ED 26 (ED 26 80\~FF reserved for the R8064 FPU); Q pages ED 28\~2D replace the Q prefix ED 05 (same length as the L form); bank-prefix logic removed (ED 0B / 0D / 0E free); FSAVE / FRSTR take any of the 16 registers; 153 free ED second bytes |
 | R8032-REV12x | 2026-12-15 | Compact FPU: FDIV tries 5B, 2B, 2B, B per quotient digit (2B and 5B precomputed) and rejects a trial on the top 4 digits without a pass: 537 → 353 clocks average with 14 random digits (max. 977 → 464); +205 LUT, +16 ALU, +135 FF (Yosys); tan 1.10×, atan 1.16×, ln 1.11× faster than REV12w |
 | R8032-REV12w | 2026-12-15 | Compact FPU: FMUL with decimal Booth recoding (a multiplier digit above 5 = subtractions + a carry): about 1.7× faster (14 random digits: 352 → 212 clocks average); +49 LUT, +20 ALU; sin / cos 1.7×, tan 1.5×, atan 1.2×, ln 1.23× faster in software |
 | R8032-REV12v | 2026-12-15 | FADDK / FSUBK: k = A is signed (−128…127), so they also scale by 10^+k |
@@ -999,6 +1025,7 @@ The MSX slot bus is 5 V TTL; the V9968\_Cartridge board uses three SN74LVC8T245 
 | Datasheet 1.18 | 2026-12-30 | REV14e: new mnemonics |
 | Datasheet 1.19 | 2026-12-30 | REV14f: (SP+dd), (SP+rr), (PC+rr) |
 | Datasheet 1.20 | 2026-12-30 | REV15: NF encoding, 16 directly addressable registers, opcode map 5.1, register codes |
+| Datasheet 1.21 | 2026-12-30 | REV15b: FPU page ED 26, Q pages ED 28\~2D, bank prefixes removed |
 
 ## 15. Multitasking
 

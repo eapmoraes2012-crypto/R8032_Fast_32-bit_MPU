@@ -39,7 +39,7 @@ L = ['# R8032 — Datasheet — Appendix C: complete list of the ED-page extensi
      'R8032 decode ROMs of the RTL (every form decodes to the listed id and length; every ROM encoding is produced by some form).', '',
      '- **%d extension forms** (%d mnemonics) are listed below; the assembler also accepts **%d Z80 / R800 base forms** (identical to sjasmplus).' %
      (len(rows), len(set(r[0] for r in rows)), base),
-     '- REV15 format: `ED pp op [dddd aaaa] [immediate]` (pages ED 20~25, datasheet section 5.1). Operand codes (4 bits): `rr` = AX 0, BC 1, DE 2, HL 3, AX\' 4, BC\' 5, DE\' 6, HL\' 7, R0..R7 8..15',
+     '- REV15 format: `ED pp op [dddd aaaa] [immediate]` (pages ED 20~25, FPU page ED 26, datasheet section 5.1). Operand codes (4 bits): `rr` = AX 0, BC 1, DE 2, HL 3, AX\' 4, BC\' 5, DE\' 6, HL\' 7, R0..R7 8..15',
      '  (codes 0~7 follow EXX / EX AF,AF\'; IX, IY, SP only as bases and in the LDL / LDAL moves); in the register byte `+op1<<4` = destination nibble, `+opN` = low nibble;',
      '  `r` = Z80 8-bit register; `cc` = NZ Z NC C PO PE P M; `b4`/`b5` = bit number; `k5` = control register; `u4` = BC DE HL AX.',
      '- Encoding: `imm16/imm32` = little-endian immediate, `disp16` = signed 16-bit displacement, `rel16` = 16-bit relative offset from the next instruction.',
@@ -50,7 +50,7 @@ for mn, ops, e, ln, i in rows:
     L.append('| %s | %s | %s | %d | %d | %s |' % (mn, ops.replace('|', '\\|') or '—', e, ln, i, names.get(i, '').replace('|', '\\|')))
 L += ['', '## Reserved instruction ids', '',
       'The Q-size (64-bit) ids, WAKE (removed in REV7b: the R8032 is single-core) and the FPU instructions the REV12h mini-FPU does not have. They decode as undefined ED opcodes: a 2-byte NOP with CR14.TE = 0, or the cause-7 exception (CR12 = 0) with TE = 1.',
-      'The Q forms are reserved through the **Q prefix ED 05** (REV15: `ED 05 pp op ...` = Q form of the NF instruction `ED pp op ...`, R8064 only); the FPU opcodes stay reserved (datasheet section 5.1).', '',
+      'The Q forms are reserved through the **Q pages** (REV15b: Q pages ED 28~2D, `ED pp+8 op ...` = Q form of the NF instruction `ED pp op ...`, R8064 only); the FPU instructions the mini-FPU does not have are reserved in the FPU page ED 26 (op 80~FF, datasheet section 5.1).', '',
       '| id | Group | Reserved form |', '| --- | --- | --- |']
 for l in open(os.path.join(SIM9, 'removed_ids.txt')).read().split('\n')[1:]:
     if l.strip():
