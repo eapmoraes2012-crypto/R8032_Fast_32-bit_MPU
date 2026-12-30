@@ -25,9 +25,9 @@ module tb_soc_nat;
     endtask
     reg [7:0] by [0:511]; reg [63:0] w; integer p;
     task emit(input [7:0] x); begin by[p] = x; p = p + 1; end endtask
-    task ldrr(input [2:0] rr, input [15:0] v); begin emit(8'hED); emit(8'h3B); emit(8'h40 | (rr << 3) | 8'h01); emit(v[7:0]); emit(v[15:8]); end endtask
-    task mtcr(input [4:0] n); begin emit(8'hED); emit(8'h0C); emit(n); end endtask
-    task mfcr(input [4:0] n); begin emit(8'hED); emit(8'h0A); emit(n); end endtask
+    task ldrr(input [2:0] rr, input [15:0] v); begin emit(8'hED); emit(8'h22); emit(8'h06); emit((rr == 3'd7) ? 8'h00 : (rr == 3'd0) ? 8'h10 : (rr == 3'd2) ? 8'h20 : 8'h30); emit(v[7:0]); emit(v[15:8]); end endtask   // REV15: LDW rr,nn = ED 22 06 r0 nn nn (rr: old code BC 0, DE 2, HL 4, AX 7)
+    task mtcr(input [4:0] n); begin emit(8'hED); emit(8'h25); emit(8'h60 | n); end endtask   // REV15: ED 25 011 kkkkk
+    task mfcr(input [4:0] n); begin emit(8'hED); emit(8'h25); emit(8'h40 | n); end endtask   // REV15: ED 25 010 kkkkk
     function [31:0] rf(input integer n); rf = dut.u_sys.u_cpu.u_core.u_rf1.mem_a[n]; endfunction
     always @(posedge clk) begin if (i_fault) nfi <= nfi + 1; if (d_fault) nfd <= nfd + 1; end
     wire [31:0] r43 = dut.u_sys.u_cpu.u_core.u_rf1.mem_a[43], r44 = dut.u_sys.u_cpu.u_core.u_rf1.mem_a[44], r45 = dut.u_sys.u_cpu.u_core.u_rf1.mem_a[45];

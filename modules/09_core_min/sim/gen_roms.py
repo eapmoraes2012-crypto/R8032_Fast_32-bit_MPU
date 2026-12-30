@@ -112,30 +112,38 @@ def at(a,b): P[a:a+len(b)]=b
 at(0x00,[0x31,0x00,0x0F, 0x0E,0x11, 0xCD,0x20,0x00, 0x18,0xFE])      # LD SP,0F00h ; LD C,11h ; CALL 20h ; loop at 8
 at(0x20,[0x1E,0x22, 0xD5, 0x2E,0x33, 0xE5, 0xC1, 0xE1, 0x3E,0x41, 0xD3,0x77, 0xDB,0x78, 0xC9])   # LD E,22h ; PUSH DE ; LD L,33h ; PUSH HL ; POP BC ; POP HL ; LD A,41h ; OUT (77h),A ; IN A,(78h) ; RET
 words(P,'prog_seq.mem')
-# bank prefix program (tb_bank): ED-page LDW/LDL with ED 0B / 0E / 0D
+# REV15: the extensions use the NF format (nfmap.py); old 3-bit register code -> 4-bit code
+import nfmap
+OLD2NEW={0:1,2:2,4:3,7:0}                     # BC DE HL AX
+def LDW(rr,val): return nfmap.enc(76,OLD2NEW[rr])+[val&255,val>>8]
+def LDWn(c,val): return nfmap.enc(76,c)+[val&255,val>>8]        # 4-bit code
+def LDLn(c,val): return nfmap.enc(88,c)+[(val>>(8*i))&255 for i in range(4)]
+# 16-register program (tb_bank, REV15): AX'..HL' and R0..R7 written directly, without the old bank prefixes
 P2=[]
-def ldw(pfx,rr,val): P2.extend([0xED]+([pfx] if pfx else [])+[0x3B,0x40|(rr<<3)|1,val&255,val>>8])
-BC,DE,HL,AX,IY=0,2,4,7,3
-ldw(0,BC,0x1234); ldw(0x0B,BC,0x5678); ldw(0x0E,DE,0xABCD); ldw(0x0D,HL,0x2211)
-P2.extend([0xED,0x0E,0x3A,0x40|(AX<<3)|1,0x88,0x77,0x66,0x55])      # LDL AX,55667788h with ED 0E -> N3
-ldw(0x0B,IY,0x9999); P2.extend([0xED,0x0B,0x04]); ldw(0,BC,0xBEEF); P2.extend([0x18,0xFE])
+P2+=LDWn(1,0x1234); P2+=LDWn(5,0x5678); P2+=LDWn(9,0xABCD); P2+=LDWn(14,0x2211)   # BC ; BC' ; R1 ; R6
+P2+=LDLn(11,0x55667788)                                                           # R3
+P2+=[0xD9]; P2+=LDWn(1,0x7777); P2+=LDWn(5,0x6666); P2+=[0xD9]                    # EXX: code 1 -> BC', code 5 -> BC
+P2+=nfmap.enc(77,7,11)                                                            # LDW HL',R3 -> HL' = 7788 (upper half kept)
+P2+=LDWn(1,0xBEEF); P2+=[0x18,0xFE]
 words(P2,'prog_bank.mem')
 
 # EXINI: EXX swaps the group; EXINI returns to the main one (see tb_exini.v)
 P7=[]
-def ldw7(rr,val): P7.extend([0xED,0x3B,0x40|(rr<<3)|1,val&255,val>>8])
-ldw7(0,0x1111); P7.append(0xD9); ldw7(0,0x2222); P7.extend([0xED,0x09]); ldw7(0,0x3333)      # BC: 1111 | EXX | 2222 (shadow) | EXINI | 3333 (main)
-P7.extend([0xED,0x09]); ldw7(2,0x4444)                                                          # EXINI with the group already main: no effect
-P7.append(0xD9); P7.append(0xD9); P7.append(0x08); P7.extend([0xED,0x09]); ldw7(7,0x5555)        # EX AF,AF' active; EXINI returns AF/AF' to AF
+def ldw7(rr,val): P7.extend(LDW(rr,val))
+EXINI=nfmap.enc(291)
+ldw7(0,0x1111); P7.append(0xD9); ldw7(0,0x2222); P7.extend(EXINI); ldw7(0,0x3333)      # BC: 1111 | EXX | 2222 (shadow) | EXINI | 3333 (main)
+P7.extend(EXINI); ldw7(2,0x4444)                                                          # EXINI with the group already main: no effect
+P7.append(0xD9); P7.append(0xD9); P7.append(0x08); P7.extend(EXINI); ldw7(7,0x5555)        # EX AF,AF' active; EXINI returns AF/AF' to AF
 P7.extend([0xD9,0x18,0xFE])
 words(P7,'prog_exini.mem')
 
-# CPL/NEG (ED 26): tb_cplneg. main group: BC,DE,HL,AX ; after EXX: BC',DE',HL' ; IX
+# CPL/NEG: tb_cplneg. main group: BC,DE,HL,AX ; after EXX: BC',DE',HL'
 P8=[]
-def ldw8(rr,val): P8.extend([0xED,0x3B,0x40|(rr<<3)|1,val&255,val>>8])
-def ldl8(rr,val): P8.extend([0xED,0x3A,0x40|(rr<<3)|1]+[(val>>(8*i))&255 for i in range(4)])
-def cpl8(sz,rr): P8.extend([0xED,0x26,(sz<<6)|(1<<3)|rr])
-def neg8(sz,rr): P8.extend([0xED,0x26,(sz<<6)|(rr<<3)|1])
+def ldw8(rr,val): P8.extend(LDW(rr,val))
+def ldl8(rr,val): P8.extend(LDLn(OLD2NEW[rr],val))
+CPLID={0:294,1:169,2:170}; NEGID={0:295,1:172,2:173}
+def cpl8(sz,rr): P8.extend(nfmap.enc(CPLID[sz],1,OLD2NEW[rr]))
+def neg8(sz,rr): P8.extend(nfmap.enc(NEGID[sz],OLD2NEW[rr],1))
 ldw8(0,0x1234); cpl8(0,0)                       # CPLB BC          -> BC = 12CB
 ldl8(7,1); neg8(2,7)                            # NEGL AX          -> AX = FFFFFFFF
 ldw8(2,0x00FF); neg8(0,2)                       # NEGB DE: A <- 0-FF -> AX = FFFFFF01 (low byte only)
@@ -148,7 +156,7 @@ ldl8(4,0x89ABCDEF); cpl8(1,4)                   # CPLW HL'         -> 89AB3210 (
 P8.extend([0x18,0xFE]); words(P8,'prog_cplneg.mem')
 # block program: LDIR, LDDR, CPIR, INIR, OTIR (see tb_blk.v)
 P3=[]; pcs={}
-def ldrr(rr,val): P3.extend([0xED,0x3B,0x40|(rr<<3)|1,val&255,val>>8])
+def ldrr(rr,val): P3.extend(LDW(rr,val))
 def mark(n): pcs[n]=len(P3)
 ldrr(4,0x0100); ldrr(2,0x0200); ldrr(0,5); mark('ldir'); P3.extend([0xED,0xB0]); mark('after_ldir')
 ldrr(4,0x0124); ldrr(2,0x0224); ldrr(0,3); mark('lddr'); P3.extend([0xED,0xB8]); mark('after_lddr')
@@ -163,7 +171,7 @@ open('prog_blk_pcs.vh','w').write(''.join("localparam PC_%s = 16'h%04x;\n"%(n.up
 
 # IN/OUT (C),r program (tb_io)
 P4=[]
-def ldrr4(rr,val): P4.extend([0xED,0x3B,0x40|(rr<<3)|1,val&255,val>>8])
+def ldrr4(rr,val): P4.extend(LDW(rr,val))
 ldrr4(0,0x0378); ldrr4(2,0xABCD); ldrr4(4,0x1234); P4.extend([0x3E,0x41])
 for o in (0x61,0x69,0x51,0x59,0x79): P4.extend([0xED,o])
 for o in (0x50,0x78,0x58,0x40,0x70,0x71): P4.extend([0xED,o])
@@ -171,10 +179,10 @@ P4.extend([0x18,0xFE]); words(P4,'prog_io.mem')
 
 # IRQ-during-LDIR program: same as the start of prog_blk, handler at 0x40 returns to the LDIR by JR
 P5=[]
-def ldrr5(rr,val): P5.extend([0xED,0x3B,0x40|(rr<<3)|1,val&255,val>>8])
+def ldrr5(rr,val): P5.extend(LDW(rr,val))
 ldrr5(4,0x0100); ldrr5(2,0x0200); ldrr5(0,5); P5.extend([0xED,0xB0]); P5.extend([0x18,0xFE])
 mem5=P5+[0]*(4096-len(P5)); mem5[0x100:0x105]=[0x41,0x42,0x43,0x44,0x45]
-mem5[0x40:0x42]=[0x18,(0x0f-0x42)&255]       # handler: JR LDIR (PC 0x0f)
+mem5[0x40:0x42]=[0x18,(0x12-0x42)&255]       # handler: JR LDIR (PC 0x12; REV15 LDW = 6 bytes)
 wimg(mem5,'prog_irq.mem')
 
 # real interrupt programs (tb_irq2): SP, IM 1 or IM 2, EI, LDIR; handler: LD A,41 / OUT (77),A / EI / RETI
@@ -183,7 +191,7 @@ def mk_irq(name,im2):
     if im2: P+= [0x3E,0x02, 0xED,0x47, 0xED,0x5E]
     else:   P+= [0xED,0x56]
     P+=[0xFB]
-    for rr,v in ((4,0x0100),(2,0x0200),(0,5)): P+=[0xED,0x3B,0x40|(rr<<3)|1,v&255,v>>8]
+    for rr,v in ((4,0x0100),(2,0x0200),(0,5)): P+=LDW(rr,v)
     pc=len(P); P+=[0xED,0xB0,0x18,0xFE]
     m=P+[0]*(4096-len(P)); h=[0x3E,0x41,0xD3,0x77,0xFB,0xED,0x4D]
     m[0x38:0x38+len(h)]=h; m[0x50:0x50+len(h)]=h; m[0x100:0x105]=[0x41,0x42,0x43,0x44,0x45]; m[0x2FF]=0x50; m[0x300]=0x00
@@ -201,7 +209,7 @@ wmem('prog_irq3.mem',[0x31,0x00,0x0F, 0xED,0x56, 0xFB, 0x3E,0x55, 0x18,0xFE],[0x
 wmem('prog_ldai.mem',[0xFB, 0x3E,0x80, 0xED,0x47, 0x3E,0x00, 0xED,0x57, 0xF3, 0x3E,0x00, 0xED,0x57, 0x18,0xFE])
 
 # tb_xing: accesses that cross the 8-byte word (odd SP): PUSH/POP/CALL/RET
-P6=[0x31,0x01,0x0F, 0xED,0x3B,0x41,0x34,0x12, 0xC5, 0xD1, 0xCD,0x20,0x00, 0x18,0xFE]
+P6=[0x31,0x01,0x0F]+LDW(0,0x1234)+[0xC5, 0xD1, 0xCD,0x20,0x00, 0x18,0xFE]
 m6=P6+[0]*(4096-len(P6)); m6[0x20]=0xC9
 wimg(m6,'prog_xing.mem')
 import subprocess, sys as _s; subprocess.run([_s.executable, __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "gen_mainlen.py")], check=True)   # OPT12

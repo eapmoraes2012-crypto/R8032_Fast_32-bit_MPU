@@ -46,10 +46,11 @@ s_kill: cpl bc,hl
         addl bc,de
         jr s_kill
 s_kend: inc iy
-s_next: incl ix
+s_next: inc ix          
         incl de
         incl de
-        cpl ix,hl
+        ldl r0,ix
+        cpl r0,hl
         jr c,s_loop
         ld (RESULT),iy
         jp DONE

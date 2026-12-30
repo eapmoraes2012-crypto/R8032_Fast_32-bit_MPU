@@ -23,7 +23,7 @@ module tb_blk;
     reg [7:0] by [0:4095]; integer p, k, ncase = 0, c, j;
     integer cop [0:63], cn [0:63], cmatch [0:63], covr [0:63];
     task emit(input [7:0] x); begin by[p] = x; p = p + 1; end endtask
-    task ldrr(input [2:0] rr, input [15:0] v); begin emit(8'hED); emit(8'h3B); emit(8'h40 | (rr << 3) | 8'h01); emit(v[7:0]); emit(v[15:8]); end endtask
+    task ldrr(input [2:0] rr, input [15:0] v); begin emit(8'hED); emit(8'h22); emit(8'h06); emit((rr == 3'd7) ? 8'h00 : (rr == 3'd0) ? 8'h10 : (rr == 3'd2) ? 8'h20 : 8'h30); emit(v[7:0]); emit(v[15:8]); end endtask   // REV15: LDW rr,nn = ED 22 06 r0 nn nn (rr: old code BC 0, DE 2, HL 4, AX 7)
     // op: 0 = empty, 1 = LDIR, 2 = CPIR, 3 = LDI, 4 = CPI, 5 = LDDR, 6 = CPDR
     task kase(input integer op, input integer n, input integer over); integer r; begin
         cop[ncase] = op; cn[ncase] = n; covr[ncase] = over; ncase = ncase + 1;

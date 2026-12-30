@@ -27,9 +27,9 @@ module tb_wait;
     endtask
     reg [7:0] by [0:511]; reg [31:0] w; integer p;
     task emit(input [7:0] x); begin by[p] = x; p = p + 1; end endtask
-    task ldrr(input [2:0] rr, input [15:0] v); begin emit(8'hED); emit(8'h3B); emit(8'h40 | (rr << 3) | 8'h01); emit(v[7:0]); emit(v[15:8]); end endtask
-    task mtcr(input [4:0] n); begin emit(8'hED); emit(8'h0C); emit(n); end endtask
-    task mfcr(input [4:0] n); begin emit(8'hED); emit(8'h0A); emit(n); end endtask
+    task ldrr(input [2:0] rr, input [15:0] v); begin emit(8'hED); emit(8'h22); emit(8'h06); emit((rr == 3'd7) ? 8'h00 : (rr == 3'd0) ? 8'h10 : (rr == 3'd2) ? 8'h20 : 8'h30); emit(v[7:0]); emit(v[15:8]); end endtask   // REV15: LDW rr,nn (old code BC 0, DE 2, HL 4, AX 7)
+    task mtcr(input [4:0] n); begin emit(8'hED); emit(8'h25); emit(8'h60 | n); end endtask
+    task mfcr(input [4:0] n); begin emit(8'hED); emit(8'h25); emit(8'h40 | n); end endtask
     function [31:0] rf(input integer n); rf = dut.u_sys.u_cpu.u_core.u_rf1.mem_a[n]; endfunction
     always @(posedge clk) begin if (i_fault) nfi <= nfi + 1; if (d_fault) nfd <= nfd + 1; end
     wire [31:0] r43 = dut.u_sys.u_cpu.u_core.u_rf1.mem_a[43], r44 = dut.u_sys.u_cpu.u_core.u_rf1.mem_a[44], r45 = dut.u_sys.u_cpu.u_core.u_rf1.mem_a[45];
@@ -54,35 +54,35 @@ module tb_wait;
         case (kind)
         0: begin emit(8'h00); NI = NI + 1; end                                   // NOP
         1: begin emit(8'h78); NI = NI + 1; end                                   // LD A,B
-        2: begin emit(8'hED); emit(8'hC0); emit(8'h64); NI = NI + 1; end         // ADDL HL,BC (REV13: ADDL HL,HL,BC)
-        3: begin emit(8'hED); emit(8'h3A); emit(8'h22); NI = NI + 1; end         // LDL HL,(DE)
-        4: begin emit(8'hED); emit(8'h3A); emit(8'h41); emit(8'h11); emit(8'h22); emit(8'h33); emit(8'h44); NI = NI + 1; end // LDL BC,imm32
-        5: begin emit(8'hED); emit(8'h3A); emit(8'hC4); NI = NI + 1; end         // LDL (BC),HL (store: 11 aaa sss)
+        2: begin emit(8'hED); emit(8'h20); emit(8'h11); emit(8'h33); NI = NI + 1; end         // ADDL HL,BC (REV13: ADDL HL,HL,BC)
+        3: begin emit(8'hED); emit(8'h22); emit(8'h01); emit(8'h32); NI = NI + 1; end         // LDL HL,(DE)
+        4: begin emit(8'hED); emit(8'h22); emit(8'h07); emit(8'h10); emit(8'h11); emit(8'h22); emit(8'h33); emit(8'h44); NI = NI + 1; end // LDL BC,imm32
+        5: begin emit(8'hED); emit(8'h22); emit(8'h03); emit(8'h13); NI = NI + 1; end         // LDL (BC),HL (store: 11 aaa sss)
         6: begin emit(8'hC5); emit(8'hD1); NI = NI + 2; end                      // PUSH BC ; POP DE
         7: begin emit(8'h09); NI = NI + 1; end                                   // ADD HL,BC
-        8: begin emit(8'hED); emit(8'h35); emit(8'h00); emit(8'h00); emit(8'h00); emit(8'h00); NI = NI + 2; end   // CALLL sub (patched) + RETL in sub
+        8: begin emit(8'hED); emit(8'h23); emit(8'h29); emit(8'h00); emit(8'h00); emit(8'h00); emit(8'h00); NI = NI + 2; end   // CALLL sub (patched) + RETL in sub
         9: begin emit(8'hCD); emit(8'h00); emit(8'h00); NI = NI + 2; end         // CALL sub (patched) + RET in sub
-        10: begin emit(8'hED); emit(8'hC0); emit(8'h62); NI = NI + 1; end       // ADDL HL,DE,BC
-        11: begin emit(8'hED); emit(8'hC7); emit(8'hE2); NI = NI + 1; end       // MULL HL,DE,BC
-        12: begin emit(8'hED); emit(8'hEC); emit(8'h44); NI = NI + 1; end       // LDL HL,(IX+BC)
-        13: begin emit(8'hED); emit(8'hEB); emit(8'h07); NI = NI + 1; end       // LD A,(IX+BC)
-        14: begin emit(8'hED); emit(8'hA7); emit(8'h44); emit(8'h00); emit(8'h02); NI = NI + 1; end   // LDL HL,(PC+200h)
-        15: begin emit(8'hED); emit(8'hA7); emit(8'h14); emit(8'h00); emit(8'h02); NI = NI + 1; end   // LEAL HL,(PC+200h)
-        16: begin emit(8'hED); emit(8'hDD); emit(8'h86); emit(8'h10); emit(8'h00); NI = NI + 1; end   // LDL HL,(IX+10h) (for comparison)
-        17: begin emit(8'hED); emit(8'hEC); emit(8'hC4); NI = NI + 1; end       // LDL (IX+BC),HL
-        18: begin emit(8'hED); emit(8'hCB); emit(8'hA2); NI = NI + 1; end       // REV14: LDZW HL,(DE)
-        19: begin emit(8'hED); emit(8'hCB); emit(8'hE0); NI = NI + 1; end       // RDCYC HL
-        20: begin emit(8'hED); emit(8'hC8); emit(8'h62); emit(8'h34); emit(8'h12); NI = NI + 1; end   // ADDL HL,DE,1234h
-        21: begin emit(8'hED); emit(8'hBE); emit(8'h62); NI = NI + 1; end       // CMOVL NZ,HL,DE
-        22: begin emit(8'hED); emit(8'hC2); emit(8'hA2); NI = NI + 1; end       // MACL HL,DE,BC
-        23: begin emit(8'hED); emit(8'hCB); emit(8'h22); NI = NI + 1; end       // LDZB HL,(DE)
-        24: begin emit(8'hED); emit(8'hF5); emit(8'h04); NI = NI + 1; end       // LDL HL,(IX+BC*4)
-        25: begin emit(8'hED); emit(8'hE3); emit(8'h03); emit(8'hED); emit(8'hE3); emit(8'h43); NI = NI + 2; end   // PUSHM BC,IY ; POPM BC,IY
+        10: begin emit(8'hED); emit(8'h20); emit(8'h11); emit(8'h32); NI = NI + 1; end       // ADDL HL,DE,BC
+        11: begin emit(8'hED); emit(8'h20); emit(8'hF1); emit(8'h32); NI = NI + 1; end       // MULL HL,DE,BC
+        12: begin emit(8'hED); emit(8'h22); emit(8'h41); emit(8'h13); NI = NI + 1; end       // LDL HL,(IX+BC)
+        13: begin emit(8'hED); emit(8'h22); emit(8'h44); emit(8'h17); NI = NI + 1; end       // LD A,(IX+BC)
+        14: begin emit(8'hED); emit(8'h22); emit(8'h29); emit(8'h03); emit(8'h00); emit(8'h02); NI = NI + 1; end   // LDL HL,(PC+200h)
+        15: begin emit(8'hED); emit(8'h22); emit(8'h2E); emit(8'h03); emit(8'h00); emit(8'h02); NI = NI + 1; end   // LEAL HL,(PC+200h)
+        16: begin emit(8'hED); emit(8'h22); emit(8'h22); emit(8'h30); emit(8'h10); emit(8'h00); NI = NI + 1; end   // LDL HL,(IX+10h) (for comparison)
+        17: begin emit(8'hED); emit(8'h22); emit(8'h43); emit(8'h13); NI = NI + 1; end       // LDL (IX+BC),HL
+        18: begin emit(8'hED); emit(8'h22); emit(8'h0D); emit(8'h32); NI = NI + 1; end       // REV14: LDZW HL,(DE)
+        19: begin emit(8'hED); emit(8'h23); emit(8'h0F); emit(8'h30); NI = NI + 1; end       // RDCYC HL
+        20: begin emit(8'hED); emit(8'h21); emit(8'h01); emit(8'h32); emit(8'h34); emit(8'h12); NI = NI + 1; end   // ADDL HL,DE,1234h
+        21: begin emit(8'hED); emit(8'h21); emit(8'h40); emit(8'h32); NI = NI + 1; end       // CMOVL NZ,HL,DE
+        22: begin emit(8'hED); emit(8'h20); emit(8'h71); emit(8'h32); NI = NI + 1; end       // MACL HL,DE,BC
+        23: begin emit(8'hED); emit(8'h22); emit(8'h0C); emit(8'h32); NI = NI + 1; end       // LDZB HL,(DE)
+        24: begin emit(8'hED); emit(8'h22); emit(8'h64); emit(8'h13); NI = NI + 1; end       // LDL HL,(IX+BC*4)
+        25: begin emit(8'hED); emit(8'h22); emit(8'h7A); emit(8'hED); emit(8'h22); emit(8'h9A); NI = NI + 2; end   // PUSHM BC,IY ; POPM BC,IY
         26, 27: begin emit(8'h21); emit(8'h00); emit(kind == 26 ? 8'h04 : 8'h04); if (kind == 27) by[p-2] = 8'h01; emit(8'h11); emit(8'h00); emit(8'h08); emit(8'h01); emit(8'h00); emit(8'h01);
                 emit(8'hED); emit(8'hB0); NI = NI + 4; end                      // LD HL,0400h/0500h ; LD DE,0800h ; LD BC,256 ; LDIR (26: word mode, 27: HL odd -> byte mode)
         28: begin emit(8'h21); emit(8'h00); emit(8'h04); emit(8'h11); emit(8'h00); emit(8'h08); emit(8'h01); emit(8'h40); emit(8'h00);
-                emit(8'hED); emit(8'h0F); NI = NI + 4; end                      // LDIRL, 64 words
-        29: begin emit(8'hED); emit(8'hCB); emit(8'h62); NI = NI + 1; end       // XADDL HL,(DE)
+                emit(8'hED); emit(8'h22); emit(8'h13); NI = NI + 4; end         // LDIRL, 64 words
+        29: begin emit(8'hED); emit(8'h22); emit(8'h10); emit(8'h32); NI = NI + 1; end       // XADDL HL,(DE)
         endcase
     end endtask
     initial begin
@@ -97,9 +97,9 @@ module tb_wait;
         for (j = 0; j < ((kind >= 26 && kind <= 28) ? 1 : (kind == 4 || kind == 14 || kind == 15 || kind == 16 || kind == 25) ? 8 : 16); j = j + 1) body1;
         jra = p; emit(8'h18); emit(8'h00); by[p-1] = loop0 - p; NI = NI + 1;   // JR loop0
         sub = p;
-        if (kind == 8) begin emit(8'hED); emit(8'h04); end else begin emit(8'hC9); end   // RETL / RET
+        if (kind == 8) begin emit(8'hED); emit(8'h23); emit(8'h2C); end else begin emit(8'hC9); end   // RETL / RET
         for (k = loop0; k < sub - 2; k = k + 1) begin
-            if (kind == 8 && by[k] == 8'hED && by[k+1] == 8'h35) begin by[k+2] = sub[7:0]; by[k+3] = sub[15:8]; end
+            if (kind == 8 && by[k] == 8'hED && by[k+1] == 8'h23 && by[k+2] == 8'h29) begin by[k+3] = sub[7:0]; by[k+4] = sub[15:8]; end
             if (kind == 9 && by[k] == 8'hCD) begin by[k+1] = sub[7:0]; by[k+2] = sub[15:8]; end
         end
         for (k = 0; k < 128; k = k + 1) mdl.mem[k] = {by[4*k+3], by[4*k+2], by[4*k+1], by[4*k]};   // R8032: program bytes -> 32-bit SDRAM words

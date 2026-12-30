@@ -208,22 +208,22 @@ dmacpu:
         or c
         ret z
         ld hl,SCR_D
-        db 0EDh,3Ah,14h       ; LDL DE,(HL)
+        db 0EDh,22h,01h,23h   ; LDL DE,(HL)   (REV15: ED 22 op d|a)
         ld hl,SCR_S
-        db 0EDh,3Ah,24h       ; LDL HL,(HL)
-        db 0EDh,3Ah,59h,04h,00h,00h,00h   ; LDL IY,4
-cpl:    db 0EDh,3Ah,3Ch       ; LDL AX,(HL)
-        db 0EDh,3Ah,0D7h      ; LDL (DE),AX
-        db 0EDh,0D8h,64h      ; ADDL HL,HL,IY (REV13: 3-operand form)
-        db 0EDh,0D8h,52h      ; ADDL DE,DE,IY
+        db 0EDh,22h,01h,33h   ; LDL HL,(HL)
+        db 0EDh,22h,07h,80h,04h,00h,00h,00h   ; LDL R0,4
+cpl:    db 0EDh,22h,01h,03h   ; LDL AX,(HL)
+        db 0EDh,22h,03h,20h   ; LDL (DE),AX
+        db 0EDh,20h,18h,33h   ; ADDL HL,HL,R0 (3-operand form)
+        db 0EDh,20h,18h,22h   ; ADDL DE,DE,R0
         dec bc
         ld a,b
         or c
         jr nz,cpl
-        db 0EDh,3Ah,61h,00h,00h,00h,00h   ; LDL HL,0 (the Z80 code of the monitor uses HL and DE as 16-bit
-        db 0EDh,3Ah,51h,00h,00h,00h,00h   ; LDL DE,0  addresses: in native mode their high bits must be 0)
-        db 0EDh,3Ah,79h,04h,00h,00h,00h   ; LDL AX,4
-        db 0EDh,0Ch,17        ; MTCR 17: invalidates the I and D caches (as the DMA does at the end of a transfer)
+        db 0EDh,22h,07h,30h,00h,00h,00h,00h   ; LDL HL,0 (the Z80 code of the monitor uses HL and DE as 16-bit
+        db 0EDh,22h,07h,20h,00h,00h,00h,00h   ; LDL DE,0  addresses: in native mode their high bits must be 0)
+        db 0EDh,22h,07h,00h,04h,00h,00h,00h   ; LDL AX,4
+        db 0EDh,25h,71h       ; MTCR 17: invalidates the I and D caches (as the DMA does at the end of a transfer)
         xor a
         ret
 dmahw:  ld a,l
@@ -243,14 +243,14 @@ dmahw:  ld a,l
         nop
         nop
         ld hl,SCR_S
-        db 0EDh,3Ah,3Ch       ; LDL AX,(HL)
-        db 0EDh,0Ch,19        ; MTCR 19 (SRC0)
+        db 0EDh,22h,01h,03h   ; LDL AX,(HL)
+        db 0EDh,25h,73h       ; MTCR 19 (SRC0)
         ld hl,SCR_D
-        db 0EDh,3Ah,3Ch
-        db 0EDh,0Ch,20        ; MTCR 20 (DST0)
+        db 0EDh,22h,01h,03h
+        db 0EDh,25h,74h       ; MTCR 20 (DST0)
         ld hl,SCR_C
-        db 0EDh,3Ah,3Ch
-        db 0EDh,0Ch,21        ; MTCR 21 (CTRL0: START)
+        db 0EDh,22h,01h,03h
+        db 0EDh,25h,75h       ; MTCR 21 (CTRL0: START)
 dwait:  in a,(DSTAT)
         and 06h
         jr z,dwait
@@ -624,10 +624,10 @@ ex1:    or (hl)
         ld hl,(MSGB+11)       ; argument (16 bits)
         ret                   ; "calls" the entry; the program returns at ret_a
 ex64:   ld de,MSGB+11
-        db 0EDh,3Ah,22h       ; LDL HL,(DE): 32-bit argument (low half of the 8-byte field)
+        db 0EDh,22h,01h,32h   ; LDL HL,(DE): 32-bit argument (low half of the 8-byte field)
         ret
 ret_a:  ld de,V_EXIT
-        db 0EDh,3Ah,0D4h      ; LDL (DE),HL: exit code (HL, 32 bits)
+        db 0EDh,22h,03h,23h   ; LDL (DE),HL: exit code (HL, 32 bits)
         ld a,04h
         call setmode
 ew:     in a,(FFLG)

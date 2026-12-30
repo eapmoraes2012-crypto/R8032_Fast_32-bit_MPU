@@ -1,6 +1,6 @@
 ; bench32_8.asm - REV14 instruction test on the full SoC (not a benchmark) (REV14b: the bit-unit checks were removed with the unit):
 ; ALU immediates, CLDL, MLTL immediate, MLTACL, PUSHM/POPM, word-mode LDIR, LDIRL, FILLL, EXADDL, DJNZL, CALLR, LDSB/LDZW, scaled index,
-; LDAL forms, ICINV (self-modifying code in native mode), DCINV, LDCYC; REV14f (SP+dd), (SP+rr), (PC+rr). Each check that passes adds 1: RESULT = 19 (0013h) when all pass.
+; LDAL forms, ICINV (self-modifying code in native mode), DCINV, LDCYC; REV14f (SP+dd), (SP+rr), (PC+rr). Each check that passes adds 1: RESULT = 20 (0014h) when all pass (REV15: + EXX with the direct names).
 ; Assemble: python3 ../../msx/asm/asmref.py bench32_8.asm b.bin; -> b28.hex (32-bit words)
         org 0
         xor a
@@ -104,10 +104,10 @@ c14:    ldl ax,(ix+bc*4)
         ldl de,(hl)
         cpl de,15
         call z,pass
-c16:    ldl ix,10               ; 17 DJNZL
+c16:    ldl r0,10               ; 17 DJNZL
         ldl hl,0
 c17:    addl hl,hl,2
-        djnzl ix,c17
+        djnzl r0,c17
         cpl hl,20
         call z,pass
         ldl ax,0                ; 18 CALLR
@@ -119,13 +119,14 @@ c17:    addl hl,hl,2
         ldl bc,0FF80h           ; (CPL with an immediate sign-extends it: 0FF80h would be -128)
         cmpl de,bc
         call z,pass
-c19:    ldal ix,(pc+tab-($+5))  ; 20 LDL (IX+rr*4), LDAL (IX+rr*4)
+c19:    ldal r0,(pc+tab-($+6))  ; 20 LDL (IX+rr*4), LDAL (IX+rr*4)
+        ldl ix,r0
         ldl bc,2
         ldl de,(ix+bc*4)
         cpl de,333h
         jr nz,c20
         ldal hl,(ix+bc*4)
-        ldal de,ix,8
+        ldal de,r0,8
         cmpl hl,de
         call z,pass
 c20:    call patch              ; 21 ICINV: patch "LD A,1" into "LD A,2" (native mode: no automatic self-modifying-code check)
@@ -167,12 +168,12 @@ c24:    ldl hl,0ABCD1234h       ; 25 (SP+rr), LDAL (SP+rr*4)
         pushl hl
         ldl bc,2
         ldw de,(sp+bc)
-        ldal ix,(sp+bc*4)
-        ldal iy,(sp+8)
+        ldal r0,(sp+bc*4)
+        ldal r1,(sp+8)
         popl hl
         cpw de,0ABCDh
         jr nz,c25
-        cmpl ix,iy
+        cmpl r0,r1
         call z,pass
 c25:    ldl bc,tab+8-nx1        ; 26 (PC+rr): table lookup relative to the next instruction
         ldl de,(pc+bc)
@@ -186,7 +187,16 @@ nx3:    ldl de,tab+4-nx2+nx3
         jr nz,c27
         cp 22h
         call z,pass
-c27:
+c27:    ldl bc,11h              ; 28 REV15: AX'..HL' named directly follow EXX
+        ldl bc',22h
+        exx
+        ldl de,22h
+        cmpl bc,de
+        jr nz,c28x
+        ldl de,11h
+        cmpl bc',de
+c28x:   exx
+        call z,pass
         ld a,(cnt)
         ld l,a
         ld h,0

@@ -394,7 +394,7 @@ T_DIV:  ldl de,00000123h
         ldl hl,EXP_DIV_R
         cmpl de,hl
         jrw nz,TFAIL
-        jr TOK
+        jp TOK
 
 ; SDRAM: 32-bit words from 100000h to 800000h (7 MB; 64 KB in simulation), pattern address XOR 5A3C96E1h; HL = 0 if no error, else FFFFh
 T_SDR:  ldl de,800000h
@@ -402,10 +402,10 @@ T_SDR:  ldl de,800000h
         bit 7,a
         jr z,SDR1
         ldl de,110000h
-SDR1:   ldl ix,5A3C96E1h
+SDR1:   ldl r0,5A3C96E1h
         ldl hl,100000h
 SDRW:   ldl bc,hl
-        xorl bc,ix
+        xorl bc,r0
         ldl (hl),bc
         incl hl
         incl hl
@@ -413,23 +413,23 @@ SDRW:   ldl bc,hl
         incl hl
         cmpl hl,de
         jrw nz,SDRW
-        ldl iy,0
+        ldl r1,0
         ldl hl,100000h
 SDRR:   ldl bc,(hl)
         ldl ax,hl
-        xorl ax,ix
+        xorl ax,r0
         cmpl bc,ax
         jrw z,SDRO
-        incl iy
+        incl r1
 SDRO:   incl hl
         incl hl
         incl hl
         incl hl
         cmpl hl,de
         jrw nz,SDRR
-        ldl (SDERR),iy
+        ldl (SDERR),r1
         ldl bc,0
-        cmpl iy,bc
+        cmpl r1,bc
         jrw nz,TFAIL1
         call CLR32
         ld hl,0

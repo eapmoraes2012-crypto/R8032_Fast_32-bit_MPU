@@ -26,14 +26,14 @@ start:
         ldl hl,2000h            ; the Z80 benchmark image (same bytes as its CRC input), loaded there by the testbench
         ldl bc,1024
         ldl de,0FFFFh
-        ldl iy,1021h
+        ldl r1,1021h
 c_byte: ld a,(hl)
         xor d
         ld d,a
         ld a,8
 c_bit:  shlw de
         jr nc,c_nx
-        xorw de,iy
+        xorw de,r1
 c_nx:   dec a
         jr nz,c_bit
         incl hl

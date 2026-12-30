@@ -1,41 +1,41 @@
 id;mnemonic;hex
 0;(illegal);
-2;ADCL rr, rr’, rr’’;ED C2+ --
+2;ADCL rr, rr’, rr’’;ED 20 40+ --
 3;(removed in R8032: Q (64-bit)) ADCQ QA, rr;ED 3F --
-4;ADDW rr, rr’, rr’’;ED C0+ --
-5;ADDL rr, rr’, rr’’;ED C0+ --
+4;ADDW rr, rr’, rr’’;ED 20 00+ --
+5;ADDL rr, rr’, rr’’;ED 20 10+ --
 6;(removed in R8032: Q (64-bit)) ADDQ rr, rr’;ED 3E --
-7;DECW rr;ED 3C --
-8;DECL rr;ED 3C --
+7;DECW rr;ED 21 14 --
+8;DECL rr;ED 21 15 --
 9;(removed in R8032: Q (64-bit)) DECQ rr;ED 3C --
-10;DIVSB AX, t;ED 3D --
-11;DIVSW DE:AX, rr;ED 3D --
-12;DIVSL DE:AX, rr;ED 3D --
+10;DIVSB AX, t;ED 21 35 --
+11;DIVSW DE:AX, rr;ED 21 36 --
+12;DIVSL DE:AX, rr;ED 21 37 --
 13;(removed in R8032: Q (64-bit)) DIVSQ QDE:QA, rr;ED 3D --
-14;DIVUB AX, t;ED 3C --
-15;DIVUW DE:AX, rr;ED 3C --
-16;DIVUL DE:AX, rr;ED 3C --
+14;DIVUB AX, t;ED 21 38 --
+15;DIVUW DE:AX, rr;ED 21 39 --
+16;DIVUL DE:AX, rr;ED 21 3A --
 17;(removed in R8032: Q (64-bit)) DIVUQ QDE:QA, rr;ED 3C --
-18;INCW rr;ED 3E --
-19;INCL rr;ED 3E --
+18;INCW rr;ED 21 12 --
+19;INCL rr;ED 21 13 --
 20;(removed in R8032: Q (64-bit)) INCQ rr;ED 3E --
-21;MLTSB AL, u;ED 3F --
-22;MLTSW HL,rr;ED 3F --
-23;MLTSL LAX, rr;ED 3F --
+21;MLTSB AL, u;ED 21 30 --
+22;MLTSW HL,rr;ED 21 31 --
+23;MLTSL LAX, rr;ED 21 32 --
 24;(removed in R8032: Q (64-bit)) MLTSQ QDE:QA, rr;ED 3F --
 25;MLTUB HL, u;ED --
 26;MLTUW HL, BC;ED C3
 27;MLTUW HL, SP;ED F3
-28;MLTUW HL, rr;ED 3E --
-29;MLTUL LAX, rr;ED 3E --
+28;MLTUW HL, rr;ED 21 33 --
+29;MLTUL LAX, rr;ED 21 34 --
 30;(removed in R8032: Q (64-bit)) MLTUQ QA, rr;ED 3E --
-32;SBCL rr, rr’, rr’’;ED C2+ --
+32;SBCL rr, rr’, rr’’;ED 20 50+ --
 33;(removed in R8032: Q (64-bit)) SUBCQ rr, rr’;ED 3D --
-34;SUBW rr, rr’, rr’’;ED C0+ --
-35;SUBL rr, rr’, rr’’;ED C0+ --
+34;SUBW rr, rr’, rr’’;ED 20 20+ --
+35;SUBL rr, rr’, rr’’;ED 20 30+ --
 36;(removed in R8032: Q (64-bit)) SUBQ rr, rr’;ED 3C --
-37;CPW rr, rr’;ED 02 --
-38;CPL rr, rr’;ED 02 --
+37;CPW rr, rr’;ED 21 10 --
+38;CPL rr, rr’;ED 21 11 --
 39;(removed in R8032: Q (64-bit)) CPQ rr, rr’;ED 02 --
 40;FCOPP ST0, ST1;ED 80
 41;(removed in R8032: FPU) FCOS ST0;ED 81
@@ -50,7 +50,7 @@ id;mnemonic;hex
 50;(removed in R8032: FPU) FLDPI;ED 91
 51;FLDZ;ED 92
 52;(removed in R8032: FPU) FLN ST0;ED 93
-53;FLUSH;ED 94
+53;FLUSH;ED 23 14
 54;FMUL ST0, STn;ED 98~9F
 55;(removed in R8032: FPU) FREM;ED 95
 56;(removed in R8032: FPU) FREM1;ED 96
@@ -64,30 +64,30 @@ id;mnemonic;hex
 64;(removed in R8032: FPU) FTAN ST0;ED 15
 65;(removed in R8032: FPU) FYL2P ST0;ED 16
 66;(removed in R8032: FPU) FYL2X ST0;ED 17
-67;LDW (nnnn), rr;ED 3B -- -- : --
-68;LDW (IX+dd), rr;ED DD -- -- --
-69;LDW (IX+dd), nn;ED DD -- -- -- -- --
-70;LDW (IY+dd), rr;ED FD -- -- --
-71;LDW (IY+dd), nn;ED FD -- -- -- -- --
-72;LDW (rr), rr’;ED 3B --
-73;LDW rr, (IX+dd);ED DD -- -- --
-74;LDW rr, (IY+dd);ED FD -- -- --
-75;LDW rr, (rr’);ED 3B --
-76;LDW rr, nn;ED 3B -- -- --
-77;LDW rr, rr’;ED 3B --
-78;LDW rr, (nnnn);ED 3B -- -- : --
-79;LDL (nnnn), rr;ED 3A -- -- : --
-80;LDL (IX+dd), rr;ED DD -- -- --
-81;LDL (IX+dd), nnnn;ED DD -- -- -- -- : --
-82;LDL (IY+dd), rr;ED FD -- -- --
-83;LDL (IY+dd), nnnn;ED FD -- -- -- -- : --
-84;LDL (rr), rr’;ED 3A --
-85;LDL rr, (IX+dd);ED DD -- -- --
-86;LDL rr, (IY+dd);ED FD -- -- --
-87;LDL rr, (rr’);ED 3A --
-88;LDL rr, nnnn;ED 3A -- -- : --
-89;LDL rr, rr’;ED 3A --
-90;LDL rr, (nnnn);ED 3A -- -- : --
+67;LDW (nnnn), rr;ED 22 0A -- .. .. .. ..
+68;LDW (IX+dd), rr;ED 22 18 -- .. ..
+69;LDW (IX+dd), nn;ED 22 19 .. .. .. ..
+70;LDW (IY+dd), rr;ED 22 1B -- .. ..
+71;LDW (IY+dd), nn;ED 22 1C .. .. .. ..
+72;LDW (rr), rr’;ED 22 02 --
+73;LDW rr, (IX+dd);ED 22 1A -- .. ..
+74;LDW rr, (IY+dd);ED 22 1D -- .. ..
+75;LDW rr, (rr’);ED 22 00 --
+76;LDW rr, nn;ED 22 06 -- .. ..
+77;LDW rr, rr’;ED 22 04 --
+78;LDW rr, (nnnn);ED 22 08 -- .. .. .. ..
+79;LDL (nnnn), rr;ED 22 0B -- .. .. .. ..
+80;LDL (IX+dd), rr;ED 22 20 -- .. ..
+81;LDL (IX+dd), nnnn;ED 22 21 .. .. .. .. .. ..
+82;LDL (IY+dd), rr;ED 22 23 -- .. ..
+83;LDL (IY+dd), nnnn;ED 22 24 .. .. .. .. .. ..
+84;LDL (rr), rr’;ED 22 03 --
+85;LDL rr, (IX+dd);ED 22 22 -- .. ..
+86;LDL rr, (IY+dd);ED 22 25 -- .. ..
+87;LDL rr, (rr’);ED 22 01 --
+88;LDL rr, nnnn;ED 22 07 -- .. .. .. ..
+89;LDL rr, rr’;ED 22 05 --
+90;LDL rr, (nnnn);ED 22 09 -- .. .. .. ..
 91;(removed in R8032: Q (64-bit)) LDQ (nnnnnnnn), rr;ED 39 -- -- : --
 92;(removed in R8032: Q (64-bit)) LDQ (QIX+dd), rr;ED DD -- -- --
 93;(removed in R8032: Q (64-bit)) LDQ (QIX+dd), nnnnnnnn;ED DD -- -- -- -- : --
@@ -100,96 +100,96 @@ id;mnemonic;hex
 100;(removed in R8032: Q (64-bit)) LDQ rr, nnnnnnnn;ED 39 -- -- : --
 101;(removed in R8032: Q (64-bit)) LDQ rr, rr’;ED 39 --
 102;(removed in R8032: Q (64-bit)) LDQ rr, (nnnnnnnn);ED 39 -- -- : --
-103;POPL rr;ED 38 --
+103;POPL rr;ED 22 11 --
 104;(removed in R8032: Q (64-bit)) POPQ rr;ED 38 --
-105;PUSHL rr;ED 38 --
+105;PUSHL rr;ED 22 12 --
 106;(removed in R8032: Q (64-bit)) PUSHQ rr;ED 38 --
-107;ANDW rr, rr’, rr’’;ED C6+ --
-108;ANDL rr, rr’, rr’’;ED C6+ --
+107;ANDW rr, rr’, rr’’;ED 20 80+ --
+108;ANDL rr, rr’, rr’’;ED 20 90+ --
 109;(removed in R8032: Q (64-bit)) ANDQ rr, rr’;ED 38 --
-110;ORW rr, rr’, rr’’;ED C6+ --
-111;ORL rr, rr’, rr’’;ED C6+ --
+110;ORW rr, rr’, rr’’;ED 20 A0+ --
+111;ORL rr, rr’, rr’’;ED 20 B0+ --
 112;(removed in R8032: Q (64-bit)) ORQ rr, rr’;ED 37 --
-113;XORW rr, rr’, rr’’;ED C7+ --
-114;XORL rr, rr’, rr’’;ED C7+ --
+113;XORW rr, rr’, rr’’;ED 20 C0+ --
+114;XORL rr, rr’, rr’’;ED 20 D0+ --
 115;(removed in R8032: Q (64-bit)) XORQ rr, rr’;ED 36 --
-116;CALLL (rr);ED 37 --
-117;CALLL cc,(rr);ED 37 --
-118;CALLL nnnn;ED 35 -- -- --
+116;CALLL (rr);ED 23 2A --
+117;CALLL cc,(rr);ED 23 2B --
+118;CALLL nnnn;ED 23 29 .. .. .. ..
 119;(removed in R8032: Q (64-bit)) CALLQ (rr);ED 36 --
 120;(removed in R8032: Q (64-bit)) CALLQ cc,(rr);ED 36 --
 121;(removed in R8032: Q (64-bit)) CALLQ nnnnnnnn;ED 34 -- -- --
-122;RETL cc;ED 03 --
+122;RETL cc;ED 23 2D --
 123;(removed in R8032: Q (64-bit)) RETQ cc;ED 03 --
-124;RETL;ED 04
+124;RETL;ED 23 2C
 125;(removed in R8032: Q (64-bit)) RETQ;ED 05
-126;BITW bbbb, tt;ED 30 --
-127;BITL bbbbb, tt;ED 33 --
-128;RESW bbbb, tt;ED 30 --
-129;RESL bbbbb, tt;ED 32 --
-130;SETW bbbb, tt;ED 2F --
-131;SETL bbbbb, tt;ED 31 --
-132;DJNZW nn;ED 2E -- --
-133;JRW cc, nn;ED 2A -- -- --
-134;JRW nn;ED 2D -- --
-135;JPL (vv);ED 2A --
-136;JPL cc, (vv);ED 2A --
-137;JPL cc, nnnn;ED 2A -- -- : --
-138;JPL nnnn;ED 2C -- : --
+126;BITW bbbb, tt;ED 24 00+ --
+127;BITL bbbbb, tt;ED 24 03+ --
+128;RESW bbbb, tt;ED 24 01+ --
+129;RESL bbbbb, tt;ED 24 04+ --
+130;SETW bbbb, tt;ED 24 02+ --
+131;SETL bbbbb, tt;ED 24 05+ --
+132;DJNZW nn;ED 23 22 .. ..
+133;JRW cc, nn;ED 23 21 -- .. ..
+134;JRW nn;ED 23 20 .. ..
+135;JPL (vv);ED 23 27 --
+136;JPL cc, (vv);ED 23 28 --
+137;JPL cc, nnnn;ED 23 26 -- .. .. .. ..
+138;JPL nnnn;ED 23 25 .. .. .. ..
 139;(removed in R8032: Q (64-bit)) JPQ (vv);ED 2A --
 140;(removed in R8032: Q (64-bit)) JPQ cc, (vv);ED 2A --
 141;(removed in R8032: Q (64-bit)) JPQ cc, nnnnnnnn;ED 2A -- -- : --
 142;(removed in R8032: Q (64-bit)) JPQ nnnnnnnn;ED 2B -- : --
-143;SARB u;ED 29 --
-144;SARW rr;ED 29 --
-145;SARL rr;ED 29 --
+143;SARB u;ED 21 2A --
+144;SARW rr;ED 21 20 --
+145;SARL rr;ED 21 21 --
 146;(removed in R8032: Q (64-bit)) SARQ rr;ED 29 --
-147;SHLB u;ED 29 --
-148;SHLW rr;ED 29 --
-149;SHLL rr;ED 29 --
+147;SHLB u;ED 21 2B --
+148;SHLW rr;ED 21 22 --
+149;SHLL rr;ED 21 23 --
 150;(removed in R8032: Q (64-bit)) SHLQ rr;ED 29 --
-151;SHRB u;ED 28 --
-152;SHRW rr;ED 28 --
-153;SHRL rr;ED 28 --
+151;SHRB u;ED 21 2C --
+152;SHRW rr;ED 21 24 --
+153;SHRL rr;ED 21 25 --
 154;(removed in R8032: Q (64-bit)) SHRQ rr;ED 28 --
 155;(removed: same as RLC r);ED 06 --
-156;RLCW rr;ED 06 --
-157;RLCL rr;ED 06 --
+156;RLCW rr;ED 21 26 --
+157;RLCL rr;ED 21 27 --
 158;(removed in R8032: Q (64-bit)) RLCQ rr;ED 06 --
 159;(removed: same as RRC r);ED 07 --
-160;RRCW rr;ED 07 --
-161;RRCL rr;ED 07 --
+160;RRCW rr;ED 21 28 --
+161;RRCL rr;ED 21 29 --
 162;(removed in R8032: Q (64-bit)) RRCQ rr;ED 07 --
-163;INW rr, (C);ED 27 --
-164;INL rr, (C);ED 27 --
+163;INW rr, (C);ED 23 10 --
+164;INL rr, (C);ED 23 11 --
 165;(removed in R8032: Q (64-bit)) INQ rr, (C);ED 27 --
-166;OUTW (C), rr;ED 27 --
-167;OUTL (C), rr;ED 27 --
+166;OUTW (C), rr;ED 23 12 --
+167;OUTL (C), rr;ED 23 13 --
 168;(removed in R8032: Q (64-bit)) OUTQ (C), rr;ED 27 --
-169;CPLW rr;ED 26 --
-170;CPLL rr;ED 26 --
+169;CPLW rr;ED 21 16 --
+170;CPLL rr;ED 21 17 --
 171;(removed in R8032: Q (64-bit)) CPLQ rr;ED 26 --
-172;NEGW rr;ED 26 --
-173;NEGL rr;ED 26 --
+172;NEGW rr;ED 21 18 --
+173;NEGL rr;ED 21 19 --
 174;(removed in R8032: Q (64-bit)) NEGQ rr;ED 26 --
-175;JP USER, (uu);ED B4~B7
-176;PROT;ED 00~01
-177;RESET;ED 25
-178;STDBY;ED 24
+175;JP USER, (uu);ED 23 09 --
+176;PROT;ED 23 00
+177;RESET;ED 23 02
+178;STDBY;ED 23 03
 179;(removed in R8032: single core) WAKE;ED 23
-180;LDCR kk, rr;ED 20 --
-181;STCR rr, kk;ED 21 --
-182;SCALL n;ED 22 -- --
-183;SYSRT;ED A4
-184;FENCE;ED A5
-185;ISYNC;ED A6
-186;PGINV (uu);ED C4~FC
-187;EXL rr, (rr’);ED AC --
+180;LDCR kk, rr;ED 25 00+ --
+181;STCR rr, kk;ED 25 20+ --
+182;SCALL n;ED 23 08 --
+183;SYSRT;ED 23 04
+184;FENCE;ED 23 05
+185;ISYNC;ED 23 06
+186;PGINV (uu);ED 23 0A --
+187;EXL rr, (rr’);ED 22 0E --
 188;(removed in R8032: Q (64-bit)) XCHGQ rr, (rr’);ED AC --
-189;CASL (rr’), rr;ED AD --
+189;CASL (rr’), rr;ED 22 0F --
 190;(removed in R8032: Q (64-bit)) CASQ (rr’), rr;ED AD --
-191;SVCTX (uu);ED AE --
-192;LDCTX (uu);ED AE --
+191;SVCTX (uu);ED 23 0B --
+192;LDCTX (uu);ED 23 0C --
 193;FSAVE (uu);ED AF --
 194;FRSTR (uu);ED AF --
 195;FADD ST0, STn;ED BC --
@@ -288,135 +288,155 @@ id;mnemonic;hex
 288;CPDR;ED B9
 289;INDR;ED BA
 290;OTDR;ED BB
-291;EXINI;ED 09
-292;MFCR n;ED 0A --
-293;MTCR n;ED 0C --
-294;CPLB r;ED 26 --
-295;NEGB r;ED 26 --
+291;EXINI;ED 23 07
+292;MFCR n;ED 25 40+
+293;MTCR n;ED 25 60+
+294;CPLB r;ED 21 1A --
+295;NEGB r;ED 21 1B --
 299;FLDM (HL);ED BC 50
 300;FSTM (HL);ED BC 51
 301;FSPM (HL);ED BC 52
 302;FADDK ST0, STn;ED BC --
 303;FSUBK ST0, STn;ED BC --
-304;MLTW rr, rr’, rr’’;ED C7+ --
-305;MLTL rr, rr’, rr’’;ED C7+ --
-306;LDW rr, (xy+rr’);ED DC/EC --
-307;LDL rr, (xy+rr’);ED DC/EC --
-308;LDW (xy+rr’), rr;ED DC/EC --
-309;LDL (xy+rr’), rr;ED DC/EC --
-310;LD r, (xy+rr);ED DB/EB --
-311;LD (xy+rr), r;ED DB/EB --
-312;LDW rr, (PC+dd);ED A7 -- -- --
-313;LDL rr, (PC+dd);ED A7 -- -- --
-314;LDW (PC+dd), rr;ED A7 -- -- --
-315;LDL (PC+dd), rr;ED A7 -- -- --
-316;LD r, (PC+dd);ED A7 -- -- --
-317;LD (PC+dd), r;ED A7 -- -- --
-318;LDAL rr, (PC+dd);ED A7 -- -- --
-322;LDCYC rr;ED CB --
-323;ADDW rr, rr’, nn;ED C8 -- nn nn
-324;ADDL rr, rr’, nn;ED C8 -- nn nn
-325;CPW rr, nn;ED C8 -- nn nn
-326;CPL rr, nn;ED C8 -- nn nn
-327;ANDW rr, rr’, nn;ED CA -- nn nn
-328;ANDL rr, rr’, nn;ED CA -- nn nn
-329;ORW rr, rr’, nn;ED CA -- nn nn
-330;ORL rr, rr’, nn;ED CA -- nn nn
-331;XORW rr, rr’, nn;ED CE -- nn nn
-332;XORL rr, rr’, nn;ED CE -- nn nn
-333;LDAL rr, (rr’+dd);ED CE -- dd dd
-334;MLTL rr, rr’, nn;ED CE -- nn nn
-351;CLDL NZ, rr, rr’;ED BE --
-352;CLDL Z, rr, rr’;ED BE --
-353;CLDL NC, rr, rr’;ED BE --
-354;CLDL C, rr, rr’;ED BE --
-355;CLDL PO, rr, rr’;ED BF --
-356;CLDL PE, rr, rr’;ED BF --
-357;CLDL P, rr, rr’;ED BF --
-358;CLDL M, rr, rr’;ED BF --
-359;LDZB rr, (rr’);ED CB --
-361;LDZW rr, (rr’);ED CB --
-363;PUSHM AX-AX;ED E3 3F
-384;POPM AX-AX;ED E3 7F
-364;PUSHM AX-BC;ED E3 38
-385;POPM AX-BC;ED E3 78
-365;PUSHM AX-DE;ED E3 3A
-386;POPM AX-DE;ED E3 7A
-366;PUSHM AX-HL;ED E3 3C
-387;POPM AX-HL;ED E3 7C
-367;PUSHM AX-IX;ED E3 3D
-388;POPM AX-IX;ED E3 7D
-368;PUSHM AX-IY;ED E3 3B
-389;POPM AX-IY;ED E3 7B
-369;PUSHM BC-BC;ED E3 00
-390;POPM BC-BC;ED E3 40
-370;PUSHM BC-DE;ED E3 02
-391;POPM BC-DE;ED E3 42
-371;PUSHM BC-HL;ED E3 04
-392;POPM BC-HL;ED E3 44
-372;PUSHM BC-IX;ED E3 05
-393;POPM BC-IX;ED E3 45
-373;PUSHM BC-IY;ED E3 03
-394;POPM BC-IY;ED E3 43
-374;PUSHM DE-DE;ED E3 12
-395;POPM DE-DE;ED E3 52
-375;PUSHM DE-HL;ED E3 14
-396;POPM DE-HL;ED E3 54
-376;PUSHM DE-IX;ED E3 15
-397;POPM DE-IX;ED E3 55
-377;PUSHM DE-IY;ED E3 13
-398;POPM DE-IY;ED E3 53
-378;PUSHM HL-HL;ED E3 24
-399;POPM HL-HL;ED E3 64
-379;PUSHM HL-IX;ED E3 25
-400;POPM HL-IX;ED E3 65
-380;PUSHM HL-IY;ED E3 23
-401;POPM HL-IY;ED E3 63
-381;PUSHM IX-IX;ED E3 2D
-402;POPM IX-IX;ED E3 6D
-382;PUSHM IX-IY;ED E3 2B
-403;POPM IX-IY;ED E3 6B
-383;PUSHM IY-IY;ED E3 1B
-404;POPM IY-IY;ED E3 5B
-405;LDW rr, (IX+rr’*2);ED F4 --
-406;LDW (IX+rr’*2), rr;ED F4 --
-407;LDW rr, (IY+rr’*2);ED F4 --
-408;LDW (IY+rr’*2), rr;ED F4 --
-409;LDL rr, (IX+rr’*4);ED F5 --
-410;LDL (IX+rr’*4), rr;ED F5 --
-411;LDL rr, (IY+rr’*4);ED F5 --
-412;LDL (IY+rr’*4), rr;ED F5 --
-416;ICINV (rr);ED CB --
-417;DCINV (rr);ED CB --
-418;CALLR nn;ED 08 nn nn
-419;LDIRL;ED 0F
-420;FILLL;ED 36
-421;EXADDL rr, (rr’);ED CB --
-422;DJNZL rr, nn;ED 2A -- nn nn
-423;MLTACW rr, rr’, rr’’;ED C2+ --
-424;MLTACL rr, rr’, rr’’;ED C2+ --
-425;LDAL rr, (xy+rr’);ED DB/EB --
-426;LDAL rr, (xy+rr’*4);ED DB/EB --
-440;LDW rr, (SP+rr’);ED CC --
-441;LDL rr, (SP+rr’);ED CC --
-442;LDW (SP+rr’), rr;ED CC --
-443;LDL (SP+rr’), rr;ED CC --
-444;LD r, (SP+rr);ED D3 --
-445;LD (SP+rr), r;ED D3 --
-446;LDAL rr, (SP+rr’);ED D3 --
-447;LDAL rr, (SP+rr’*4);ED D3 --
-448;LDW rr, (PC+rr’);ED CD --
-449;LDL rr, (PC+rr’);ED CD --
-450;LDW (PC+rr’), rr;ED CD --
-451;LDL (PC+rr’), rr;ED CD --
-452;LD r, (PC+rr);ED FB --
-453;LD (PC+rr), r;ED FB --
-454;LDAL rr, (PC+rr’);ED FB --
-455;LDAL rr, (PC+rr’*4);ED FB --
-433;LDW rr, (SP+dd);ED A7 -- -- --
-434;LDL rr, (SP+dd);ED A7 -- -- --
-435;LDW (SP+dd), rr;ED A7 -- -- --
-436;LDL (SP+dd), rr;ED A7 -- -- --
-437;LD r, (SP+dd);ED A7 -- -- --
-438;LD (SP+dd), r;ED A7 -- -- --
-439;LDAL rr, (SP+dd);ED A7 -- -- --
+304;MLTW rr, rr’, rr’’;ED 20 E0+ --
+305;MLTL rr, rr’, rr’’;ED 20 F0+ --
+306;LDW rr, (xy+rr’);ED 22 40 --
+307;LDL rr, (xy+rr’);ED 22 41 --
+308;LDW (xy+rr’), rr;ED 22 42 --
+309;LDL (xy+rr’), rr;ED 22 43 --
+310;LD r, (xy+rr);ED 22 44 --
+311;LD (xy+rr), r;ED 22 45 --
+312;LDW rr, (PC+dd);ED 22 28 -- .. ..
+313;LDL rr, (PC+dd);ED 22 29 -- .. ..
+314;LDW (PC+dd), rr;ED 22 2A -- .. ..
+315;LDL (PC+dd), rr;ED 22 2B -- .. ..
+316;LD r, (PC+dd);ED 22 2C -- .. ..
+317;LD (PC+dd), r;ED 22 2D -- .. ..
+318;LDAL rr, (PC+dd);ED 22 2E -- .. ..
+322;LDCYC rr;ED 23 0F --
+323;ADDW rr, rr’, nn;ED 21 00 -- .. ..
+324;ADDL rr, rr’, nn;ED 21 01 -- .. ..
+325;CPW rr, nn;ED 21 02 -- .. ..
+326;CPL rr, nn;ED 21 03 -- .. ..
+327;ANDW rr, rr’, nn;ED 21 04 -- .. ..
+328;ANDL rr, rr’, nn;ED 21 05 -- .. ..
+329;ORW rr, rr’, nn;ED 21 06 -- .. ..
+330;ORL rr, rr’, nn;ED 21 07 -- .. ..
+331;XORW rr, rr’, nn;ED 21 08 -- .. ..
+332;XORL rr, rr’, nn;ED 21 09 -- .. ..
+333;LDAL rr, (rr’+dd);ED 21 0A -- .. ..
+334;MLTL rr, rr’, nn;ED 21 0B -- .. ..
+351;CLDL NZ, rr, rr’;ED 21 40 --
+352;CLDL Z, rr, rr’;ED 21 41 --
+353;CLDL NC, rr, rr’;ED 21 42 --
+354;CLDL C, rr, rr’;ED 21 43 --
+355;CLDL PO, rr, rr’;ED 21 44 --
+356;CLDL PE, rr, rr’;ED 21 45 --
+357;CLDL P, rr, rr’;ED 21 46 --
+358;CLDL M, rr, rr’;ED 21 47 --
+359;LDZB rr, (rr’);ED 22 0C --
+361;LDZW rr, (rr’);ED 22 0D --
+363;PUSHM AX-AX;ED 22 70
+384;POPM AX-AX;ED 22 90
+364;PUSHM AX-BC;ED 22 71
+385;POPM AX-BC;ED 22 91
+365;PUSHM AX-DE;ED 22 72
+386;POPM AX-DE;ED 22 92
+366;PUSHM AX-HL;ED 22 73
+387;POPM AX-HL;ED 22 93
+367;PUSHM AX-IX;ED 22 74
+388;POPM AX-IX;ED 22 94
+368;PUSHM AX-IY;ED 22 75
+389;POPM AX-IY;ED 22 95
+369;PUSHM BC-BC;ED 22 76
+390;POPM BC-BC;ED 22 96
+370;PUSHM BC-DE;ED 22 77
+391;POPM BC-DE;ED 22 97
+371;PUSHM BC-HL;ED 22 78
+392;POPM BC-HL;ED 22 98
+372;PUSHM BC-IX;ED 22 79
+393;POPM BC-IX;ED 22 99
+373;PUSHM BC-IY;ED 22 7A
+394;POPM BC-IY;ED 22 9A
+374;PUSHM DE-DE;ED 22 7B
+395;POPM DE-DE;ED 22 9B
+375;PUSHM DE-HL;ED 22 7C
+396;POPM DE-HL;ED 22 9C
+376;PUSHM DE-IX;ED 22 7D
+397;POPM DE-IX;ED 22 9D
+377;PUSHM DE-IY;ED 22 7E
+398;POPM DE-IY;ED 22 9E
+378;PUSHM HL-HL;ED 22 7F
+399;POPM HL-HL;ED 22 9F
+379;PUSHM HL-IX;ED 22 80
+400;POPM HL-IX;ED 22 A0
+380;PUSHM HL-IY;ED 22 81
+401;POPM HL-IY;ED 22 A1
+381;PUSHM IX-IX;ED 22 82
+402;POPM IX-IX;ED 22 A2
+382;PUSHM IX-IY;ED 22 83
+403;POPM IX-IY;ED 22 A3
+383;PUSHM IY-IY;ED 22 84
+404;POPM IY-IY;ED 22 A4
+405;LDW rr, (IX+rr’*2);ED 22 60 --
+406;LDW (IX+rr’*2), rr;ED 22 61 --
+407;LDW rr, (IY+rr’*2);ED 22 62 --
+408;LDW (IY+rr’*2), rr;ED 22 63 --
+409;LDL rr, (IX+rr’*4);ED 22 64 --
+410;LDL (IX+rr’*4), rr;ED 22 65 --
+411;LDL rr, (IY+rr’*4);ED 22 66 --
+412;LDL (IY+rr’*4), rr;ED 22 67 --
+416;ICINV (rr);ED 23 0D --
+417;DCINV (rr);ED 23 0E --
+418;CALLR nn;ED 23 24 .. ..
+419;LDIRL;ED 22 13
+420;FILLL;ED 22 14
+421;EXADDL rr, (rr’);ED 22 10 --
+422;DJNZL rr, nn;ED 23 23 -- .. ..
+423;MLTACW rr, rr’, rr’’;ED 20 60+ --
+424;MLTACL rr, rr’, rr’’;ED 20 70+ --
+425;LDAL rr, (xy+rr’);ED 22 46 --
+426;LDAL rr, (xy+rr’*4);ED 22 47 --
+440;LDW rr, (SP+rr’);ED 22 50 --
+441;LDL rr, (SP+rr’);ED 22 51 --
+442;LDW (SP+rr’), rr;ED 22 52 --
+443;LDL (SP+rr’), rr;ED 22 53 --
+444;LD r, (SP+rr);ED 22 54 --
+445;LD (SP+rr), r;ED 22 55 --
+446;LDAL rr, (SP+rr’);ED 22 56 --
+447;LDAL rr, (SP+rr’*4);ED 22 57 --
+448;LDW rr, (PC+rr’);ED 22 58 --
+449;LDL rr, (PC+rr’);ED 22 59 --
+450;LDW (PC+rr’), rr;ED 22 5A --
+451;LDL (PC+rr’), rr;ED 22 5B --
+452;LD r, (PC+rr);ED 22 5C --
+453;LD (PC+rr), r;ED 22 5D --
+454;LDAL rr, (PC+rr’);ED 22 5E --
+455;LDAL rr, (PC+rr’*4);ED 22 5F --
+433;LDW rr, (SP+dd);ED 22 30 -- .. ..
+434;LDL rr, (SP+dd);ED 22 31 -- .. ..
+435;LDW (SP+dd), rr;ED 22 32 -- .. ..
+436;LDL (SP+dd), rr;ED 22 33 -- .. ..
+437;LD r, (SP+dd);ED 22 34 -- .. ..
+438;LD (SP+dd), r;ED 22 35 -- .. ..
+439;LDAL rr, (SP+dd);ED 22 36 -- .. ..
+456;LDW rr, (IY+rr’);ED 22 48 --
+457;LDL rr, (IY+rr’);ED 22 49 --
+458;LDW (IY+rr’), rr;ED 22 4A --
+459;LDL (IY+rr’), rr;ED 22 4B --
+460;LD r, (IY+rr);ED 22 4C --
+461;LD (IY+rr), r;ED 22 4D --
+462;LDAL rr, (IY+rr’);ED 22 4E --
+463;LDAL rr, (IY+rr’*4);ED 22 4F --
+464;LDL IX, rr;ED 22 B0 --
+465;LDL rr, IX;ED 22 B1 --
+466;LDL IX, nnnn;ED 22 B2 .. .. .. ..
+467;LDAL IX, (IX+rr);ED 22 B3 --
+468;LDL IY, rr;ED 22 B4 --
+469;LDL rr, IY;ED 22 B5 --
+470;LDL IY, nnnn;ED 22 B6 .. .. .. ..
+471;LDAL IY, (IY+rr);ED 22 B7 --
+472;LDL SP, rr;ED 22 B8 --
+473;LDL rr, SP;ED 22 B9 --
+474;LDL SP, nnnn;ED 22 BA .. .. .. ..
+475;LDAL SP, (SP+rr);ED 22 BB --

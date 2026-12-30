@@ -23,40 +23,42 @@ DONE:   jr DONE
         org 50h
 RESULT: dw 0
         org 80h
-start:  ldal ix,(pc+tab-($+5))  ; IX = tab (PC-relative address)
+start:  ldal r0,(pc+tab-($+6))  ; IX = tab (PC-relative address; REV15: through R0)
+        ldl ix,r0
         ldl bc,0                ; offset i*4
         ldl hl,0                ; sum
         ldl de,0                ; xor
-        ldl iy,1                ; product (low 32 bits)
+        ldl r1,1                ; product (low 32 bits)
 loop:   ldl ax,(ix+bc)          ; AX = tab[i]
         addl hl,hl,ax
         xorl de,de,ax
-        mltl iy,iy,ax
+        mltl r1,r1,ax
         ldl ax,4
         addl bc,bc,ax
         ldl ax,64
         cmpl bc,ax
         jr nz,loop
         subl ax,hl,de           ; AX = sum - xor
-        andl bc,ax,iy
+        andl bc,ax,r1
         orl bc,bc,de
-        adcl hl,bc,iy
+        adcl hl,bc,r1
         sbcl de,hl,ax          ; (REV14: was SBCW, removed; DE is overwritten below)
-        ldl (pc+tmp-($+5)),bc   ; PC-relative store, then read back through (IY+rr)
-        ldal iy,(pc+tmp-($+5))
+        ldl (pc+tmp-($+6)),bc   ; PC-relative store, then read back through (IY+rr)
+        ldal r2,(pc+tmp-($+6))
+        ldl iy,r2
         ldl de,2
         ld a,(iy+de)            ; byte 2 of tmp
         ld h,a                  ; high byte of HL
         ldl ax,1
         ld (iy+ax),l            ; byte 1 of tmp := L
         ldl de,(iy+ax)          ; DE = tmp bytes 1..4
-        ld b,(pc+tab-($+5))     ; first byte of tab into B
+        ld b,(pc+tab-($+6))     ; first byte of tab into B
         addw hl,hl,de
         addw hl,hl,bc
-        ld (pc+byt-($+5)),h
-        ld a,(pc+byt-($+5))
+        ld (pc+byt-($+6)),h
+        ld a,(pc+byt-($+6))
         ld l,a
-        ldw (pc+RESULT-($+5)),hl
+        ldw (pc+RESULT-($+6)),hl
         jp DONE
 tab:    dd 12345679h, 9ABCDEF1h, 0FEDCBA99h, 87654321h, 13579BDFh, 2468ACE1h, 0F0F0F0F3h, 0F0F0F0Fh
         dd 33333335h, 55555557h, 77777779h, 11111113h, 0DEADBEEFh, 0CAFEBABBh, 01234567h, 89ABCDEFh

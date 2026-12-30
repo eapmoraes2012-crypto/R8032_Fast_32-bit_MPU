@@ -218,6 +218,43 @@ out = [row for row in out if row[0] not in ('1', '31')]
 GONE14 = {319, 320, 321, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 360, 362, 413, 414, 415, 427, 428, 429, 430, 431, 432}   # REV14b: bit-unit instructions removed
 NEW14 = [x for x in NEW14 if x[0] not in GONE14]
 for i, mn, hx in NEW14: out.append([str(i), mn, hx] + [''] * (len(hdr) - 3))
+# ======================================================================= REV15: new format (nfmap.py)
+# All R8032 extensions move to ED pp op [dddd aaaa] [imm] (pp = 20h..25h); the ED second bytes they used are freed. Kept as they were:
+# the Z80 ED instructions, the R800 multiplications, the mini-FPU (and its reserved R8064 opcodes) and the prefixes (05, 0B, 0D, 0E).
+import nfmap, json
+KEEP = set(range(0x40, 0x80)) | {0xA0, 0xA1, 0xA2, 0xA3, 0xA8, 0xA9, 0xAA, 0xAB, 0xB0, 0xB1, 0xB2, 0xB3, 0xB8, 0xB9, 0xBA, 0xBB,
+        0xC1, 0xC9, 0xD1, 0xD9, 0xE1, 0xE9, 0xF9, 0xC3, 0xF3, 0x14, 0x80, 0x82, 0x92, 0xAF, 0xBC} | set(range(0x18, 0x20)) | set(range(0x88, 0x90)) | set(range(0x98, 0xA0))
+OLDLEN = {i: c2[i] & 15 for i in range(512)}
+for b in range(256):
+    if b not in KEEP: ra2[b] = 0
+used = {amb2[b] for b in KEEP if ra2[b] & 0x400}
+free_pages = [p_ for p_ in range(57) if p_ not in used]
+for i, src in list({456 + k: s_ for k, s_ in enumerate((306, 307, 308, 309, 310, 311, 425, 426))}.items()) + \
+              [(464 + 4 * k + j, s_) for k in range(3) for j, s_ in enumerate((89, 89, 88, 425))]:
+    assert c2[i] == 0, i
+    c2[i] = c2[src]; cb2[i] = cb2[src]
+SHIFT = {}
+for k, pp in enumerate(nfmap.PAGES):
+    pg = free_pages[k]; rb2[pg * 256:(pg + 1) * 256] = [0] * 256
+    assert ra2[pp] == 0, hex(pp); ra2[pp] = 0x400; amb2[pp] = pg
+for i in nfmap.NF:
+    pp, op, kind, ln = nfmap.NF[i]
+    for (p2, b3) in nfmap.ops(i):
+        e = amb2[p2] * 256 + b3; assert rb2[e] == 0, (i, hex(b3)); rb2[e] = i
+    SHIFT[i] = ln - OLDLEN[i] if i < 456 else 0
+    c2[i] = (c2[i] & ~15) | ln; cb2[i] = (cb2[i] & ~15 & ~(1 << 28)) | ln
+json.dump(SHIFT, open('nf_shift.json', 'w'))
+hxmap = {}
+for i, (pp, op, kind, ln) in nfmap.NF.items():
+    hxmap[str(i)] = 'ED %02X %02X%s' % (pp, op, '+' if kind != 'O' else '') + (' --' if nfmap.has_b4(i) else '') + ' ..' * (ln - 3 - nfmap.has_b4(i))
+for r in out:
+    if r[0] in hxmap: r[2] = hxmap[r[0]]
+NMXY = ['IX', 'IY', 'SP']
+for k, nm in enumerate(('LDW rr, (IY+rr’)', 'LDL rr, (IY+rr’)', 'LDW (IY+rr’), rr', 'LDL (IY+rr’), rr', 'LD r, (IY+rr)', 'LD (IY+rr), r', 'LDAL rr, (IY+rr’)', 'LDAL rr, (IY+rr’*4)')):
+    out.append([str(456 + k), nm, hxmap[str(456 + k)]] + [''] * (len(hdr) - 3))
+for k, x in enumerate(NMXY):
+    for j, nm in enumerate(('LDL %s, rr' % x, 'LDL rr, %s' % x, 'LDL %s, nnnn' % x, 'LDAL %s, (%s+rr)' % (x, x))):
+        out.append([str(464 + 4 * k + j), nm, hxmap[str(464 + 4 * k + j)]] + [''] * (len(hdr) - 3))
 open('amb_idx.mem', 'w').write('\n'.join('%02X' % x for x in amb2) + '\n')
 w = lambda f, v, fmt: open(f, 'w').write('\n'.join(fmt % x for x in v) + '\n')
 w('rom_ed_a.mem', ra2, '%03X'); w('rom_ed_b.mem', rb2, '%03X'); w('ctrl.mem', c2, '%08x'); w('ctrl_b.mem', cb2, '%08x')

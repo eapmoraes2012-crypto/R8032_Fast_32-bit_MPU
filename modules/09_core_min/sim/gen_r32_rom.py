@@ -24,8 +24,13 @@ FPU_IDS = {41, 44, 45, 46, 47, 48, 49, 50, 52, 55, 56, 57, 58, 59, 60, 61, 64, 6
 def aplica(uops, livre):
     """adds the R8032 integer instructions; 'livre' = 1st free chain entry; returns the new 1st free entry"""
     nextfree = [livre]; memo = {}
+    import json, os
+    SHIFT = {int(k): v for k, v in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'nf_shift.json'))).items()}
+    BITIDS = {126, 127, 128, 129, 130, 131, 163, 164, 166, 167}   # REV15: the bit number stays in the op byte (offset 2); I/O: ioff = byte lane
     def chain(i, ulist):
         if i in FPU_IDS: return                                  # REV12h: not in the mini-FPU
+        if SHIFT.get(i) and i not in BITIDS:                     # REV15 new format: the immediates move by the extra bytes (prefix + register byte)
+            ulist = [dict(k, ioff=k['ioff'] + SHIFT[i]) if 'ioff' in k else k for k in ulist]
         nxt = None
         for k in reversed(ulist[1:]):
             k = dict(k)
@@ -64,14 +69,16 @@ def aplica(uops, livre):
     # ---- REV13: (xy+rr) addressing, xy = IX / IY in b2[5:3] (source B), rr in b3[5:3]: TMP := rr + xy, then the access through TMP.
     #      Data register in b3[2:0] (8-bit forms: Z80 r code). 8-bit load: into T2, then into r through the ALU (high byte of B/D/H). ----
     PCI = 31                                      # REV13: register-file index 31 reads as the PC of the next instruction (r8032_core_min.v)
-    EAX = dict(alu=ADD, aF=1, fpos=0, bF=1, bb2=1, wren=1, dI=TMP, sz=FULL)                                      # TMP := b3[5:3] + b2[5:3]
+    # REV15: the base is fixed by the id (IX: 306..311, 425, 426; IY: 456..463): index rr in P1 (b4[7:4]), data register in P0 (b4[3:0])
     TOR8 = dict(alu=ADD, aI=ZERO, bI=T2, wren=1, sz=0, r8=1, fpos=0)                                             # r (b3[2:0]) := T2[7:0]
-    for s, ild, ist in (('W', 306, 308), ('L', 307, 309)):
-        z = SZ[s]
-        chain(ild, [EAX, dict(rd=1, aI=TMP, immz=1, wren=1, sz=z, dF=1, fpos=0)])                                # LDx rr, (xy+rr')
-        chain(ist, [EAX, dict(wr=1, aI=TMP, immz=1, bF=1, sz=z)])                                                 # LDx (xy+rr'), rr
-    chain(310, [EAX, dict(rd=1, aI=TMP, immz=1, wren=1, sz=0, r8=1, fpos=0)])                                    # LD r, (xy+rr)  (REV14: loaded straight into r)
-    chain(311, [EAX, dict(wr=1, aI=TMP, immz=1, bF=1, r8b=1, sz=0)])                                             # LD (xy+rr), r
+    for xr, ids in ((IX, (306, 307, 308, 309, 310, 311)), (IY, (456, 457, 458, 459, 460, 461))):
+        EAX = dict(alu=ADD, aF=1, fpos=0, bI=xr, wren=1, dI=TMP, sz=FULL)                                        # TMP := rr + xy
+        for s, ild, ist in (('W', ids[0], ids[2]), ('L', ids[1], ids[3])):
+            z = SZ[s]
+            chain(ild, [EAX, dict(rd=1, aI=TMP, immz=1, wren=1, sz=z, dF=1, fpos=0)])                            # LDx rr, (xy+rr')
+            chain(ist, [EAX, dict(wr=1, aI=TMP, immz=1, bF=1, sz=z)])                                             # LDx (xy+rr'), rr
+        chain(ids[4], [EAX, dict(rd=1, aI=TMP, immz=1, wren=1, sz=0, r8=1, fpos=0)])                             # LD r, (xy+rr)  (REV14: loaded straight into r)
+        chain(ids[5], [EAX, dict(wr=1, aI=TMP, immz=1, bF=1, r8b=1, sz=0)])                                      # LD (xy+rr), r
     # ---- REV13: (PC+dd) addressing: address = PC of the next instruction + dd (signed 16 bits at offset 3); data register in b3[2:0] ----
     PE = dict(aI=PCI, ioff=3, isz=1, sext=1)
     for s, ild, ist in (('W', 312, 314), ('L', 313, 315)):
@@ -123,8 +130,16 @@ def aplica(uops, livre):
     chain(422, [dict(alu=DEC, wren=1, aD=1, sz=FULL, tzw=1, **D0), dict(br=1, cond=2, condx=1, rel=1, ioff=3, isz=1, sext=1)])   # DJNZL r, nn
     for i, z in ((423, 1), (424, 2)):                                                  # MACW / MACL d, a, b: d := d + low(a * b)
         chain(i, [dict(mdu=1, alu=4, aF=1, fpos=1, bF=1, bb2=1, wren=1, dI=T2, sz=z, zx=1), dict(alu=ADD, aD=1, bI=T2, wren=1, fwe=1, sz=z, **D1)])
-    chain(425, [dict(alu=ADD, aF=1, fpos=0, bF=1, bb2=1, wren=1, sz=FULL, dF=1)])                                # LEAL d, (xy+rr)
-    chain(426, [SH1, SH2, dict(alu=ADD, aI=T2, bF=1, bb2=1, wren=1, sz=FULL, dF=1, fpos=0)])                     # LEAL d, (xy+rr*4)
+    for xr, (i1, i4) in ((IX, (425, 426)), (IY, (462, 463))):
+        chain(i1, [dict(alu=ADD, aF=1, fpos=0, bI=xr, wren=1, sz=FULL, dF=1)])                                   # LDAL d, (xy+rr)
+        chain(i4, [SH1, SH2, dict(alu=ADD, aI=T2, bI=xr, wren=1, sz=FULL, dF=1, fpos=0)])                        # LDAL d, (xy+rr*4)
+    # REV15: moves between the 16 registers and IX / IY / SP (464 + 4k: LDL xy,a / LDL d,xy / LDL xy,n32 / LDAL xy,(xy+a))
+    for k, xr in enumerate((IX, IY, SP)):
+        b = 464 + 4 * k
+        chain(b,     [dict(aF=1, fpos=1, wren=1, dI=xr, sz=FULL, **MOV)])                                         # LDL xy, a      (a = P0)
+        chain(b + 1, [dict(aI=xr, wren=1, sz=FULL, **MOV, **D1)])                                                 # LDL d, xy      (d = P1)
+        chain(b + 2, [dict(alu=ADD, use_imm=1, aI=ZERO, ioff=3, isz=2, wren=1, dI=xr, sz=FULL)])                  # LDL xy, n32    (ED 22 op n32)
+        chain(b + 3, [dict(alu=ADD, aI=xr, bF=1, wren=1, dI=xr, sz=FULL)])                                        # LDAL xy, (xy+a): xy := xy + a, no flags
     # ---- REV14f: (SP+dd) (as (PC+dd) with SP), (SP+rr) (as (xy+rr) with SP), (PC+rr) (PC is read only on port A: one more uop) ----
     SE = dict(aI=SP, ioff=3, isz=1, sext=1)
     for s_, ild, ist in (('W', 433, 435), ('L', 434, 436)):
@@ -204,7 +219,7 @@ def aplica(uops, livre):
     # ---- control registers, TLB, swap and compare-and-swap ----
     chain(180, [dict(aF=1, fpos=1, crd=1, crk=1, wren=1, sz=FULL, priv=1, **MOV)])                                        # LDCR kk,rr : CR[kk] := rr
     chain(181, [dict(cra=1, crk=1, dF=1, fpos=0, wren=1, sz=FULL, priv=1, **MOV)])                                        # STCR rr,kk : rr := CR[kk]
-    chain(186, [dict(alu=ADD, aI=ZERO, bF=1, bb2=1, wren=1, dI=48, sz=FULL, priv=1)])                                     # PGINV (uu) : TLB flush by address (= write CR16)
+    chain(186, [dict(alu=ADD, aI=ZERO, bF=1, wren=1, dI=48, sz=FULL, priv=1)])                                     # PGINV (uu) : TLB flush by address (= write CR16)
     z = 2
     chain(187, [dict(aF=1, fpos=0, wren=1, dI=T2, sz=FULL, **MOV), dict(rd=1, aF=1, fpos=1, immz=1, wren=1, dI=TMP, sz=z, zx=1),   # XCHGL rr,(rr')
                dict(wr=1, aF=1, fpos=1, immz=1, bI=T2, sz=z), dict(aI=TMP, wren=1, sz=z, **MOV, **D1)])
@@ -217,7 +232,7 @@ def aplica(uops, livre):
     chain(293, [dict(alu=ADD, use_imm=1, immz=1, wren=1, crd=1, aI=AX, sz=FULL, priv=1)])                         # MTCR n (ED 0C n): CR[n] := AX
     chain(182, [dict(scall=1)])                                                                                   # SCALL n: exception cause 5, CR12 = n, EPC = next instruction
     chain(183, [dict(alu=SHR, aI=CR18, wren=1, dI=CR18, sz=FULL, priv=1), dict(br=1, cond=0, aI=CR13, immz=1, misc=3)])   # SYSRT: mode := previous; IFF1 := IFF2; PC := EPC
-    chain(175, [dict(alu=INC, aI=ZERO, wren=1, dI=CR18, sz=FULL, priv=1), dict(br=1, cond=0, ju=1, immz=1)])      # JP USER,(uu): mode := user; PC := uu
+    chain(175, [dict(alu=INC, aI=ZERO, wren=1, dI=CR18, sz=FULL, priv=1), dict(br=1, cond=0, aF=1, fpos=1, immz=1)])   # JP USER,(a): mode := user; PC := a (REV15: P0)
     chain(176, [dict(alu=AND, use_imm=1, immsel=3, ioff=1, aI=CR14, wren=1, dI=TMP, sz=FULL, priv=1),             # PROT 0 / PROT 1 (ED 00 / ED 01): turns the MMU off / on
                 dict(alu=ADD, use_imm=1, aI=ZERO, ioff=1, isz=0, wren=1, dI=T2, sz=FULL), dict(alu=OR, aI=TMP, bI=T2, wren=1, dI=CR14, sz=FULL)])   #   (CR14 bit 0 := bit 0 of the opcode)
     Z0 = lambda d: dict(aI=ZERO, wren=1, dI=d, sz=FULL, **MOV)

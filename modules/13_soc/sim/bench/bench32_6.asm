@@ -23,16 +23,17 @@ RESULT: dw 0
         org 80h
 start:
 
-        ldl ix,0
+        ldl r0,0
         ldl bc,1234h
-        ldl iy,0ABCh
+        ldl r1,0ABCh
         xor a                   ; 256 products
 p_lp:   ld h,b
         ld l,c
-        mltuw hl,iy             ; DE:HL = HL * IY (low 16 bits in HL)
-        addw ix,hl
+        mltuw hl,r1             ; DE:HL = HL * R1 (low 16 bits in HL)
+        addw r0,hl
         inc bc
         dec a
         jr nz,p_lp
-        ld (RESULT),ix
+        ldw hl,r0
+        ld (RESULT),hl
         jp DONE

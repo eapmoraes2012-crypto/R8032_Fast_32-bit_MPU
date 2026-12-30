@@ -49,12 +49,13 @@ b_ok:   djnz b_in
         ldl ix,1000h            ; checksum = sum of data[i] * (i+1), hardware multiply
         ld b,64
         ld e,0
-        ldl iy,0
+        ldl r1,0
 b_ck:   inc e
         ld a,(ix+0)
         mltub e                 ; HL = A * E
-        addw iy,hl
-        incl ix
+        addw r1,hl
+        inc ix
         djnz b_ck
-        ld (RESULT),iy
+        ldw hl,r1
+        ld (RESULT),hl
         jp DONE

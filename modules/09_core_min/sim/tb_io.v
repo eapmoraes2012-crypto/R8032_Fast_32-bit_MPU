@@ -28,7 +28,7 @@ module tb_io;
     endtask
     reg [7:0] sf [0:3]; reg [3:0] gs = 0;
     `define SNAPF(N, PCX) always @(posedge clk) if (dut.issue && !dut.seq && dut.dpc[15:0] == PCX && !gs[N]) begin gs[N] <= 1; sf[N] <= dut.fl; end
-    `SNAPF(0, 16'd29) `SNAPF(1, 16'd31) `SNAPF(2, 16'd33) `SNAPF(3, 16'd35)
+    `SNAPF(0, 16'd32) `SNAPF(1, 16'd34) `SNAPF(2, 16'd36) `SNAPF(3, 16'd38)   // REV15: LDW is 6 bytes
     initial begin
         repeat (4) @(posedge clk); rst = 0; @(posedge clk); #1 dut.fl = 8'h01;
         repeat (12000) @(posedge clk);

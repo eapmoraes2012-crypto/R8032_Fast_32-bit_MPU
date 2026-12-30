@@ -61,6 +61,8 @@ C_IDXRS equ 29                  ; REV14f: (SP+rr)
 C_IDXRP equ 30                  ; REV14f: (PC+rr)
 C_IDXRS4 equ 31                 ; REV14f: (SP+rr*4)
 C_IDXRP4 equ 32                 ; REV14f: (PC+rr*4)
+C_IDXDX equ 33                  ; REV15: (IX+dd) of the new format
+C_IDXDY equ 34                  ; REV15: (IY+dd)
 ; operand kinds
 K_KW    equ 0
 K_IND   equ 1
@@ -2106,6 +2108,7 @@ clstab: dw cl_kw,cl_ind,cl_r8,cl_xh,cl_ss,cl_qq,cl_xy,cl_rr,cl_indrr,cl_u4
         dw cl_cc,cl_imm,cl_mem,cl_rel,cl_idx,cl_idx,cl_bit,cl_st,cl_rst,cl_val
         dw cl_idxrx,cl_idxry,cl_idxpc,cl_idxsx2,cl_idxsy2,cl_idxsx4,cl_idxsy4
         dw cl_idxsp,cl_idxrs,cl_idxrp,cl_idxrs4,cl_idxrp4
+        dw cl_idxdx,cl_idxdy
 
 ; class routines: IX = operand, (parg), (attrp), (opn). Z = ok, NZ = no
 nomatch: or 1
@@ -2349,6 +2352,12 @@ cx_ok:  ld a,(ix+1)
 ; REV13: (PC+dd) / (PC); REV14f: (SP+dd) / (SP)
 cl_idxsp:
         ld c,KW_SP
+        jr cp_0
+cl_idxdx:                       ; REV15: (IX+dd) / (IX)
+        ld c,KW_IX
+        jr cp_0
+cl_idxdy:                       ; REV15: (IY+dd) / (IY)
+        ld c,KW_IY
         jr cp_0
 cl_idxpc:
         ld c,KW_PC

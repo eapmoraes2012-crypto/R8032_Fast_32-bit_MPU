@@ -1,5 +1,5 @@
 `timescale 1ns/1ps
-// bank prefix test: shadow (ED 0B), N0-N3 (ED 0E), N4-N7 (ED 0D) and illegal ones
+// REV15 16-register test: AX'..HL' and R0..R7 reached directly by the NF register codes (replaces the bank-prefix test)
 module tb_bank;
     reg clk = 0, rst = 1, irq = 0; always #5 clk = ~clk;
     wire i_req, d_req, d_we; wire [31:0] i_addr, d_addr, d_wdata, dbg_pc; wire [1:0] d_size; wire [7:0] dbg_f; wire dbg_sig;
@@ -21,16 +21,16 @@ module tb_bank;
     initial begin
         repeat (4) @(posedge clk); rst = 0;
         repeat (1500) @(posedge clk);
-        chk("BC (normal)",   dut.u_rf1.mem_a[1],  64'hBEEF);
-        chk("BC' (ED 0B)",   dut.u_rf1.mem_a[6],  64'h5678);
-        chk("N1 (ED 0E DE)", dut.u_rf1.mem_a[17], 64'hABCD);
-        chk("N6 (ED 0D HL)", dut.u_rf1.mem_a[22], 64'h2211);
-        chk("N3 (LDL AX)",   dut.u_rf1.mem_a[19], 64'h55667788);
-        chk("N0 intact",    dut.u_rf1.mem_a[16], 64'd0);
-        chk("IY illegal",     dut.u_rf1.mem_a[10], 64'd0);
-        chk("DE normal",     dut.u_rf1.mem_a[2],  64'd0);
+        chk("BC (code 1)",        dut.u_rf1.mem_a[1],  64'hBEEF);
+        chk("BC' (code 5, EXX->7777)", dut.u_rf1.mem_a[6],  64'h7777);
+        chk("R1 (code 9)",        dut.u_rf1.mem_a[17], 64'hABCD);
+        chk("R6 (code 14)",       dut.u_rf1.mem_a[22], 64'h2211);
+        chk("R3 (LDL code 11)",   dut.u_rf1.mem_a[19], 64'h55667788);
+        chk("HL' = LDW HL',R3",   dut.u_rf1.mem_a[8],  64'h7788);
+        chk("R0 intact",          dut.u_rf1.mem_a[16], 64'd0);
+        chk("DE intact",          dut.u_rf1.mem_a[2],  64'd0);
         $display("pc=%h errors=%0d", dbg_pc, errs);
-        if (errs == 0) $display("RESULT: BANKS OK"); else $display("RESULT: %0d ERRORS", errs);
+        if (errs == 0) $display("RESULT: BANKS OK (16 registers)"); else $display("RESULT: %0d ERRORS", errs);
         $finish;
     end
 endmodule

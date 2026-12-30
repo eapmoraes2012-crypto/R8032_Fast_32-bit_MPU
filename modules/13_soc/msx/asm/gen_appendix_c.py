@@ -18,13 +18,13 @@ for mn, ops, tpl, o in FORMS:
 def enc(t):
     out = []
     for it in t.split():
-        if it == 'E': out.append('[pfx] ED')
-        elif not re.fullmatch(r'[IRD]\d:\d|P\d', it): out.append(it.replace('|1<<3', '+op1<<3').replace('|2<<3', '+op2<<3').replace('|3<<3', '+op3<<3').replace('|1', '+op1').replace('|2', '+op2').replace('|3', '+op3'))
+        if it == 'E': out.append('ED')
+        elif not re.fullmatch(r'[IRD]\d:\d|P\d', it): out.append(it.replace('|1<<4', '+op1<<4').replace('|2<<4', '+op2<<4').replace('|3<<4', '+op3<<4').replace('|1<<3', '+op1<<3').replace('|2<<3', '+op2<<3').replace('|3<<3', '+op3<<3').replace('|1', '+op1').replace('|2', '+op2').replace('|3', '+op3'))
         elif it.startswith('I'): out.append('imm%d' % (8 * int(it.split(':')[1])))
         elif it.startswith('R'): out.append('rel%d' % (8 * int(it.split(':')[1])))
         elif it.startswith('D'): out.append('disp%d' % (8 * int(it.split(':')[1])))
         elif it.startswith('P'): out.append('DD/FD')
-        else: out.append(it.replace('|1<<3', '+op1<<3').replace('|2<<3', '+op2<<3').replace('|1', '+op1').replace('|2', '+op2').replace('|3', '+op3'))
+        else: out.append(it.replace('|1<<4', '+op1<<4').replace('|2<<4', '+op2<<4').replace('|3<<4', '+op3<<4').replace('|1<<3', '+op1<<3').replace('|2<<3', '+op2<<3').replace('|1', '+op1').replace('|2', '+op2').replace('|3', '+op3'))
     return ' '.join(out)
 rows = []; base = 0
 for f in COMPILED:
@@ -39,18 +39,18 @@ L = ['# R8032 — Datasheet — Appendix C: complete list of the ED-page extensi
      'R8032 decode ROMs of the RTL (every form decodes to the listed id and length; every ROM encoding is produced by some form).', '',
      '- **%d extension forms** (%d mnemonics) are listed below; the assembler also accepts **%d Z80 / R800 base forms** (identical to sjasmplus).' %
      (len(rows), len(set(r[0] for r in rows)), base),
-     '- Operand codes: `rr` = BC 000, DE 010, IY 011, HL 100, IX 101, AX 111 (bank prefixes ED 0B / 0E / 0D give BC\'.. / N0..N3 / N4..N7);',
+     '- REV15 format: `ED pp op [dddd aaaa] [immediate]` (pages ED 20~25, datasheet section 5.1). Operand codes (4 bits): `rr` = AX 0, BC 1, DE 2, HL 3, AX\' 4, BC\' 5, DE\' 6, HL\' 7, R0..R7 8..15',
+     '  (codes 0~7 follow EXX / EX AF,AF\'; IX, IY, SP only as bases and in the LDL / LDAL moves); in the register byte `+op1<<4` = destination nibble, `+opN` = low nibble;',
      '  `r` = Z80 8-bit register; `cc` = NZ Z NC C PO PE P M; `b4`/`b5` = bit number; `k5` = control register; `u4` = BC DE HL AX.',
-     '- Encoding: `+op1<<3` = code of operand 1 shifted 3 bits into the byte, `imm16/imm32` = little-endian immediate,',
-     '  `disp16` = signed 16-bit displacement, `rel16` = 16-bit relative offset from the next instruction, `[pfx]` = optional bank prefix.',
-     '- Length in bytes without a bank prefix (+1 with it). `id` = instruction number (`09_core_min/sim/instr_ids.csv`).',
+     '- Encoding: `imm16/imm32` = little-endian immediate, `disp16` = signed 16-bit displacement, `rel16` = 16-bit relative offset from the next instruction.',
+     '- Length in bytes (there are no bank prefixes in REV15). `id` = instruction number (`09_core_min/sim/instr_ids.csv`).',
      '- The mini-FPU instructions (REV12h, MSX BCD doubles) are listed only in section 5.2 of the datasheet; the FPU opcodes of the R8064 it does not have are reserved ids (below).', '',
      '| Mnemonic | Operands | Encoding | Bytes | id | Instruction |', '| --- | --- | --- | --- | --- | --- |']
 for mn, ops, e, ln, i in rows:
     L.append('| %s | %s | %s | %d | %d | %s |' % (mn, ops.replace('|', '\\|') or '—', e, ln, i, names.get(i, '').replace('|', '\\|')))
 L += ['', '## Reserved instruction ids', '',
       'The Q-size (64-bit) ids, WAKE (removed in REV7b: the R8032 is single-core) and the FPU instructions the REV12h mini-FPU does not have. They decode as undefined ED opcodes: a 2-byte NOP with CR14.TE = 0, or the cause-7 exception (CR12 = 0) with TE = 1.',
-      'REV14c: the Q forms are reserved through the **Q prefix ED 05** (`ED 05 xx ...` = Q form of `ED xx ...`, R8064 only), so their old single opcodes (ED 2B, 34, 39) and WAKE (ED 23) are free ED opcodes; the FPU opcodes stay reserved (datasheet section 5.1).', '',
+      'The Q forms are reserved through the **Q prefix ED 05** (REV15: `ED 05 pp op ...` = Q form of the NF instruction `ED pp op ...`, R8064 only); the FPU opcodes stay reserved (datasheet section 5.1).', '',
       '| id | Group | Reserved form |', '| --- | --- | --- |']
 for l in open(os.path.join(SIM9, 'removed_ids.txt')).read().split('\n')[1:]:
     if l.strip():

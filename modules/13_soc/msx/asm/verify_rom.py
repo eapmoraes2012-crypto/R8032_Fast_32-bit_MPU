@@ -21,7 +21,7 @@ for f in COMPILED:
     for k in var:
         if f.pats[k - 1][1] == 0: bad('no valid code for operand', k, f.mn, f.src)
     if var and not f.cartesian: bad('operand codes not independent', f.mn, f.src)
-    lists = [[c for c in range(8) if f.pats[k - 1][1] >> c & 1] for k in var]
+    lists = [[c for c in range(16) if f.pats[k - 1][1] >> c & 1] for k in var]
     # bit / CR numbers also go into b3: test their whole range
     bits = [k for k, p in enumerate(f.pats, 1) if p[0] == C_BIT and any(it[0] == 'F' and any(x[0] == k for x in it[2]) for it in f.tpl)]
     lists += [list(range(f.pats[k - 1][1] + 1)) for k in bits]

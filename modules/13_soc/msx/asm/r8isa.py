@@ -30,12 +30,13 @@ for n, c in R8.items(): kw(n, r8=c)
 KW['C']['cc'] = 3
 kw('I'); kw('R'); kw('F')
 kw('IXH', xh=(0xDD, 4)); kw('IXL', xh=(0xDD, 5)); kw('IYH', xh=(0xFD, 4)); kw('IYL', xh=(0xFD, 5))
-kw('BC LBC', rr=0, z16=0, qq=0, u4=0); kw('DE LDE', rr=2, z16=1, qq=1, u4=1); kw('HL LHL', rr=4, z16=2, qq=2, u4=2)
+# REV15: 'rr' = 4-bit register code of the new-format extensions: AX 0, BC 1, DE 2, HL 3, AX' 4, BC' 5, DE' 6, HL' 7, R0..R7 8..15
+# (R0..R7 = the former bank registers N0..N7, names kept as aliases). IX and IY are not 'rr' registers any more (only bases / xy).
+kw('BC LBC', rr=1, z16=0, qq=0, u4=0); kw('DE LDE', rr=2, z16=1, qq=1, u4=1); kw('HL LHL', rr=3, z16=2, qq=2, u4=2)
 kw('SP LSP', z16=3); kw('AF', qq=3); kw("AF'")
-kw('IX LIX', rr=5, xy=0xDD); kw('IY LIY', rr=3, xy=0xFD); kw('AX LAX', rr=7, u4=3)
-for i, (c, z) in enumerate(((0, 0), (2, 1), (4, 2), (7, None))):
-    kw('N%d' % i, rr=c, z16=z, bank=1); kw('N%d' % (i + 4), rr=c, z16=z, bank=2)
-kw("BC'", rr=0, z16=0, bank=3); kw("DE'", rr=2, z16=1, bank=3); kw("HL'", rr=4, z16=2, bank=3); kw("AX'", rr=7, bank=3)
+kw('IX LIX', xy=0xDD); kw('IY LIY', xy=0xFD); kw('AX LAX', rr=0, u4=3)
+for i in range(8): kw('R%d N%d' % (i, i), rr=8 + i)
+kw("BC'", rr=5); kw("DE'", rr=6); kw("HL'", rr=7); kw("AX'", rr=4)
 for n, c in dict(NZ=0, Z=1, NC=2, PO=4, PE=5, P=6, M=7).items(): kw(n, cc=c)
 kw('DE:AX DX:AX'); kw('LDE:LAX'); kw('PC'); kw('USER'); kw('AL'); kw('ON'); kw('OFF')
 for i in range(8): kw('ST%d' % i, st=i)       # REV12h: mini-FPU stack registers
@@ -175,7 +176,7 @@ X('JRW', 'ee', 'E 2D R1:2', 134); X('JRW', 'cc,ee', 'E 2A 01|1<<3 R2:2', 133); X
 X('JPL', 'n32', 'E 2C I1:4', 138); X('JPL', 'cc,n32', 'E 2A 81|1<<3 I2:4', 137); X('JPL', '(rr)', 'E 2A 41|1<<3', 135); X('JPL', 'cc,(rr)', 'E 2A 00|1<<3|2', 136)
 X('CALLL', 'n32', 'E 35 I1:4', 118); X('CALLL', '(rr)', 'E 37 08|1', 116); X('CALLL', 'cc,(rr)', 'E 37 C0|1<<3|2', 117)
 X('RETL', '', 'E 04', 124); X('RETL', 'cc', 'E 03 40|1<<3', 122)
-X('JP', 'USER,(u4)', 'E B4|2', 175)
+X('JP', 'USER,(rr)', 'E B4|2', 175)
 # I/O by size on port (C)
 for (s, L), (i_, o_) in zip(SZ, ((163, 166), (164, 167))):
     X('IN' + L, 'rr,(C)', 'E 27 %02X|1<<3' % (s << 6 | 1), i_); X('OUT' + L, '(C),rr', 'E 27 %02X|2<<3' % (s << 6 | 6), o_)
@@ -191,7 +192,7 @@ X('RESET', '', 'E 25', 177); X('STDBY', '', 'E 24', 178); X('FLUSH', '', 'E 94',
 X('SVCTX', '(rr)', 'E AE 08|1', 191); X('LDCTX', '(rr)', 'E AE 48|1', 192)
 # REV12h: mini-FPU (MSX BCD doubles, 14 digits; same encodings as the R8064: such a program runs unchanged there). Only the instructions the
 # mini-FPU has; the other FPU opcodes are undefined ED opcodes in the R8032 (the R8064 assembler has them)
-X('FSAVE', '(rr)', 'E AF 08|1', 193); X('FRSTR', '(rr)', 'E AF 48|1', 194)
+for nm, c in (('BC', 0), ('DE', 2), ('HL', 4), ('AX', 7)): X('FSAVE', '(%s)' % nm, 'E AF %02X' % (0x08 | c), 193); X('FRSTR', '(%s)' % nm, 'E AF %02X' % (0x48 | c), 194)
 for m, c, i in (('FCOPP', '80', 40), ('FINIT', '82', 43), ('FLDZ', '92', 51), ('FSTSW', '14', 62)):
     X(m, '', 'E ' + c, i)
 X('FCOPP', 'ST0,ST1', 'E 80', 40)
@@ -239,3 +240,62 @@ X('ICINV', '(rr)', 'E CB C8|1', 416); X('DCINV', '(rr)', 'E CB F0|1', 417)
 X('CALLR', 'ee', 'E 08 R1:2', 418); X('LDIRL', '', 'E 0F', 419); X('FILLL', '', 'E 36', 420)
 X('EXADDL', 'rr,(rr)', 'E CB 40|1<<3|2', 421); X('DJNZL', 'rr,ee', 'E 2A C0|1 R2:2', 422)
 X('MLTACW', 'rr,rr,rr', 'E C2|3<<3 00|1<<3|2', 423); X('MLTACL', 'rr,rr,rr', 'E C2|3<<3 80|1<<3|2', 424)
+
+# ======================================================================= REV15: new format (09_core_min/sim/nfmap.py)
+# Every extension above is rewritten from its REV14 template into  ED pp op [P1 P0] [immediates]: the fields of the old 3rd byte go to
+# the register byte (shift 3 -> 4, shift 0 -> 0), the field of the old 2nd byte (3rd register of the ALU) to op[3:0]; BIT: the bit number
+# stays in op[7:3]; LDCR / STCR / MFCR / MTCR: the control register in op[4:0]. (qxy+dd) splits into (IX+dd) / (IY+dd) (one id each).
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', '..', '..', '09_core_min', 'sim'))
+import nfmap as _nf
+_IYID = {306: 456, 307: 457, 308: 458, 309: 459, 310: 460, 311: 461, 425: 462, 426: 463, 68: 70, 69: 71, 73: 74, 80: 82, 81: 83, 85: 86}
+def _fields(item):
+    parts = item.split('|'); return int(parts[0], 16), [(int((x.split('<<') + ['0'])[0]), int((x.split('<<') + ['0'])[1])) for x in parts[1:]]
+def _fmt(v, f): return '%02X' % v + ''.join('|%d' % k + ('<<%d' % sh if sh else '') for k, sh in f)
+def _nf_form(mn, ops, tpl, o):
+    i = o['id']; t = list(tpl)
+    if i in (175, 186, 292, 293):                                          # register in P0 / control register in op
+        t2 = {175: 'ED 23 09 00|2', 186: 'ED 23 0A 00|1', 292: 'ED 25 40|1', 293: 'ED 25 60|1'}[i]
+        return [(mn, ops, t2.split(), dict(o))]
+    assert t[0] == 'E', (mn, tpl)
+    out = []
+    bases = [None]
+    if any('(qxy+dd)' == x for x in ops): bases = ['IX', 'IY']
+    for bx in bases:
+        k = 1; t1 = t[1:]
+        hadp = any(len(x) == 2 and x[0] == 'P' and x[1].isdigit() for x in t1)
+        t1 = [x for x in t1 if not (len(x) == 2 and x[0] == 'P' and x[1].isdigit())]      # DD/FD prefix of (qxy+dd): the base is in the id
+        if hadp: t1 = ['00'] + t1                                          # (the prefix was the 2nd byte: the fields are in the next one)
+        ops2 = [('(%s+dd)' % bx if x == '(qxy+dd)' else x) for x in ops]
+        id2 = i
+        if bx == 'IY' or any(x.startswith('(IY+rr') for x in ops): id2 = _IYID.get(i, i)
+        pp, op, kind, ln = _nf.NF[id2]
+        b2 = t1[0]; rest = t1[1:]
+        b2v, b2f = _fields(b2) if '|' in b2 else (int(b2, 16), [])
+        b3 = rest[0] if rest and (rest[0][:2].isalnum() and ':' not in rest[0] and len(rest[0].split('|')[0]) == 2) else None
+        if b3 is not None: rest = rest[1:]
+        opf = []; b4f = []
+        if kind == 'R3': opf += [(k_, 0) for k_, sh in b2f]
+        if i == 176: op = b2v                                              # PROT 0 / PROT 1
+        if b3 is not None:
+            v3, f3 = _fields(b3) if '|' in b3 else (int(b3, 16), [])
+            for k_, sh in f3:
+                if kind == 'BIT' and sh == 3: opf.append((k_, 3))
+                elif kind == 'CR' and sh == 3: opf.append((k_, 0))
+                else: b4f.append((k_, 4 if sh == 3 else 0))
+        nt = ['ED', '%02X' % pp, _fmt(op, opf)]
+        if _nf.has_b4(id2) and b3 is not None: nt.append(_fmt(0, b4f))
+        nt += rest
+        o2 = dict(o); o2['id'] = id2; o2.pop('bank', None)
+        out.append((mn, ops2, nt, o2))
+    return out
+_new = []
+for (mn, ops, tpl, o) in FORMS:
+    if o.get('id') in _nf.NF and o['id'] not in (193, 194): _new += _nf_form(mn, ops, tpl, o)
+    else: _new.append((mn, ops, tpl, o))
+FORMS[:] = _new
+# REV15: moves between the 16 registers and IX / IY / SP, (IY+rr) LDAL forms come from the IX ones above
+for k, x in enumerate(('IX', 'IY', 'SP')):
+    b = 464 + 4 * k; ob = 0xB0 + 4 * k
+    F('LDL', '%s,rr' % x, 'ED 22 %02X 00|2' % ob, id=b); F('LDL', 'rr,%s' % x, 'ED 22 %02X 00|1<<4' % (ob + 1), id=b + 1)
+    F('LDL', '%s,n32' % x, 'ED 22 %02X I2:4' % (ob + 2), id=b + 2); F('LDAL', '%s,(%s+rr)' % (x, x), 'ED 22 %02X 00|2' % (ob + 3), id=b + 3)

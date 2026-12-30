@@ -4,7 +4,7 @@ Version 0.0 Alpha · November 19, 2026
 
 `R8032AS.COM` is an assembler that runs **on the MSX** (MSX-DOS 1 or 2, Z80 or R800) and turns R8032 assembly source
 into a binary for the R8032. It knows the **whole R8032 instruction set**: the Z80 set (including the undocumented
-instructions), the R800 multiplications and every R8032 extension (16/32-bit arithmetic and loads, banks, jumps
+instructions), the R800 multiplications and every R8032 extension (16/32-bit arithmetic and loads on 16 registers, jumps
 and calls, multiply/divide, atomics, system and MMU; the mini-FPU of REV12h: FADD/FSUB/FMUL/FDIV ST0,STn, FADDK/FSUBK ST0,STn (REV12u, k = A), FCOM, FCOPP, FLD/FXCH/FSTP STn, FCHS, FABS, FLD1, FLDZ, FINIT, FLDM/FSTM/FSPM (HL), FSTSW, FSAVE/FRSTR; the R8032 has no 64-bit instructions). It can also send the program to the R8032 cartridge and run it.
 
 | File | Contents |
@@ -127,6 +127,14 @@ The standard Zilog syntax: `LD A,(IX+5)`, `EX AF,AF'`, `JR NZ,loop`, `OUT (C),A`
 
 ### R8032 extensions
 
+**REV15 (new format, 16 registers).** Every extension is assembled as `ED pp op [dddd aaaa] [immediate]` (pages ED 20h–25h,
+datasheet section 5.1), one byte longer than in REV14f. The register operand `rr` is any of the **16 registers**
+`AX BC DE HL AX' BC' DE' HL' R0 R1 R2 R3 R4 R5 R6 R7`, in every place of an instruction and mixed freely
+(`ADDL R3,BC',HL`). `N0`–`N7` are accepted as old names of `R0`–`R7`. BC..HL and BC'..HL' follow EXX (and AX/AX' follow
+EX AF,AF') as on the Z80. IX, IY and SP are no longer `rr` operands: they are the bases of the addressing modes and are moved with
+`LDL IX,rr` / `LDL rr,IX` / `LDL IX,nnnn` / `LDAL IX,(IX+rr)` (IX := IX + rr; also IY, SP). The bank prefixes and the error *bank registers
+mixed* are gone. A program written for REV14f must be reassembled (and an IX/IY used as a data register becomes an R register).
+
 **REV14f addressing:** `(SP+dd)`, `(SP+rr)`, `(PC+rr)` (and `LDAL d,(SP+rr*4)` / `(PC+rr*4)`) with LDW, LDL, LD r and LDAL: `ldl hl,(sp+8)`, `ld a,(sp+bc)`, `ldl de,(pc+bc)` (PC = address of the next instruction; a table is reached with `ldl bc,tab-next` … `ldl de,(pc+bc)` … `next:`). `(SP)` = `(SP+0)`.
 
 **REV14e mnemonics** (up to 6 characters, Z80 style; same encodings): LDAL (was LEAL), CLDL (CMOVL), MLTACW / MLTACL (MACW / MACL), SBCL (SUBCL), MLTW / MLTL (MULW / MULL), EXL (XCHGL), EXADDL (XADDL), LDCYC (RDCYC). The old names are no longer accepted.
@@ -135,8 +143,8 @@ The standard Zilog syntax: `LD A,(IX+5)`, `EX AF,AF'`, `JR NZ,loop`, `OUT (C),A`
 `op d,a,b` (d := a op b, any of the six registers in each place). The two-operand writing `op d,b` is still accepted and is
 assembled as `op d,d,b` (same length and speed): the old two-operand opcodes no longer exist. New addressing:
 `(IX+rr)` / `(IY+rr)` (register index, W/L and 8-bit `LD`) and `(PC+dd)` (signed 16-bit displacement from the address of
-the next instruction; the assembler takes it literally, so a label is written `(PC+label-($+5))`, 5 = length of the
-instruction); `LDAL rr,(PC+dd)` gives that address.
+the next instruction; the assembler takes it literally, so a label is written `(PC+label-($+6))`, 6 = length of the
+instruction in REV15; 5 before); `LDAL rr,(PC+dd)` gives that address.
 
 **REV14** (REV14b: without the bit unit, so no shifts by n, CLZL, POPCL, BSWAP, bit fields, LDSB/LDSW, SEXB/SEXW). `LDCYC d`. Immediate ALU: `ADDL d,a,nn` (and `ADDL d,nn`),
 ANDx, ORx, XORx, `CPL a,nn` / `CPW a,nn`, `MLTL d,a,nn`, `LDAL d,a,dd` (add without flags); **the L forms of ADD, CP, MUL and
@@ -148,43 +156,43 @@ spaces around `*`; `LDAL d,(IX+rr)` and `LDAL d,(IX+rr*4)`. `MLTACW/MLTACL d,a,b
 `ADCW` and `SUBCW`/`SBCW` no longer exist (use ADCL / SBCL, or the Z80 `ADC HL,rr` / `SBC HL,rr`).
 
 The size is in the mnemonic: **W** = 16, **L** = 32 bits (`ADDL`, `LDL`, `CMPW`, `PUSHL`…), as in
-Appendix A of the [datasheet](R8032_Datasheet.md). There are no 64-bit (Q) forms (*unknown instruction*). The register operand `rr` is one of `BC DE HL IX IY AX`; the size-prefixed names
-`LBC LDE LHL LIX LIY LAX` are accepted as well.
+Appendix A of the [datasheet](R8032_Datasheet.md). There are no 64-bit (Q) forms (*unknown instruction*). The register operand `rr` is one of the 16 registers above; the size-prefixed names
+`LBC LDE LHL LAX` are accepted as well.
 
 ```
-        ldl hl,11223344h            ; 32-bit immediate          ED 3A 61 44 33 22 11
-        ldl bc,(hl)                 ; 32-bit load through a register   ED 3A 04
-        ldl (ix+1234h),de           ; 16-bit displacement       ED DD 16 34 12
-        ldl ax,(00123456h)          ; 32-bit absolute address   ED 3A B9 56 34 12 00
-        addl hl,de,bc               ; REV13: HL := DE + BC        ED C0 62
-        addl hl,bc                  ; = ADDL HL,HL,BC             ED C0 64
-        mltl iy,ax,de               ; IY := low 32 bits of AX * DE
-        ldl hl,(ix+bc)              ; REV13: IX + register        ED EC 44
-        ld a,(iy+de)                ; 8-bit form                  ED DB 17
-        ldl de,(pc+tab-($+5))       ; REV13: PC-relative          ED A7 42 dd dd
-        ldal ix,(pc+tab-($+5))      ; IX := address of tab
-        addl hl,de,-1               ; REV14: immediate            ED C8 62 FF FF
-        cldl nz,hl,de              ; REV14                       ED BE 22
-        ldl de,(ix+bc*4)            ; REV14: scaled index         ED F5 02
-        pushm bc,iy                 ; REV14: BC DE HL IX IY       ED E3 03
-        cmpl hl,de
+        ldl hl,11223344h            ; 32-bit immediate          ED 22 07 30 44 33 22 11
+        ldl bc,(hl)                 ; 32-bit load through a register   ED 22 01 13
+        ldl (ix+1234h),de           ; 16-bit displacement       ED 22 20 20 34 12
+        ldl ax,(00123456h)          ; 32-bit absolute address   ED 22 09 00 56 34 12 00
+        addl hl,de,bc               ; HL := DE + BC               ED 20 11 32
+        addl hl,bc                  ; = ADDL HL,HL,BC             ED 20 11 33
+        mltl r2,ax,de               ; R2 := low 32 bits of AX * DE   ED 20 F2 A0
+        ldl r5,bc'                  ; REV15: any of the 16 registers ED 22 05 D5
+        ldl hl,(ix+bc)              ; IX + register               ED 22 41 13
+        ld a,(iy+de)                ; 8-bit form                  ED 22 4C 27
+        ldl de,(pc+tab-($+6))       ; PC-relative                 ED 22 29 02 dd dd
+        ldal r0,(pc+tab-($+6))      ; R0 := address of tab        ED 22 2E 08 dd dd
+        ldl ix,r0                   ; REV15: IX := R0             ED 22 B0 08
+        ldl r1,iy                   ; REV15: R1 := IY             ED 22 B5 90
+        addl hl,de,-1               ; immediate                   ED 21 01 32 FF FF
+        cldl nz,hl,de               ; conditional load            ED 21 40 32
+        ldl de,(ix+bc*4)            ; scaled index                ED 22 64 12
+        pushm bc,iy                 ; range AX BC DE HL IX IY     ED 22 7A
+        cmpl hl,de                  ;                             ED 21 11 32
         jrw nz,loop                 ; 16-bit relative jump
-        jpl (hl)
-        calll 00400000h
-        bitl 31,ax
-        mltul lde:lax,lbc           ; LDE:LAX = LAX * LBC (64-bit product); also MLTUL LAX,LBC or MLTUL LBC
-        divsl lde:lax,lbc           ; LAX = LDE:LAX / LBC, LDE = remainder; also DIVSL DE:AX,BC or DIVSL BC
-        casl (hl),de
-        mtcr 17
-        prot on                     ; or PROT 1
+        jpl (hl)                    ;                             ED 23 27 30
+        calll 00400000h             ;                             ED 23 29 00 00 40 00
+        bitl 31,ax                  ;                             ED 24 FB 00
+        mltul lde:lax,lbc           ; LDE:LAX = LAX * LBC (64-bit product); also MLTUL LAX,LBC or MLTUL LBC   ED 21 34 01
+        divsl lde:lax,lbc           ; LAX = LDE:LAX / LBC, LDE = remainder; also DIVSL DE:AX,BC or DIVSL BC   ED 21 37 01
+        casl (hl),de                ;                             ED 22 0F 32
+        mtcr 17                     ;                             ED 25 71
+        prot on                     ; or PROT 1                   ED 23 01
 ```
 
 
-**Banks.** The bank registers are written by name and the assembler adds the bank prefix (ED 0Eh, ED 0Dh,
-ED 0Bh) itself: `N0`–`N3` and `N4`–`N7` (in place of BC, DE, HL, AX) and the shadow registers `BC'`, `DE'`, `HL'`,
-`AX'`. Example: `ADDL N2,N3` → `ED 0E F8 64` (= `ADDL N2,N2,N3`). All banked registers of one instruction must be in the same bank, and
-cannot be mixed with the unbanked BC, DE, HL or AX (IX and IY are never banked); otherwise the error is
-*bank registers mixed*. Only instructions that accept the prefix (datasheet) can use banked registers.
+**Banks (removed in REV15).** REV14f wrote `N0`–`N7` and `BC'`..`AX'` through the bank prefixes ED 0Eh / 0Dh / 0Bh. In REV15
+these registers are ordinary operands (above) and the assembler emits no prefix.
 
 
 ## 6. Listing (`/L`)
@@ -221,7 +229,6 @@ done.
 | `ORG backwards` | `ORG` below the current address after code was generated |
 | `IF/ELSE/ENDIF mismatch` | `ELSE`/`ENDIF` without `IF`, or more than 16 levels |
 | `value must be known in pass 1` | Forward reference in `ORG`, `DS`, `ALIGN`, `IF` |
-| `bank registers mixed` | See *Banks* |
 | `include file not found` / `include nesting too deep` | `INCLUDE` problems |
 | `name too long` | Name longer than 32 characters |
 
@@ -242,7 +249,7 @@ done.
   table and with sjasmplus: identical bytes.
 - **The MSX program against the reference.** `crosstest.py` runs `R8032AS.COM` (the real Z80 code, in an MSX-DOS
   model) and `asmref.py` on the same sources and compares the BIN files and the error lists line by line: the full Z80
-  set, source lines with every R8032 extension (all registers, banks, conditions, bit numbers), expressions, directives,
+  set, source lines with every R8032 extension (all registers, conditions, bit numbers), expressions, directives,
   every error message and include nesting. All identical.
 - **`/G`:** `HELLO.ASM` assembled, sent to the cartridge model and executed; exit code 13BAh (5050) as expected.
 

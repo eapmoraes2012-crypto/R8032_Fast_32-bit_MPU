@@ -26,27 +26,28 @@ start:
         ldl hl,2000h            ; 4096 bytes (the Z80 benchmark image + zeros) as 1024 x 32 bits
         ldl de,1000h
         ldl bc,1024
-        ldl iy,4
+        ldl r1,4
 m1:     ldl ax,(hl)
         ldl (de),ax
-        addl hl,iy
-        addl de,iy
+        addl hl,r1
+        addl de,r1
         djnzw m1
         ldl hl,1000h            ; 2048 bytes as 512 x 32 bits
         ldl de,1000h+4096
         ldl bc,512
 m2:     ldl ax,(hl)
         ldl (de),ax
-        addl hl,iy
-        addl de,iy
+        addl hl,r1
+        addl de,r1
         djnzw m2
         ldl hl,1000h+4096       ; 16-bit sum of the 2048 bytes
         ldl bc,2048
         ldl de,0
-        ldl iy,0
+        ldl r1,0
 m_sum:  ld e,(hl)
-        addw iy,de
+        addw r1,de
         incl hl
         djnzw m_sum
-        ld (RESULT),iy
+        ldw hl,r1
+        ld (RESULT),hl
         jp DONE
