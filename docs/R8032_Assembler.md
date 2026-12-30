@@ -156,13 +156,13 @@ Appendix A of the [datasheet](R8032_Datasheet.md). There are no 64-bit (Q) forms
         ldl ax,(00123456h)          ; 32-bit absolute address   ED 3A B9 56 34 12 00
         addl hl,de,bc               ; REV13: HL := DE + BC        ED C0 62
         addl hl,bc                  ; = ADDL HL,HL,BC             ED C0 64
-        mull iy,ax,de               ; IY := low 32 bits of AX * DE
+        mltl iy,ax,de               ; IY := low 32 bits of AX * DE
         ldl hl,(ix+bc)              ; REV13: IX + register        ED EC 44
         ld a,(iy+de)                ; 8-bit form                  ED DB 17
         ldl de,(pc+tab-($+5))       ; REV13: PC-relative          ED A7 42 dd dd
-        leal ix,(pc+tab-($+5))      ; IX := address of tab
+        ldal ix,(pc+tab-($+5))      ; IX := address of tab
         addl hl,de,-1               ; REV14: immediate            ED C8 62 FF FF
-        cmovl nz,hl,de              ; REV14                       ED BE 22
+        cldl nz,hl,de              ; REV14                       ED BE 22
         ldl de,(ix+bc*4)            ; REV14: scaled index         ED F5 02
         pushm bc,iy                 ; REV14: BC DE HL IX IY       ED E3 03
         cmpl hl,de
