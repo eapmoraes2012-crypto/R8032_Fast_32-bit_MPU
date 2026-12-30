@@ -502,6 +502,10 @@ but that is an estimate, not a measurement. To reproduce: `cd 13_soc/sim/dhry &&
   8.07× the R800 mode. REV12x is the new stable base.
 
 
+## REV14d (2026-12-30): decoder pages in BSRAM
+
+The ED decoder ROM_B holds all 57 pages in BSRAM again (`r8032_decode.v`: `rom_b[0:NPAGES*256-1]`, address `{page, b3}`); the logic pages 32\~56 (`r8032_rom_bx`, REV13/REV14) and the page-32 output mux are gone. The read keeps its 1-clock latency, so every clock count is unchanged. Area (Yosys 0.71): decoder 582 → 421 LUT, 6 → 10 SPX9; whole cartridge after packing 21,995 LUT4 (REV14c 21,928: within the synthesis noise), **BSRAM 39 → 43 of 46**. `make_gowin_pkg.py` converts the 57 pages for Gowin. Quick regression (`rt_core.sh quick`, including `s_rev13` 5858 and `s_rev14` 000F): all OK.
+
 ## REV14c (2026-12-29): opcode space for the R8064 and compaction
 
 **Reserved for the R8064.** `ED 05` is the **Q prefix**: `ED 05 xx ...` is the 64-bit (Q) form of the L-size instruction `ED xx ...`, like the bank prefixes ED 0B / 0D / 0E (undefined on the R8032). One opcode covers every Q form, so the old one-opcode Q forms ED 2B, 34, 39 and WAKE (ED 23) are free. The 24 R8064 FPU opcodes the mini-FPU does not have keep their R8064 encodings (reserved).

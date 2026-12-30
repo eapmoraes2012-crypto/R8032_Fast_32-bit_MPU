@@ -29,15 +29,16 @@ module r8032_decode #(
     output wire       bankable,  // accepts bank prefix (ED 0B/0E/0D)
     output wire [3:0] len1       // REV5b: the length field of the control ROM for id (+1 clock, combinational LUT ROM): registered by the core it equals len (+2)
 );
-    localparam NPAGES = 57;   // REV13/REV14: 32 BSRAM pages + logic pages 32..56
+    localparam NPAGES = 57;   // REV14d: all 57 pages in the BSRAM ROM_B (REV13/REV14c: pages 32..56 were logic, r8032_rom_bx)
     localparam PW     = 6;
 
     // REV53c: the BSRAM ROM_B holds pages 0..31 (exactly 8192 x 10 = 5 blocks); page 32 is logic (r8032_rom_b32). With 33 pages in the
     // array the last 256 entries took a 6th block, and the full REV53 build (with the FPU) ran out of BSRAM.
-    reg [9:0]  rom_b [0:8191];
+    // REV14d: the ROM_B holds all NPAGES pages again (14,592 x 10 bits, 10 blocks); the logic pages cost ~200 LUT.
+    reg [9:0]  rom_b [0:NPAGES*256-1];
     reg [31:0] ctrl  [0:511];
     initial begin
-        $readmemh(ROM_B_FILE, rom_b, 0, 8191);     // the file still has the 33 pages (page 32 is read by gen_decode_rom.py)
+        $readmemh(ROM_B_FILE, rom_b, 0, NPAGES*256-1);
         $readmemh(CTRL_FILE,  ctrl);
     end
 
@@ -46,15 +47,12 @@ module r8032_decode #(
     wire [11:0]   rom_a_w; r8032_rom_a u_roma(.a(b2), .d(rom_a_w));
     wire [PW-1:0] page  = amb_w[PW-1:0];
 
-    wire [9:0]    b32_w; r8032_rom_bx u_rb32(.p(page[4:0]), .a(b3), .d(b32_w));   // REV13/REV14: logic pages 32..56
     reg [11:0] a_q;
-    reg [9:0]  b0_q, b32_q; reg p32_q;
+    reg [9:0]  b_q;
     always @(posedge clk) begin
         a_q <= rom_a_w;
-        b0_q <= rom_b[{page[4:0], b3}];
-        b32_q <= b32_w; p32_q <= page[5];
+        b_q <= rom_b[{page, b3}];     // same latency as before (1 clock): no clock count changes
     end
-    wire [9:0] b_q = p32_q ? b32_q : b0_q;
 
     // registered id (+2 clocks, aligned with the control ROM fields): takes the BSRAM ROM_B output + mux off the uop ROM address
     // OPT11 (R8032): the id is used at +1 clock (combinational after the ROM_A/ROM_B registers): the ED uop is read 1 clock earlier.

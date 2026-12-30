@@ -1,6 +1,6 @@
 # R8032 — Fast 32-bit CPU for the MSX — Datasheet
 
-> **Edition 1.16 · December 29, 2026 · design revision R8032-REV14c**
+> **Edition 1.17 · December 30, 2026 · design revision R8032-REV14d**
 >
 > The R8032 is a 32-bit design: the internal datapath and buses are 32 bits wide, with no 64-bit instructions. REV12 runs the REV6 pipeline (fusion, 1-clock chains) with the REV10 improvements at **35.8 MHz (cartridge, 35.7955 MHz) / 36 MHz (self-test)**, with the REV12g memory system (burst line fills, speculative D-cache reads) and a **mini-FPU** that computes in the MSX BCD double format (section 5.2). With the FPU the clock is 35.8 MHz (cartridge) / 36 MHz (self-test); without it (REV12g) 42.95 / 43.2 MHz, 14/14 on the board.
 
@@ -327,7 +327,7 @@ Opcodes ED 40 to 7F are the instructions inherited from the Z80. `rr` is a regis
 | Reserved for the R8064 (25; do not use) | 05 (Q prefix: 64-bit forms); 10\~13, 15\~17, 81, 83\~87, 90, 91, 93, 95\~97 (R8064 FPU opcodes not in the mini-FPU) |
 | Not in the ROM, but taken | 0B, 0D, 0E (bank prefixes, handled before the ROM) |
 
-REV13 used the free columns 11 bbb 000 / 010 / 110 / 111 (three-operand ALU), DB/EB and DC/EC (`(xy+rr)`) and A7 (`(PC+dd)`), and freed ED 36 (the two-operand XORW/XORL). The decoder pages of the new forms are logic (`r8032_rom_bx`, pages 33\~39), not BSRAM. REV14 pages 40\~56 are logic too (5-bit page index). REV14c packs the REV14 forms into pages 40 (ED CB) and 51 (ED E3) and the BSRAM page 10 (ED 2A); pages 16, 50 and 52 are empty again.
+REV13 used the free columns 11 bbb 000 / 010 / 110 / 111 (three-operand ALU), DB/EB and DC/EC (`(xy+rr)`) and A7 (`(PC+dd)`), and freed ED 36 (the two-operand XORW/XORL). The decoder pages of the new forms are logic (`r8032_rom_bx`, pages 33\~39), not BSRAM. REV14 pages 40\~56 are logic too (5-bit page index). REV14c packs the REV14 forms into pages 40 (ED CB) and 51 (ED E3) and the BSRAM page 10 (ED 2A); pages 16, 50 and 52 are empty again. **REV14d: all 57 pages are in the BSRAM ROM_B** (14,592 × 10 bits; `r8032_rom_bx` is no longer used), read with the same 1-clock latency, so no clock count changes.
 
 The REV13 forms were not moved: the three-operand columns 11 bbb 000 / 010 / 110 / 111 keep the third register in the second byte and already reuse the codes 001 and 110, which are not registers, for the immediate forms (ED C8, CA, CE); (xy+rr), the scaled index and CMOVL fill their third bytes. Packing them further would need a fourth byte, so they keep their length and speed.
 
@@ -670,6 +670,8 @@ Device GW2AR-LV18QN88C8/I7. Flow: Yosys 0.71 (`synth_gowin -nowidelut`) and next
 | BSRAM | 40 (20 DPX9B, 2 SDPX9B, 8 SP, 10 SPX9; REV5: 39 with 21 SPX9) |
 | MULT18X18 | 4 |
 
+**REV14d (area, open-source flow):** ROM_B pages 32\~56 moved from logic to BSRAM: the decoder alone goes from 582 to 421 LUT (−161) and from 6 to 10 SPX9 blocks; the whole cartridge packs to 21,995 LUT4 (106 %), 2,508 ALU, 9,093 DFF, **43 of 46 BSRAM** (REV14c: 21,928 LUT4, 39 BSRAM — the whole-design difference is within the synthesis noise of this flow). Check with Gowin EDA.
+
 **REV14b (area, open-source flow):** without the bit unit, 21,919 LUT4 after packing (105 %), 2,514 ALU, 9,108 DFF, 39 BSRAM — 170 LUT4 more than REV13. Still above 100 % in this flow; check with Gowin EDA.
 
 **REV14 (area, open-source flow).** Same cartridge build, Yosys 0.71 `synth_gowin -nowidelut` and nextpnr-himbaechel (GW2AR-18), REV13 → REV14: synthesis 17,051 → 18,053 LUT1–LUT4, 2,062 → 2,585 ALU, 7,311 → 7,417 flip-flops, 279 → 295 RAM16SDP4, BSRAM 39 → 39, MULT18X18 4 → 4; nextpnr packing 21,749 → 23,641 LUT4 (104 % → 114 % of 20,736), 2,466 → 3,228 ALU. With this flow neither REV13 nor REV14 fits the GW2AR-18 any more (the REV6 numbers below came from an older Yosys); the size must be checked with Gowin EDA. The REV14 cost is the bit unit (funnel shifter, CLZ, popcount, bit-field masks), the 17 new logic decoder pages and the CMOVL / word-LDIR / RDCYC control. Moving all logic decoder pages (33\~56) back into the BSRAM ROM_B (+5 blocks, 44 of 46) would recover part of it.
@@ -794,6 +796,7 @@ The MSX slot bus is 5 V TTL; the V9968\_Cartridge board uses three SN74LVC8T245 
 | R8032-REV14 | 2026-12-29 | Modern instructions (ids 319–430): shifts / rotates by n or by a register, CLZL, POPCL, BSWAP, BFEXT/BFEXS/BFINS, ALU with a 16-bit immediate, LEAL d,a,dd, LDZB/LDSB/LDZW/LDSW, CMOVL, CALLR, DJNZL, LDIRL, FILLL, PUSHM/POPM, (xy+rr\*2/\*4), LEAL d,(xy+rr[\*4]), MACW/MACL, XADDL, ICINV/DCINV, RDCYC; bit unit in X3 (result from M); word-mode LDIR (native, 9.2 → 2.4 clocks per byte); MULW/MULL one micro-operation (8.56 → 4.77 clocks); LD r,(xy+rr) one micro-operation less; ADCW/SUBCW removed; decoder logic pages 40\~56 |
 | R8032-REV14b | 2026-12-29 | Bit unit removed for area (shifts by n, CLZL, POPCL, BSWAP, bit fields, LDSB/LDSW); open-source flow 23,641 → 21,919 LUT4 (REV13: 21,749) |
 | R8032-REV14c | 2026-12-29 | Opcode space for the R8064: ED 05 = Q prefix (64-bit forms), R8064 FPU opcodes kept; REV14 forms packed into ED CB, E3 and 2A (LDZB/LDZW, XADDL, ICINV/DCINV, POPM, DJNZL re-encoded); 19 free ED opcodes |
+| R8032-REV14d | 2026-12-30 | ED decoder: all 57 ROM_B pages in BSRAM (43 of 46 blocks), decoder −161 LUT; same clock counts |
 | R8032-REV12x | 2026-12-15 | Compact FPU: FDIV tries 5B, 2B, 2B, B per quotient digit (2B and 5B precomputed) and rejects a trial on the top 4 digits without a pass: 537 → 353 clocks average with 14 random digits (max. 977 → 464); +205 LUT, +16 ALU, +135 FF (Yosys); tan 1.10×, atan 1.16×, ln 1.11× faster than REV12w |
 | R8032-REV12w | 2026-12-15 | Compact FPU: FMUL with decimal Booth recoding (a multiplier digit above 5 = subtractions + a carry): about 1.7× faster (14 random digits: 352 → 212 clocks average); +49 LUT, +20 ALU; sin / cos 1.7×, tan 1.5×, atan 1.2×, ln 1.23× faster in software |
 | R8032-REV12v | 2026-12-15 | FADDK / FSUBK: k = A is signed (−128…127), so they also scale by 10^+k |
@@ -816,6 +819,7 @@ The MSX slot bus is 5 V TTL; the V9968\_Cartridge board uses three SN74LVC8T245 
 | Datasheet 1.14 | 2026-12-29 | REV14: new instructions (section 5, 5.1, Appendix A.1), timings (6.2), free ED opcodes, verification |
 | Datasheet 1.15 | 2026-12-29 | REV14b: bit unit removed |
 | Datasheet 1.16 | 2026-12-29 | REV14c: reserved R8064 opcode space (Q prefix, FPU), compacted opcode map, free ED opcodes |
+| Datasheet 1.17 | 2026-12-30 | REV14d: decoder pages in BSRAM |
 
 ## 15. Multitasking
 
