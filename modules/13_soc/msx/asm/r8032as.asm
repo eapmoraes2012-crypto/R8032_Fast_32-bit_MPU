@@ -56,6 +56,11 @@ C_IDXSX2 equ 24                 ; REV14: (IX+rr*2)
 C_IDXSY2 equ 25                 ; REV14: (IY+rr*2)
 C_IDXSX4 equ 26                 ; REV14: (IX+rr*4)
 C_IDXSY4 equ 27                 ; REV14: (IY+rr*4)
+C_IDXSP equ 28                  ; REV14f: (SP+dd)
+C_IDXRS equ 29                  ; REV14f: (SP+rr)
+C_IDXRP equ 30                  ; REV14f: (PC+rr)
+C_IDXRS4 equ 31                 ; REV14f: (SP+rr*4)
+C_IDXRP4 equ 32                 ; REV14f: (PC+rr*4)
 ; operand kinds
 K_KW    equ 0
 K_IND   equ 1
@@ -1877,6 +1882,7 @@ idxnames:
         db "IX",0,KW_IX
         db "IY",0,KW_IY
         db "PC",0,KW_PC         ; REV13: (PC+dd)
+        db "SP",0,KW_SP         ; REV14f: (SP+dd) / (SP+rr)
         db 0
 
 ; closes_end: ITEM starts with "(": Z if its matching ")" is the last character
@@ -2099,6 +2105,7 @@ noattr: db 0FFh,0FFh,0FFh,0FFh,0FFh,0FFh,0,0,0FFh,0FFh
 clstab: dw cl_kw,cl_ind,cl_r8,cl_xh,cl_ss,cl_qq,cl_xy,cl_rr,cl_indrr,cl_u4
         dw cl_cc,cl_imm,cl_mem,cl_rel,cl_idx,cl_idx,cl_bit,cl_st,cl_rst,cl_val
         dw cl_idxrx,cl_idxry,cl_idxpc,cl_idxsx2,cl_idxsy2,cl_idxsx4,cl_idxsy4
+        dw cl_idxsp,cl_idxrs,cl_idxrp,cl_idxrs4,cl_idxrp4
 
 ; class routines: IX = operand, (parg), (attrp), (opn). Z = ok, NZ = no
 nomatch: or 1
@@ -2339,15 +2346,19 @@ cx_ok:  ld a,(ix+1)
         call setpfx
         xor a
         ret
-; REV13: (PC+dd) / (PC)
+; REV13: (PC+dd) / (PC); REV14f: (SP+dd) / (SP)
+cl_idxsp:
+        ld c,KW_SP
+        jr cp_0
 cl_idxpc:
-        ld a,(ix+0)
+        ld c,KW_PC
+cp_0:   ld a,(ix+0)
         cp K_IDX
         jr z,cp_k
         cp K_IND
         ret nz
         ld a,(ix+1)
-        cp KW_PC
+        cp c
         ret nz
         push ix
         pop hl
@@ -2357,7 +2368,7 @@ cl_idxpc:
         xor a
         ret
 cp_k:   ld a,(ix+1)
-        cp KW_PC
+        cp c
         ret
 ; REV13: (IX+rr) / (IY+rr): the attributes of the rr keyword, then as cl_rr
 cl_idxrx:
@@ -2367,6 +2378,23 @@ cl_idxrx:
 cl_idxry:
         ld a,KW_IY
         ld c,0
+        jr ci_r
+; REV14f: (SP+rr) / (PC+rr) / (SP+rr*4) / (PC+rr*4)
+cl_idxrs:
+        ld a,KW_SP
+        ld c,0
+        jr ci_r
+cl_idxrp:
+        ld a,KW_PC
+        ld c,0
+        jr ci_r
+cl_idxrs4:
+        ld a,KW_SP
+        ld c,4
+        jr ci_r
+cl_idxrp4:
+        ld a,KW_PC
+        ld c,4
         jr ci_r
 ; REV14: scaled (IX+rr*2) / (IY+rr*2) / (IX+rr*4) / (IY+rr*4)
 cl_idxsx2:

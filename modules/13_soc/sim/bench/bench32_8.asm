@@ -1,6 +1,6 @@
 ; bench32_8.asm - REV14 instruction test on the full SoC (not a benchmark) (REV14b: the bit-unit checks were removed with the unit):
 ; ALU immediates, CLDL, MLTL immediate, MLTACL, PUSHM/POPM, word-mode LDIR, LDIRL, FILLL, EXADDL, DJNZL, CALLR, LDSB/LDZW, scaled index,
-; LDAL forms, ICINV (self-modifying code in native mode), DCINV, LDCYC. Each check that passes adds 1: RESULT = 15 (000Fh) when all pass.
+; LDAL forms, ICINV (self-modifying code in native mode), DCINV, LDCYC; REV14f (SP+dd), (SP+rr), (PC+rr). Each check that passes adds 1: RESULT = 19 (0013h) when all pass.
 ; Assemble: python3 ../../msx/asm/asmref.py bench32_8.asm b.bin; -> b28.hex (32-bit words)
         org 0
         xor a
@@ -154,7 +154,39 @@ c21:    ldl hl,tmp              ; 22 DCINV (write-through cache: the data stays)
         jr c,c23
         cpl de,200
         call c,pass
-c23:
+c23:    ldl hl,12345678h        ; 24 REV14f (SP+dd)
+        pushl hl
+        ldl de,(sp+0)
+        ld a,(sp+1)
+        popl bc
+        cmpl de,bc
+        jr nz,c24
+        cp 56h
+        call z,pass
+c24:    ldl hl,0ABCD1234h       ; 25 (SP+rr), LDAL (SP+rr*4)
+        pushl hl
+        ldl bc,2
+        ldw de,(sp+bc)
+        ldal ix,(sp+bc*4)
+        ldal iy,(sp+8)
+        popl hl
+        cpw de,0ABCDh
+        jr nz,c25
+        cmpl ix,iy
+        call z,pass
+c25:    ldl bc,tab+8-nx1        ; 26 (PC+rr): table lookup relative to the next instruction
+        ldl de,(pc+bc)
+nx1:    cpl de,333h
+        call z,pass
+        ldl bc,tab+4-nx2        ; 27 LD r,(PC+rr) and LDAL rr,(PC+rr)
+        ld a,(pc+bc)
+nx2:    ldal hl,(pc+bc)
+nx3:    ldl de,tab+4-nx2+nx3
+        cmpl hl,de
+        jr nz,c27
+        cp 22h
+        call z,pass
+c27:
         ld a,(cnt)
         ld l,a
         ld h,0

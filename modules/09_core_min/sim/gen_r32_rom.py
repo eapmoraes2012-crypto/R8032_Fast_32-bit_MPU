@@ -125,6 +125,26 @@ def aplica(uops, livre):
         chain(i, [dict(mdu=1, alu=4, aF=1, fpos=1, bF=1, bb2=1, wren=1, dI=T2, sz=z, zx=1), dict(alu=ADD, aD=1, bI=T2, wren=1, fwe=1, sz=z, **D1)])
     chain(425, [dict(alu=ADD, aF=1, fpos=0, bF=1, bb2=1, wren=1, sz=FULL, dF=1)])                                # LEAL d, (xy+rr)
     chain(426, [SH1, SH2, dict(alu=ADD, aI=T2, bF=1, bb2=1, wren=1, sz=FULL, dF=1, fpos=0)])                     # LEAL d, (xy+rr*4)
+    # ---- REV14f: (SP+dd) (as (PC+dd) with SP), (SP+rr) (as (xy+rr) with SP), (PC+rr) (PC is read only on port A: one more uop) ----
+    SE = dict(aI=SP, ioff=3, isz=1, sext=1)
+    for s_, ild, ist in (('W', 433, 435), ('L', 434, 436)):
+        chain(ild, [dict(rd=1, wren=1, sz=SZ[s_], dF=1, fpos=0, **SE)])                                          # LDx rr, (SP+dd)
+        chain(ist, [dict(wr=1, bF=1, sz=SZ[s_], **SE)])                                                           # LDx (SP+dd), rr
+    chain(437, [dict(rd=1, wren=1, sz=0, r8=1, fpos=0, **SE)])                                                   # LD r, (SP+dd)
+    chain(438, [dict(wr=1, bF=1, r8b=1, sz=0, **SE)])                                                            # LD (SP+dd), r
+    chain(439, [dict(alu=ADD, use_imm=1, wren=1, sz=FULL, dF=1, fpos=0, **SE)])                                  # LDAL rr, (SP+dd)
+    EAS = [dict(alu=ADD, aF=1, fpos=0, bI=SP, wren=1, dI=TMP, sz=FULL)]                                          # TMP := rr + SP
+    EAP = [dict(aI=PCI, wren=1, dI=TMP, sz=FULL, **MOV), dict(alu=ADD, aF=1, fpos=0, bI=TMP, wren=1, dI=TMP, sz=FULL)]   # TMP := rr + PC
+    for base, ea in ((440, EAS), (448, EAP)):
+        for s_, ild, ist in (('W', base, base + 2), ('L', base + 1, base + 3)):
+            chain(ild, ea + [dict(rd=1, aI=TMP, immz=1, wren=1, sz=SZ[s_], dF=1, fpos=0)])                      # LDx rr, (SP/PC+rr')
+            chain(ist, ea + [dict(wr=1, aI=TMP, immz=1, bF=1, sz=SZ[s_])])                                       # LDx (SP/PC+rr'), rr
+        chain(base + 4, ea + [dict(rd=1, aI=TMP, immz=1, wren=1, sz=0, r8=1, fpos=0)])                          # LD r, (SP/PC+rr)
+        chain(base + 5, ea + [dict(wr=1, aI=TMP, immz=1, bF=1, r8b=1, sz=0)])                                   # LD (SP/PC+rr), r
+    chain(446, [dict(alu=ADD, aF=1, fpos=0, bI=SP, wren=1, sz=FULL, dF=1)])                                      # LDAL d, (SP+rr)
+    chain(447, [SH1, SH2, dict(alu=ADD, aI=T2, bI=SP, wren=1, sz=FULL, dF=1, fpos=0)])                           # LDAL d, (SP+rr*4)
+    chain(454, [EAP[0], dict(alu=ADD, aF=1, fpos=0, bI=TMP, wren=1, sz=FULL, dF=1)])                             # LDAL d, (PC+rr)
+    chain(455, [SH1, SH2, dict(alu=ADD, aI=PCI, bI=T2, wren=1, sz=FULL, dF=1, fpos=0)])                          # LDAL d, (PC+rr*4)
     # ---- LDx: register, immediate, (rr'), (nnnn), (IX+dd), (IY+dd) ----
     for s, (rr, imm, ld, st, stabs, ldabs) in (('W', (77, 76, 75, 72, 67, 78)), ('L', (89, 88, 87, 84, 79, 90))):
         z = SZ[s]

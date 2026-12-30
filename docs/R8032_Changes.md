@@ -502,6 +502,18 @@ but that is an estimate, not a measurement. To reproduce: `cd 13_soc/sim/dhry &&
   8.07× the R800 mode. REV12x is the new stable base.
 
 
+## REV14f (2026-12-30): (SP+dd), (SP+rr), (PC+rr) addressing
+
+| Mode | Encoding | Forms (ids) | Micro-operations |
+| --- | --- | --- | --- |
+| (SP+dd) | ED A7 kk mmm rrr dd dd: mmm 011 W/L (kk ld W, ld L, st W, st L), 100 LD r (kk 00 ld, 01 st), 101 LDAL rr (kk 00) | 433–439 | 1, as (PC+dd) |
+| (SP+rr) | ED CC kk bbb ddd (W/L, as ED DC/EC); ED D3 kk bbb r (LD r ld / st, LDAL, LDAL \*4, as ED DB/EB) | 440–447 | 2, as (IX+rr) |
+| (PC+rr) | ED CD (W/L); ED FB (8-bit, LDAL) | 448–455 | 3 (PC is read only on port A: TMP := PC, TMP += rr, access); LDAL \*4: 3 |
+
+PC = address of the next instruction, as in (PC+dd). `(SP)` is accepted as `(SP+0)`. No bank prefix with (SP+rr) / (PC+rr). Decoder pages 44–47 (were empty); free ED opcodes 19 → 15 (CC, CD, D3, FB used). No RTL change: decode ROMs and micro-operations only.
+
+Assembler: classes (SP+dd), (SP+rr), (PC+rr), (SP+rr\*4), (PC+rr\*4) in `isacore.py`, `asmref.py` and R8032AS.COM (`cl_idxsp`, `cl_idxrs`, `cl_idxrp`, …); 587 forms. Tests: random R8032 programs with `t_ldsp` / `t_ldbr` (seeds 1–4 and the regression seeds, step by step and free-running; vectors p1/p2 regenerated); `bench32_8.asm` with 4 more checks (RESULT 0013h); assembler `run_tests.sh` (ROM check 587 forms, 0 errors; crosstest; `/G`).
+
 ## REV14e (2026-12-30): mnemonics up to 6 characters, Z80 style
 
 Assembler names only (encodings, ids, micro-operations and clocks unchanged; `bench32_7.asm` / `bench32_8.asm` assemble to the same bytes):

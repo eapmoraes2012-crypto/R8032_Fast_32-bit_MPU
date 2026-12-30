@@ -132,7 +132,7 @@ class Asm:
         if t.startswith('(') and t.endswith(')') and s.closes_at_end(t):
             inner = t[1:-1].strip(); iu = inner.upper()
             if iu in KW: return Op(K_IND, iu)
-            for x in ('QIX', 'QIY', 'IX', 'IY', 'PC'):
+            for x in ('QIX', 'QIY', 'IX', 'IY', 'PC', 'SP'):                     # REV14f: (SP+dd) / (SP+rr)
                 if iu.startswith(x) and iu[len(x):].lstrip()[:1] in ('+', '-'):
                     rest = iu[len(x):].lstrip()
                     rr_, sc_ = rest[1:].strip(), 1

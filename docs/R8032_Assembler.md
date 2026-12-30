@@ -11,7 +11,7 @@ and calls, multiply/divide, atomics, system and MMU; the mini-FPU of REV12h: FAD
 | --- | --- |
 | [`modules/13_soc/msx/asm/R8032AS.COM`](../modules/13_soc/msx/asm/R8032AS.COM) | Ready-to-use binary (17 KB) |
 | [`r8032as.asm`](../modules/13_soc/msx/asm/r8032as.asm) | Source (Z80 assembly) |
-| [`r8tab.asm`](../modules/13_soc/msx/asm/r8tab.asm) | Instruction table (206 mnemonics, 564 operand forms), generated |
+| [`r8tab.asm`](../modules/13_soc/msx/asm/r8tab.asm) | Instruction table (206 mnemonics, 587 operand forms), generated |
 | [`r8isa.py`](../modules/13_soc/msx/asm/r8isa.py) | The instruction set definition the table is generated from |
 | [`asmref.py`](../modules/13_soc/msx/asm/asmref.py) | The same assembler in Python (PC cross-assembler and test reference) |
 
@@ -126,6 +126,8 @@ The standard Zilog syntax: `LD A,(IX+5)`, `EX AF,AF'`, `JR NZ,loop`, `OUT (C),A`
 `MULUW HL,BC` / `MULUW HL,SP`.
 
 ### R8032 extensions
+
+**REV14f addressing:** `(SP+dd)`, `(SP+rr)`, `(PC+rr)` (and `LDAL d,(SP+rr*4)` / `(PC+rr*4)`) with LDW, LDL, LD r and LDAL: `ldl hl,(sp+8)`, `ld a,(sp+bc)`, `ldl de,(pc+bc)` (PC = address of the next instruction; a table is reached with `ldl bc,tab-next` … `ldl de,(pc+bc)` … `next:`). `(SP)` = `(SP+0)`.
 
 **REV14e mnemonics** (up to 6 characters, Z80 style; same encodings): LDAL (was LEAL), CLDL (CMOVL), MLTACW / MLTACL (MACW / MACL), SBCL (SUBCL), MLTW / MLTL (MULW / MULL), EXL (XCHGL), EXADDL (XADDL), LDCYC (RDCYC). The old names are no longer accepted.
 

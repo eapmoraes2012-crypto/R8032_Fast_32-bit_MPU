@@ -16,11 +16,11 @@ def rom_decode(b2, b3):
 def rom_bankable(i): return (_C[i] >> 28) & 1
 
 # ---------------------------------------------------------------- pattern classes (same codes as the Z80 table)
-C_KW, C_IND, C_R8, C_XH, C_SS, C_QQ, C_XY, C_RR, C_INDRR, C_U4, C_CC, C_IMM, C_MEM, C_REL, C_IDX8, C_IDXQ, C_BIT, C_ST, C_RST, C_VAL, C_IDXRX, C_IDXRY, C_IDXPC, C_IDXSX2, C_IDXSY2, C_IDXSX4, C_IDXSY4 = range(1, 28)   # REV14: scaled (xy+rr*k)
+C_KW, C_IND, C_R8, C_XH, C_SS, C_QQ, C_XY, C_RR, C_INDRR, C_U4, C_CC, C_IMM, C_MEM, C_REL, C_IDX8, C_IDXQ, C_BIT, C_ST, C_RST, C_VAL, C_IDXRX, C_IDXRY, C_IDXPC, C_IDXSX2, C_IDXSY2, C_IDXSX4, C_IDXSY4, C_IDXSP, C_IDXRS, C_IDXRP, C_IDXRS4, C_IDXRP4 = range(1, 33)   # REV14: scaled (xy+rr*k); REV14f: (SP+dd), (SP+rr), (PC+rr)
 KWIDS = sorted(set(a['id'] for a in KW.values()), key=lambda s: (len(s), s))
 KWNUM = {k: i + 1 for i, k in enumerate(KWIDS)}            # keyword id -> number 1..
 CANDS = {C_U4: [0, 1, 2, 3], C_R8: [0, 1, 2, 3, 4, 5, 7], C_RR: [0, 2, 3, 4, 5, 7], C_INDRR: [0, 2, 3, 4, 5, 7], C_CC: list(range(8)), C_ST: list(range(8)), C_IDXRX: [0, 2, 3, 4, 5, 7], C_IDXRY: [0, 2, 3, 4, 5, 7],
-         C_IDXSX2: [0, 2, 3, 4, 5, 7], C_IDXSY2: [0, 2, 3, 4, 5, 7], C_IDXSX4: [0, 2, 3, 4, 5, 7], C_IDXSY4: [0, 2, 3, 4, 5, 7]}
+         C_IDXSX2: [0, 2, 3, 4, 5, 7], C_IDXSY2: [0, 2, 3, 4, 5, 7], C_IDXSX4: [0, 2, 3, 4, 5, 7], C_IDXSY4: [0, 2, 3, 4, 5, 7], C_IDXRS: [0, 2, 3, 4, 5, 7], C_IDXRP: [0, 2, 3, 4, 5, 7], C_IDXRS4: [0, 2, 3, 4, 5, 7], C_IDXRP4: [0, 2, 3, 4, 5, 7]}
 
 def parse_pat(p):
     simple = {'r': (C_R8, 0xBF), 'r-hl': (C_R8, 0x8F), 'xh': (C_XH, 0), 'ss': (C_SS, 0), 'qq': (C_QQ, 0), 'xy': (C_XY, 0), 'rr': (C_RR, 0xBD),
@@ -28,7 +28,8 @@ def parse_pat(p):
               'e': (C_REL, 1), 'ee': (C_REL, 2), '(n)': (C_MEM, 1), '(nn)': (C_MEM, 2), '(a32)': (C_MEM, 4), '(xy+d)': (C_IDX8, 0),
               '(qxy+dd)': (C_IDXQ, 0), '(xy)': (C_IND, KWNUM['IX']), 'b3': (C_BIT, 7), 'b4': (C_BIT, 15), 'b5': (C_BIT, 31), 'k5': (C_BIT, 31),
               'st': (C_ST, 0xFF), 'rst': (C_RST, 0), '(IX+rr)': (C_IDXRX, 0xBD), '(IY+rr)': (C_IDXRY, 0xBD), '(PC+dd)': (C_IDXPC, 0),
-              '(IX+rr*2)': (C_IDXSX2, 0xBD), '(IY+rr*2)': (C_IDXSY2, 0xBD), '(IX+rr*4)': (C_IDXSX4, 0xBD), '(IY+rr*4)': (C_IDXSY4, 0xBD)}
+              '(IX+rr*2)': (C_IDXSX2, 0xBD), '(IY+rr*2)': (C_IDXSY2, 0xBD), '(IX+rr*4)': (C_IDXSX4, 0xBD), '(IY+rr*4)': (C_IDXSY4, 0xBD),
+              '(SP+dd)': (C_IDXSP, 0), '(SP+rr)': (C_IDXRS, 0xBD), '(PC+rr)': (C_IDXRP, 0xBD), '(SP+rr*4)': (C_IDXRS4, 0xBD), '(PC+rr*4)': (C_IDXRP4, 0xBD)}
     if p in simple: return list(simple[p])
     if p.startswith('='): return [C_VAL, int(p[1:])]
     if p.startswith('(') and p.endswith(')'): return [C_IND, KWNUM[KW[p[1:-1]]['id']]]
@@ -159,12 +160,13 @@ def match(form, ops):
             if op.kind == K_IDX and KW[op.kw].get('xy'): pfx[k], vals[k] = KW[op.kw]['xy'], op.val
             elif op.kind == K_IND and at.get('xy'): pfx[k], vals[k] = at['xy'], 0
             else: return None
-        elif c == C_IDXPC:                                                    # REV13: (PC+dd) / (PC)
-            if op.kind == K_IDX and op.kw == 'PC': vals[k] = op.val
-            elif op.kind == K_IND and at.get('id') == 'PC': vals[k] = 0
+        elif c in (C_IDXPC, C_IDXSP):                                         # REV13: (PC+dd) / (PC); REV14f: (SP+dd) / (SP)
+            bx = 'PC' if c == C_IDXPC else 'SP'
+            if op.kind == K_IDX and op.kw == bx: vals[k] = op.val
+            elif op.kind == K_IND and at.get('id') == bx: vals[k] = 0
             else: return None
-        elif c in (C_IDXRX, C_IDXRY, C_IDXSX2, C_IDXSY2, C_IDXSX4, C_IDXSY4):  # REV13: (IX+rr) / (IY+rr); REV14: scaled by 2 / 4
-            want = {C_IDXRX: ('IX', 1), C_IDXRY: ('IY', 1), C_IDXSX2: ('IX', 2), C_IDXSY2: ('IY', 2), C_IDXSX4: ('IX', 4), C_IDXSY4: ('IY', 4)}[c]
+        elif c in (C_IDXRX, C_IDXRY, C_IDXSX2, C_IDXSY2, C_IDXSX4, C_IDXSY4, C_IDXRS, C_IDXRP, C_IDXRS4, C_IDXRP4):  # REV13: (IX+rr) / (IY+rr); REV14: scaled; REV14f: (SP+rr) / (PC+rr)
+            want = {C_IDXRX: ('IX', 1), C_IDXRY: ('IY', 1), C_IDXSX2: ('IX', 2), C_IDXSY2: ('IY', 2), C_IDXSX4: ('IX', 4), C_IDXSY4: ('IY', 4), C_IDXRS: ('SP', 1), C_IDXRP: ('PC', 1), C_IDXRS4: ('SP', 4), C_IDXRP4: ('PC', 4)}[c]
             if op.kind != K_IDXR or (op.kw, op.sc) != want: return None
             ia = KW[op.val]
             if 'rr' not in ia or not (a >> ia['rr'] & 1): return None

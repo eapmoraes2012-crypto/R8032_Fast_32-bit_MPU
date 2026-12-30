@@ -144,6 +144,17 @@ for x, xb in (('IX', 5), ('IY', 3)):
 for (s, L), (ild, ist) in zip(SZ, ((312, 314), (313, 315))):
     X('LD' + L, 'rr,(PC+dd)', 'E A7 %02X|1 D2:2' % (s << 6), ild); X('LD' + L, '(PC+dd),rr', 'E A7 %02X|2 D1:2' % ((2 + s) << 6), ist)
 X('LD', 'r,(PC+dd)', 'E A7 08|1 D2:2', 316); X('LD', '(PC+dd),r', 'E A7 48|2 D1:2', 317); X('LDAL', 'rr,(PC+dd)', 'E A7 10|1 D2:2', 318)
+# REV14f: (SP+dd) (ED A7 kk mmm rrr dd dd, mmm = 011 W/L, 100 8-bit, 101 LDAL); (SP+rr) ED CC / D3 and (PC+rr) ED CD / FB (layouts of ED DC / DB)
+for (s, L), ild, ist in zip(SZ, (433, 434), (435, 436)):
+    X('LD' + L, 'rr,(SP+dd)', 'E A7 %02X|1 D2:2' % (s << 6 | 0x18), ild); X('LD' + L, '(SP+dd),rr', 'E A7 %02X|2 D1:2' % ((2 + s) << 6 | 0x18), ist)
+X('LD', 'r,(SP+dd)', 'E A7 20|1 D2:2', 437); X('LD', '(SP+dd),r', 'E A7 60|2 D1:2', 438); X('LDAL', 'rr,(SP+dd)', 'E A7 28|1 D2:2', 439)
+for bx, bw, b8, base in (('SP', 0xCC, 0xD3, 440), ('PC', 0xCD, 0xFB, 448)):
+    for (s, L) in SZ:
+        X('LD' + L, 'rr,(%s+rr)' % bx, 'E %02X %02X|1|2<<3' % (bw, s << 6), base + s)
+        X('LD' + L, '(%s+rr),rr' % bx, 'E %02X %02X|2|1<<3' % (bw, (2 + s) << 6), base + 2 + s)
+    X('LD', 'r,(%s+rr)' % bx, 'E %02X 00|1|2<<3' % b8, base + 4); X('LD', '(%s+rr),r' % bx, 'E %02X 40|2|1<<3' % b8, base + 5)
+    X('LDAL', 'rr,(%s+rr)' % bx, 'E %02X 80|1|2<<3' % b8, base + 6)
+    X('LDAL', 'rr,(%s+rr*4)' % bx, 'E %02X C0|1|2<<3' % b8, base + 7)
 X('POPL', 'rr', 'E 38 08|1', 103); X('PUSHL', 'rr', 'E 38 88|1', 105)
 # CPL / NEG by size (ED 26)
 X('CPLB', 'rr', 'E 26 08|1', 294); X('NEGB', 'rr', 'E 26 01|1<<3', 295)

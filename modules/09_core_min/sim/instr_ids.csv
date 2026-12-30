@@ -397,3 +397,26 @@ id;mnemonic;hex
 424;MLTACL rr, rr’, rr’’;ED C2+ --
 425;LDAL rr, (xy+rr’);ED DB/EB --
 426;LDAL rr, (xy+rr’*4);ED DB/EB --
+440;LDW rr, (SP+rr’);ED CC --
+441;LDL rr, (SP+rr’);ED CC --
+442;LDW (SP+rr’), rr;ED CC --
+443;LDL (SP+rr’), rr;ED CC --
+444;LD r, (SP+rr);ED D3 --
+445;LD (SP+rr), r;ED D3 --
+446;LDAL rr, (SP+rr’);ED D3 --
+447;LDAL rr, (SP+rr’*4);ED D3 --
+448;LDW rr, (PC+rr’);ED CD --
+449;LDL rr, (PC+rr’);ED CD --
+450;LDW (PC+rr’), rr;ED CD --
+451;LDL (PC+rr’), rr;ED CD --
+452;LD r, (PC+rr);ED FB --
+453;LD (PC+rr), r;ED FB --
+454;LDAL rr, (PC+rr’);ED FB --
+455;LDAL rr, (PC+rr’*4);ED FB --
+433;LDW rr, (SP+dd);ED A7 -- -- --
+434;LDL rr, (SP+dd);ED A7 -- -- --
+435;LDW (SP+dd), rr;ED A7 -- -- --
+436;LDL (SP+dd), rr;ED A7 -- -- --
+437;LD r, (SP+dd);ED A7 -- -- --
+438;LD (SP+dd), r;ED A7 -- -- --
+439;LDAL rr, (SP+dd);ED A7 -- -- --

@@ -167,6 +167,27 @@ cw((359, 361), 75, 3); cw(range(363, 384), 105, 3); cw(range(384, 405), 103, 3)
 cw((405, 407, 409, 411), 75, 3); cw((406, 408, 410, 412), 72, 3); cw((416, 417), 77, 3)
 cw((418,), 118, 4); cw((419, 420), 77, 2); cw((421,), 187, 3); cw((422,), 132, 5); cw((423, 424), 28, 3); cw((425, 426), 77, 3)
 c2[1] = c2[31] = cb2[1] = cb2[31] = 0
+# ---- REV14f: (SP+dd), (SP+rr), (PC+rr) addressing ----
+#   (SP+dd): page 39 (ED A7 kk mmm rrr dd dd): mmm = 011 W/L (kk: ld W, ld L, st W, st L), 100 8-bit r (kk 00 ld, 01 st), 101 LDAL rr,(SP+dd) (kk 00)
+#   (SP+rr): ED CC (W/L, kk bbb ddd as ED DC/EC) and ED D3 (8-bit: 00 ld / 01 st bbb r; LDAL d,(SP+rr) 10, d,(SP+rr*4) 11)
+#   (PC+rr): ED CD (W/L) and ED FB (8-bit, LDAL) with the same layouts; PC = address of the next instruction
+for b in range(256):
+    k, m, rg = b >> 6, b >> 3 & 7, b & 7
+    if m == 3 and rg in R6: rb2[39 * 256 + b] = (433, 434, 435, 436)[k]
+    if m == 4 and rg in R8 and k < 2: rb2[39 * 256 + b] = (437, 438)[k]
+    if m == 5 and rg in R6 and k == 0: rb2[39 * 256 + b] = 439
+for (b2w, pw, b28, p8, base) in ((0xCC, 44, 0xD3, 45, 440), (0xCD, 46, 0xFB, 47, 448)):
+    assert not any(rb2[pw * 256:pw * 256 + 256]) and not any(rb2[p8 * 256:p8 * 256 + 256])
+    page(pw, lambda b, base=base: base + (b >> 6) if two(b, R6, R6) else 0)
+    page(p8, lambda b, base=base: (base + 4 + (b >> 6) if two(b, R6, R8) else 0) if b < 128 else (base + 4 + (b >> 6) if two(b, R6, R6) else 0))
+    for b2x, px in ((b2w, pw), (b28, p8)): assert ra2[b2x] == 0, hex(b2x); ra2[b2x] = 0x400; amb2[b2x] = px
+SP15 = {433: 312, 434: 313, 435: 314, 436: 315, 437: 316, 438: 317, 439: 318}
+for base in (440, 448):
+    SP15.update({base: 306, base + 1: 307, base + 2: 308, base + 3: 309, base + 4: 310, base + 5: 311, base + 6: 425, base + 7: 426})
+for i, src in SP15.items():
+    assert c2[i] == 0 and cb2[i] == 0, i
+    c2[i] = c2[src]; cb2[i] = cb2[src]
+    if i >= 440: cb2[i] &= ~(1 << 28)                          # (SP+rr) / (PC+rr): no bank prefix
 NEW14 = [(319, 'CLZL rr, rr’', 'ED CB --'), (320, 'POPCL rr, rr’', 'ED CB --'), (321, 'BSWAP rr, rr’', 'ED CB --'), (322, 'RDCYC rr', 'ED CB --'),
          (323, 'ADDW rr, rr’, nn', 'ED C8 -- nn nn'), (324, 'ADDL rr, rr’, nn', 'ED C8 -- nn nn'), (325, 'CPW rr, nn', 'ED C8 -- nn nn'), (326, 'CPL rr, nn', 'ED C8 -- nn nn'),
          (327, 'ANDW rr, rr’, nn', 'ED CA -- nn nn'), (328, 'ANDL rr, rr’, nn', 'ED CA -- nn nn'), (329, 'ORW rr, rr’, nn', 'ED CA -- nn nn'), (330, 'ORL rr, rr’, nn', 'ED CA -- nn nn'),
@@ -186,6 +207,13 @@ NEW14 += [(405, 'LDW rr, (IX+rr’*2)', 'ED F4 --'), (406, 'LDW (IX+rr’*2), rr
           (421, 'XADDL rr, (rr’)', 'ED CB --'), (422, 'DJNZL rr, nn', 'ED 2A -- nn nn'), (423, 'MACW rr, rr’, rr’’', 'ED C2+ --'), (424, 'MACL rr, rr’, rr’’', 'ED C2+ --'),
           (425, 'LEAL rr, (xy+rr’)', 'ED DB/EB --'), (426, 'LEAL rr, (xy+rr’*4)', 'ED DB/EB --'),
           (427, 'RORW rr, rr’, n', 'ED FB -- n'), (428, 'RORL rr, rr’, n', 'ED FB -- n'), (429, 'RORW rr, rr’', 'ED FB --'), (430, 'RORL rr, rr’', 'ED FB --')]
+for sx, base in (('SP', 440), ('PC', 448)):
+    NEW14 += [(base, 'LDW rr, (%s+rr’)' % sx, 'ED %s --' % ('CC' if sx == 'SP' else 'CD')), (base + 1, 'LDL rr, (%s+rr’)' % sx, 'ED %s --' % ('CC' if sx == 'SP' else 'CD')),
+              (base + 2, 'LDW (%s+rr’), rr' % sx, 'ED %s --' % ('CC' if sx == 'SP' else 'CD')), (base + 3, 'LDL (%s+rr’), rr' % sx, 'ED %s --' % ('CC' if sx == 'SP' else 'CD')),
+              (base + 4, 'LD r, (%s+rr)' % sx, 'ED %s --' % ('D3' if sx == 'SP' else 'FB')), (base + 5, 'LD (%s+rr), r' % sx, 'ED %s --' % ('D3' if sx == 'SP' else 'FB')),
+              (base + 6, 'LDAL rr, (%s+rr’)' % sx, 'ED %s --' % ('D3' if sx == 'SP' else 'FB')), (base + 7, 'LDAL rr, (%s+rr’*4)' % sx, 'ED %s --' % ('D3' if sx == 'SP' else 'FB'))]
+NEW14 += [(433, 'LDW rr, (SP+dd)', 'ED A7 -- -- --'), (434, 'LDL rr, (SP+dd)', 'ED A7 -- -- --'), (435, 'LDW (SP+dd), rr', 'ED A7 -- -- --'),
+          (436, 'LDL (SP+dd), rr', 'ED A7 -- -- --'), (437, 'LD r, (SP+dd)', 'ED A7 -- -- --'), (438, 'LD (SP+dd), r', 'ED A7 -- -- --'), (439, 'LDAL rr, (SP+dd)', 'ED A7 -- -- --')]
 out = [row for row in out if row[0] not in ('1', '31')]
 GONE14 = {319, 320, 321, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 360, 362, 413, 414, 415, 427, 428, 429, 430, 431, 432}   # REV14b: bit-unit instructions removed
 NEW14 = [x for x in NEW14 if x[0] not in GONE14]
