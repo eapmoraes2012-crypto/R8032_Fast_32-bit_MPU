@@ -11,7 +11,7 @@ and calls, multiply/divide, atomics, system and MMU; the mini-FPU of REV12h: FAD
 | --- | --- |
 | [`modules/13_soc/msx/asm/R8032AS.COM`](../modules/13_soc/msx/asm/R8032AS.COM) | Ready-to-use binary (17 KB) |
 | [`r8032as.asm`](../modules/13_soc/msx/asm/r8032as.asm) | Source (Z80 assembly) |
-| [`r8tab.asm`](../modules/13_soc/msx/asm/r8tab.asm) | Instruction table (207 mnemonics, 566 operand forms), generated |
+| [`r8tab.asm`](../modules/13_soc/msx/asm/r8tab.asm) | Instruction table (206 mnemonics, 564 operand forms), generated |
 | [`r8isa.py`](../modules/13_soc/msx/asm/r8isa.py) | The instruction set definition the table is generated from |
 | [`asmref.py`](../modules/13_soc/msx/asm/asmref.py) | The same assembler in Python (PC cross-assembler and test reference) |
 
