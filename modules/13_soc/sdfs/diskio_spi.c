@@ -35,8 +35,9 @@ DSTATUS disk_initialize(BYTE pdrv)
     BYTE n, ty = 0, ocr[4]; WORD tmr;
     if (pdrv) return STA_NOINIT;
     SPI_DIV = 59; SPI_CTRL = 0;                      /* ~300 kHz */
-    for (n = 10; n; n--) xchg(0xFF);                 /* 80 clocks with CS high */
-    if (send_cmd(0, 0) == 1) {
+    for (n = 20; n; n--) xchg(0xFF);                 /* 160 clocks with CS high (at least 74) */
+    for (n = 10; n && send_cmd(0, 0) != 1; n--) ;    /* CMD0 up to 10 times: some cards answer only to a later one */
+    if (n) {
         if (send_cmd(8, 0x1AA) == 1) {               /* SD v2 */
             for (n = 0; n < 4; n++) ocr[n] = xchg(0xFF);
             if (ocr[2] == 0x01 && ocr[3] == 0xAA) {

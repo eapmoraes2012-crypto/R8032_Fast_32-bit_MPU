@@ -542,6 +542,7 @@ MSX (R8032.COM) and from native R8032 programs. The ISA and the clocks are uncha
 - `build_selftest.py` also builds `selftest_sd_l*` (SDONLY: only the SD tests) for `tb_selftest.v -DSDONLY`; `tb_selftest.v` has the SD
   card model; `sd_model.v`: no image = empty slot; `sim/sdt/mk_sdt.sh` makes MBR images (FAT32 40 MB, exFAT 8 MB);
   `rt_core.sh` runs `s_selftest_sd` (MBR + FAT32).
+- Real cards: 160 initial clocks and CMD0 up to 10 times (self-test and SDFS.BIN); the self-test prints the command and R1 that stop the initialization (sd_model +sdcmd0skip=N: a card that ignores the first N CMD0; N = 3 passes).
 - Simulation: MBR + FAT32 4/4, MBR + exFAT 4/4, FAT32 without a partition table 3 + write skipped; the images are unchanged
   afterwards (`cmp`), fsck clean; full self-test without a card: 15/15, SD skipped, RESULT: SELFTEST OK.
 

@@ -42,6 +42,7 @@ SVBR    equ SDV+12                      ; 32-bit first sector of the volume
 SDOCR   equ SDV+16                      ; OCR (4)
 SDCSD   equ SDV+20                      ; CSD (16)
 SDTY    equ SDV+36                      ; 1 SD v1, 2 SD v2 (SDSC), 3 SDHC/SDXC
+SDLR    equ SDV+50                      ; last R1 (diagnostic; SCMD = its command)
 SDHC    equ SDV+37                      ; 1 = block addressing
 SGPT    equ SDV+38                      ; 1 = GPT disk
 SCMD    equ SDV+39
@@ -787,8 +788,28 @@ SDF1:   ld (SFREQ),hl
         call PUTS
         jp CRLF
 SDT1:   or a
+        jr nz,SDT1A
+        ld hl,S_FAIL                    ; does not initialize: the command and R1 that stopped it
+        call PUTS
+        ld hl,S_SP2
+        call PUTS
         ld hl,S_SDFI
-        jp z,SDFAIL
+        call PUTS
+        ld a,(SCMD)
+        call PUT2
+        ld hl,S_R1
+        call PUTS
+        ld a,(SDLR)
+        call PHEX8
+        ld a,68h
+        call PUTC
+        call CRLF
+        ld hl,NFAIL
+        inc (hl)
+        ld hl,NTEST
+        inc (hl)
+        ret
+SDT1A:
         call SDOK
         ld a,(SDTY)
         ld hl,S_TV1
@@ -1255,6 +1276,7 @@ SDCMD:  ld (SCMD),a
         jr z,SC0
         call WREADY
         ld a,0FFh
+        ld (SDLR),a
         ret nz
 SC0:    ld a,(SCMD)
         or 40h
@@ -1279,6 +1301,7 @@ SC1:    ld a,c
         call SPIX
         ld b,10
 SC2:    call SPIFF
+        ld (SDLR),a
         bit 7,a
         ret z
         djnz SC2
@@ -1306,14 +1329,21 @@ SDINIT: ld a,59                         ; about 300 kHz
         out (SPIV),a
         xor a
         out (SPIC),a
-        ld b,10
-SDI1:   call SPIFF                      ; 80 clocks with CS high
+        ld b,20
+SDI1:   call SPIFF                      ; 160 clocks with CS high (at least 74)
         djnz SDI1
-        call ARG0
+        ld a,10                         ; CMD0 up to 10 times (some cards answer only to a later one)
+        ld (SDCNT),a
+SDI0:   call ARG0
         xor a
         call SDCMD
         cp 1
         jr z,SDI2
+        ld a,(SDCNT)
+        dec a
+        ld (SDCNT),a
+        jr nz,SDI0
+        ld a,(SDLR)
         cp 0FFh
         jp z,SDIX
         jp SDIF
@@ -1515,8 +1545,9 @@ N_SDC:  db "SD card             ",0
 N_SDF:  db "SD file system      ",0
 N_SDR2: db "SD read 32 KB       ",0
 N_SDW:  db "SD write sector 1   ",0
-S_SDNO: db "  --    no card (SD tests skipped)",0
-S_SDFI: db "the card does not initialize",0
+S_SDNO: db "  --    no card (no answer to CMD0, MISO = FFh; SD tests skipped)",0
+S_SDFI: db "the card does not initialize: CMD",0
+S_R1:   db " R1=",0
 S_SP2:  db "  ",0
 S_TV1:  db "SD v1",0
 S_TV2:  db "SD v2 (SDSC)",0

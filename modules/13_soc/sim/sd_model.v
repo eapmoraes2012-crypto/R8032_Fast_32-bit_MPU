@@ -10,10 +10,11 @@ module sd_model(input wire sck, input wire cs_n, input wire mosi, output wire mi
     reg [7:0] sec [0:511];
     reg idle = 1'b1; reg acmd = 1'b0;
     integer wstate = 0, wcnt = 0; reg [31:0] warg = 0;    // write: 0 none, 1 wait token, 2 data, 3 crc
-    integer i, r, stat_rd = 0, stat_wr = 0;
+    integer i, r, stat_rd = 0, stat_wr = 0, skip0 = 0;   // +sdcmd0skip=N: the first N CMD0 get no answer (slow card)
     reg [8*256-1:0] fname;
     assign miso = (cs_n || fd == 0) ? 1'b1 : outbit;     // no +sdimg: no card (MISO stays high)
     initial begin
+        if (!$value$plusargs("sdcmd0skip=%d", skip0)) skip0 = 0;
         if ($value$plusargs("sdimg=%s", fname)) begin
             fd = $fopen(fname, "r+b");
             if (fd == 0) $display("SD MODEL: cannot open %0s", fname);
@@ -30,7 +31,7 @@ module sd_model(input wire sck, input wire cs_n, input wire mosi, output wire mi
             else begin
                 acmd = 1'b0;
                 case (c)
-                    6'd0:  begin idle = 1'b1; push_r1(8'h01); end
+                    6'd0:  if (skip0 > 0) skip0 = skip0 - 1; else begin idle = 1'b1; push_r1(8'h01); end
                     6'd8:  begin push_r1({7'd0, idle}); push(8'h00); push(8'h00); push(8'h01); push(arg[7:0]); end
                     6'd55: begin acmd = 1'b1; push_r1({7'd0, idle}); end
                     6'd58: begin push_r1({7'd0, idle}); push(8'hC0); push(8'hFF); push(8'h80); push(8'h00); end
