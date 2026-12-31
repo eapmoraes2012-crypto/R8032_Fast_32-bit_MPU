@@ -255,6 +255,12 @@ for k, nm in enumerate(('LDW rr, (IY+rr’)', 'LDL rr, (IY+rr’)', 'LDW (IY+rr�
 for k, x in enumerate(NMXY):
     for j, nm in enumerate(('LDL %s, rr' % x, 'LDL rr, %s' % x, 'LDL %s, nnnn' % x, 'LDAL %s, (%s+rr)' % (x, x))):
         out.append([str(464 + 4 * k + j), nm, hxmap[str(464 + 4 * k + j)]] + [''] * (len(hdr) - 3))
+# REV15c: only the NF pages (ED 20~26) use ROM_B; keep 8 pages (page 7 free for ED 27), clear the stale ones
+_used = sorted({amb2[b_] for b_ in range(256) if ra2[b_] & 0x400})
+assert max(_used) < 8, _used
+rb2 = rb2[:8 * 256]
+for _p in range(8):
+    if _p not in _used: rb2[_p * 256:(_p + 1) * 256] = [0] * 256
 open('amb_idx.mem', 'w').write('\n'.join('%02X' % x for x in amb2) + '\n')
 w = lambda f, v, fmt: open(f, 'w').write('\n'.join(fmt % x for x in v) + '\n')
 w('rom_ed_a.mem', ra2, '%03X'); w('rom_ed_b.mem', rb2, '%03X'); w('ctrl.mem', c2, '%08x'); w('ctrl_b.mem', cb2, '%08x')

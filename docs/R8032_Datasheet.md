@@ -1,6 +1,6 @@
 # R8032 — Fast 32-bit CPU for the MSX — Datasheet
 
-> **Edition 1.21 · December 30, 2026 · design revision R8032-REV15b**
+> **Edition 1.22 · December 30, 2026 · design revision R8032-REV15c**
 >
 > The R8032 is a 32-bit design: the internal datapath and buses are 32 bits wide, with no 64-bit instructions. REV12 runs the REV6 pipeline (fusion, 1-clock chains) with the REV10 improvements at **35.8 MHz (cartridge, 35.7955 MHz) / 36 MHz (self-test)**, with the REV12g memory system (burst line fills, speculative D-cache reads) and a **mini-FPU** that computes in the MSX BCD double format (section 5.2). With the FPU the clock is 35.8 MHz (cartridge) / 36 MHz (self-test); without it (REV12g) 42.95 / 43.2 MHz, 14/14 on the board.
 
@@ -524,7 +524,7 @@ A free or reserved second byte runs as a 2-byte NOP, or raises cause 7 (CR12 = 0
 
 **Free op bytes per page:** ED 20: 0 of 256; ED 21: 200 of 256; ED 22: 115 of 256; ED 23: 221 of 256; ED 24: 112 of 256; ED 25: 128 of 256; ED 26: 36 of 256 (ED 26 80\~FF reserved); ED 27: reserved page; ED 28\~2D: Q pages of the R8064 (reserved).
 
-The decode ROMs keep their sizes (ROM_A 256 entries, ROM_B 57 pages in BSRAM); the six NF pages use six of the pages freed by the old second bytes.
+REV15c: ROM_A keeps 256 entries; ROM_B holds only the 7 NF pages (ED 20\~26) plus one free page for ED 27, **8 pages = 2,048 × 10 bits** (REV14d–REV15b: 57 pages, 14,592 × 10), with the same 1-clock read. In the open-source flow the self-test goes from 39 to 32 BSRAM blocks (REV12x: 37), which leaves room in the Gowin build for the memories that went to SSRAM.
 
 ### 5.2 Mini-FPU (MSX BCD doubles)
 
@@ -865,6 +865,8 @@ Device GW2AR-LV18QN88C8/I7. Flow: Yosys 0.71 (`synth_gowin -nowidelut`) and next
 | BSRAM | 40 (20 DPX9B, 2 SDPX9B, 8 SP, 10 SPX9; REV5: 39 with 21 SPX9) |
 | MULT18X18 | 4 |
 
+**REV15c (area forecast for Gowin EDA).** Self-test, open-source flow (Yosys 0.71 + nextpnr pack): REV12x 21,204 LUT4 / 2,530 ALU / 37 BSRAM; REV15b 21,854 / 2,680 / 39; REV15c 21,809 / 2,676 / **32**. REV12x measured in Gowin 18,138 logic (88 %: 13,635 LUT + 1,953 ALU + 425 SSRAM × 6) with 46 / 46 BSRAM. Scaled by the open-source ratio, REV15c is about 14,020 LUT + 2,065 ALU; with 5 BSRAM blocks fewer than REV12x, part or all of the SSRAM should return to BSRAM: **forecast ≈ 78–90 % of the logic for the self-test (most likely about 85 %) and about 85–92 % for the cartridge** (the XB path adds about 10 points, REV12s). REV15b with 57 pages: 90–98 % (self-test) and about 100–105 % (cartridge). To be confirmed with the `gowin_rev15c` build.
+
 **REV14d (area, open-source flow):** ROM_B pages 32\~56 moved from logic to BSRAM: the decoder alone goes from 582 to 421 LUT (−161) and from 6 to 10 SPX9 blocks; the whole cartridge packs to 21,995 LUT4 (106 %), 2,508 ALU, 9,093 DFF, **43 of 46 BSRAM** (REV14c: 21,928 LUT4, 39 BSRAM — the whole-design difference is within the synthesis noise of this flow). Check with Gowin EDA.
 
 **REV14b (area, open-source flow):** without the bit unit, 21,919 LUT4 after packing (105 %), 2,514 ALU, 9,108 DFF, 39 BSRAM — 170 LUT4 more than REV13. Still above 100 % in this flow; check with Gowin EDA.
@@ -999,6 +1001,7 @@ The MSX slot bus is 5 V TTL; the V9968\_Cartridge board uses three SN74LVC8T245 
 | R8032-REV14f | 2026-12-30 | Addressing (SP+dd) (ED A7, mmm 011~101), (SP+rr) (ED CC / D3) and (PC+rr) (ED CD / FB) for LDW, LDL, LD r and LDAL; 15 free ED opcodes |
 | R8032-REV15 | 2026-12-30 | New format of the extensions `ED pp op [dddd aaaa]` (pages ED 20\~25, 26/27 reserved): 4-bit register codes reach AX BC DE HL AX' BC' DE' HL' R0\~R7 directly (bank prefixes removed; N0\~N7 renamed R0\~R7); IX/IY/SP moves (ED 22 B0\~BB); (IY+rr) ids 456–463; +1 byte per extension, same micro-operations; 106 free ED second bytes |
 | R8032-REV15b | 2026-12-30 | FPU moved to the NF page ED 26 (ED 26 80\~FF reserved for the R8064 FPU); Q pages ED 28\~2D replace the Q prefix ED 05 (same length as the L form); bank-prefix logic removed (ED 0B / 0D / 0E free); FSAVE / FRSTR take any of the 16 registers; 153 free ED second bytes |
+| R8032-REV15c | 2026-12-30 | ROM_B reduced to the 8 NF pages (2,048 × 10 bits; was 57 pages): −7 BSRAM blocks (self-test, open-source flow: 39 → 32); same encodings and clocks |
 | R8032-REV12x | 2026-12-15 | Compact FPU: FDIV tries 5B, 2B, 2B, B per quotient digit (2B and 5B precomputed) and rejects a trial on the top 4 digits without a pass: 537 → 353 clocks average with 14 random digits (max. 977 → 464); +205 LUT, +16 ALU, +135 FF (Yosys); tan 1.10×, atan 1.16×, ln 1.11× faster than REV12w |
 | R8032-REV12w | 2026-12-15 | Compact FPU: FMUL with decimal Booth recoding (a multiplier digit above 5 = subtractions + a carry): about 1.7× faster (14 random digits: 352 → 212 clocks average); +49 LUT, +20 ALU; sin / cos 1.7×, tan 1.5×, atan 1.2×, ln 1.23× faster in software |
 | R8032-REV12v | 2026-12-15 | FADDK / FSUBK: k = A is signed (−128…127), so they also scale by 10^+k |
@@ -1026,6 +1029,7 @@ The MSX slot bus is 5 V TTL; the V9968\_Cartridge board uses three SN74LVC8T245 
 | Datasheet 1.19 | 2026-12-30 | REV14f: (SP+dd), (SP+rr), (PC+rr) |
 | Datasheet 1.20 | 2026-12-30 | REV15: NF encoding, 16 directly addressable registers, opcode map 5.1, register codes |
 | Datasheet 1.21 | 2026-12-30 | REV15b: FPU page ED 26, Q pages ED 28\~2D, bank prefixes removed |
+| Datasheet 1.22 | 2026-12-30 | REV15c: ROM_B of 8 pages; Gowin area forecast (section 10.1) |
 
 ## 15. Multitasking
 

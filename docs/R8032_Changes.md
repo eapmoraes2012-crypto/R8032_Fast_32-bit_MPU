@@ -502,6 +502,30 @@ but that is an estimate, not a measurement. To reproduce: `cd 13_soc/sim/dhry &&
   8.07× the R800 mode. REV12x is the new stable base.
 
 
+## REV15c (2026-12-30): ROM_B reduced to the NF pages
+
+In REV15b only the 7 NF pages (ED 20\~26) of the ED decoder ROM_B are used; the other 50 held stale REV14 contents. `r8032_decode.v`:
+NPAGES 57 → 8 (page index 6 → 3 bits; page 7 free for ED 27); `gen_r32_isa.py` writes 2,048 entries and clears the unused page; `make_gowin_pkg.py`
+converts 8 pages. Same encodings, ids and clocks (vectors p1/p2 regenerate identical).
+
+| Self-test, Yosys 0.71 + nextpnr pack | REV12x | REV15b | REV15c |
+| --- | --- | --- | --- |
+| LUT4 | 21,204 | 21,854 | 21,809 |
+| ALU | 2,530 | 2,680 | 2,676 |
+| DFF | 8,938 | 9,031 | 9,028 |
+| BSRAM | 37 | 39 | **32** |
+
+**Gowin forecast** (scaled from `rev12x_st36`, 88 % = 13,635 LUT + 1,953 ALU + 425 SSRAM × 6, BSRAM 46/46): self-test ≈ 78–90 % (most likely ~85 %),
+cartridge ≈ 85–92 %; REV15b would have been 90–98 % / 100–105 %.
+
+### Verification
+| Test | Result |
+| --- | --- |
+| Full regression `rt_core.sh` (all modules, `s_rev14` 0014h, exceptions 1–14, monitor, cartridge) | all OK |
+| Assembler `run_tests.sh` (ROM check 605 forms, crosstest, `/G`) | ALL TESTS PASSED |
+| Self-test on the SoC (`tb_selftest.v`) | ALL OK (15 tests) |
+| Cartridge, Yosys 0.71 + nextpnr pack | 22,094 LUT4 (REV15b 22,191), 2,624 ALU, 9,070 DFF, **BSRAM 34 / 46** (REV15b 41) |
+
 ## REV15b (2026-12-30): FPU page ED 26, Q pages, bank prefixes removed
 
 - **FPU → page ED 26** (`ED 26 op [0000 rrrr]`, n = op\[2:0\]): FADD 00+n, FXCH 08+n, FLD 10+n, FSTP 18+n, FCOM 20+n, FADDK 28+n, FSUBK 30+n,

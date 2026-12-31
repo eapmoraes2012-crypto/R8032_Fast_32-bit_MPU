@@ -18,7 +18,7 @@ import os, re, shutil, sys
 # with exactly the memory width.
 BIN_ROMS = [('uop.mem', 'uop_bin.mem', 107, '$readmemh(UOP_FILE, uopm)', '$readmemb(UOP_FILE, uopm)'),
             ('rom_ed_b.mem', 'rom_ed_b_bin.mem', 10, '$readmemh(ROM_B_FILE, rom_b, 0, NPAGES*256-1)', '$readmemb(ROM_B_FILE, rom_b)')]
-BIN_LINES = {'rom_ed_b.mem': 57 * 256}   # REV14d: all 57 pages are in the BSRAM ROM_B
+BIN_LINES = {'rom_ed_b.mem': 8 * 256}    # REV15c: 8 pages (REV14d..REV15b: 57)
 def bin_roms(text, src_dir, out_dir, P):
     for hexf, binf, w, old, new in BIN_ROMS:
         assert old in text, old

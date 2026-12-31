@@ -29,8 +29,8 @@ module r8032_decode #(
     output wire       bankable,  // accepts bank prefix (ED 0B/0E/0D)
     output wire [3:0] len1       // REV5b: the length field of the control ROM for id (+1 clock, combinational LUT ROM): registered by the core it equals len (+2)
 );
-    localparam NPAGES = 57;   // REV14d: all 57 pages in the BSRAM ROM_B (REV13/REV14c: pages 32..56 were logic, r8032_rom_bx)
-    localparam PW     = 6;
+    localparam NPAGES = 8;    // REV15c: only the NF pages ED 20~26 (+ ED 27 reserved) use ROM_B: 2,048 x 10 bits (REV14d..REV15b: 57 pages)
+    localparam PW     = 3;
 
     // REV53c: the BSRAM ROM_B holds pages 0..31 (exactly 8192 x 10 = 5 blocks); page 32 is logic (r8032_rom_b32). With 33 pages in the
     // array the last 256 entries took a 6th block, and the full REV53 build (with the FPU) ran out of BSRAM.
