@@ -68,7 +68,7 @@ encodings, clocks): [docs/R8032_R8064_FPU.xlsx](docs/R8032_R8064_FPU.xlsx) · re
 - **Verified in simulation** (`modules/rt_core.sh`): Z80 against the reference model (36,000 instructions incl. ZEXDOC, 0 divergences);
   100 random free-running Z80 programs; random native 16/32-bit + system programs against a Python model, step by step and free-running;
   governor timing in Z80 and R800 modes; SoC with SDRAM model (protocol checker), MMU Sv32 exceptions 1–14, DMA, exchange window, boot,
-  real monitor, cartridge top; MSX tools R8032.COM (17 cases) and R8032AS (cross-checked against the PC assembler, sjasmplus and the RTL ROMs).
+  real monitor, cartridge top, SD card on FAT32 and exFAT images (REV16); MSX tools R8032.COM (31 cases) and R8032AS (cross-checked against the PC assembler, sjasmplus and the RTL ROMs).
 - **Area (Yosys 0.71 + nextpnr, REV2):** 73 % of the GW2AR-18 LUT4, 46 % of the flip-flops, 39 of 46 BSRAM (REV1: 60 % LUT4).
 - **On the board (2026-11-28):** the self-test passed on the Tang Nano 20K — 14 / 14 tests, clock counts within 0.02 % of the simulation,
   native sieve 35.09× the Z80 mode and 5.66× the R800 mode. **Not yet done:** the cartridge test on an MSX.
@@ -82,7 +82,7 @@ encodings, clocks): [docs/R8032_R8064_FPU.xlsx](docs/R8032_R8064_FPU.xlsx) · re
 | `10_mode_gov` | timing governor, modes, MSX system, FIFO interface |
 | `10_msx_mem` | MSX memory mapper + MegaRAM |
 | `12_z80/ref` | Z80 reference model (z80ref.c) and ZEXDOC, used by the tests |
-| `13_soc` | SoC: memory system (MMU Sv32, caches, arbiter, SDRAM), DMA, exchange buffer, slot interface, cartridge/board tops; `fw/` monitor; `msx/` MSX software; `pnr/`, `gowin/` build flows |
+| `13_soc` | SoC: memory system (MMU Sv32, caches, arbiter, SDRAM), DMA, exchange buffer, slot interface, SD card SPI master, cartridge/board tops; `fw/` monitor; `sdfs/` SD card service (FatFs, FAT32/exFAT); `msx/` MSX software; `pnr/`, `gowin/` build flows |
 
 ## How to run
 
@@ -90,7 +90,7 @@ encodings, clocks): [docs/R8032_R8064_FPU.xlsx](docs/R8032_R8064_FPU.xlsx) · re
 - ROMs: `cd modules/09_core_min/sim && python3 gen_r32_isa.py && python3 gen_decode_rom.py && python3 gen_roms.py`
 - Native random test: `modules/09_core_min/sim_r32/gen_vectors.sh 3000 1 2 3`
 - Benchmarks (REV2): `cd modules/13_soc/sim && iverilog -g2012 -o b.vvp tb_bench.v <SoC files> && vvp b.vvp +b=1 +exp=076b` (also in `rt_core.sh`, step `s_bench`)
-- Monitor: `python3 modules/13_soc/fw/build_monitor.py`; MSX tools: `sh modules/13_soc/msx/sim/run_tests.sh`, `sh modules/13_soc/msx/asm/run_tests.sh` (need sjasmplus)
+- Monitor: `python3 modules/13_soc/fw/build_monitor.py`; SD service: `python3 modules/13_soc/sdfs/build_sdfs.py` (needs SDCC 4.2); MSX tools: `sh modules/13_soc/msx/sim/run_tests.sh`, `sh modules/13_soc/msx/asm/run_tests.sh` (need sjasmplus)
 - Gowin package: `python3 modules/13_soc/gowin/make_gowin_pkg.py <out_dir> [<absolute path of out_dir/src>]`
 - Yosys estimate: `cd modules/13_soc/pnr && yosys ys_cart.ys` (a recent Yosys is needed for Gowin BSRAM inference)
 

@@ -502,6 +502,49 @@ but that is an estimate, not a measurement. To reproduce: `cd 13_soc/sim/dhry &&
   8.07× the R800 mode. REV12x is the new stable base.
 
 
+## REV16 (2026-12-31): SD card with FAT32 / exFAT
+
+Read and write files on the microSD (TF) card of the Tang Nano 20K, formatted FAT32 or exFAT (FAT12/16 too, long names), from the
+MSX (R8032.COM) and from native R8032 programs. The ISA and the clocks are unchanged.
+
+### Hardware
+- **`r8032_sdspi`** (new): SPI master, mode 0, on R8032 I/O ports **60h DATA**, **61h CTRL** (b0 CS, b1 BUSY, b7 AUTO: a read of DATA
+  starts the next exchange), **62h DIV** (SPI clock = clk / (2 (DIV + 1)), reset 59 ≈ 300 kHz). In the SoC; `io_x_rd` multiplexed.
+- Pins in every top (cartridge, cartridge board, self-test) and constraint file: sd\_clk 83, sd\_cmd (MOSI) 82, sd\_dat0 (MISO) 84,
+  sd\_dat3 (/CS) 81; pull-up on DAT0.
+
+### SD service (`modules/13_soc/sdfs`, new)
+- FatFs R0.16 (exFAT, LFN static, TINY, no RTC, CP437) + `diskio_spi.c` (SD v1/v2/SDHC, CMD17/CMD24) + `svc.c` (18 functions: MOUNT,
+  OPEN, CLOSE, READ, WRITE, LSEEK, OPENDIR, READDIR, CLOSEDIR, UNLINK, MKDIR, RENAME, STAT, GETFREE, SIZE, SYNC, TRUNCATE, UNMOUNT;
+  4 files and 2 directories open) + `crt0.s`, compiled with SDCC 4.2 by `build_sdfs.py` → `SDFS.BIN` (48,408 bytes, 745 bytes free).
+- Code at 4000h–FFFFh in mapper segments **F9h–FBh** (physical 3E4000h); data in page 0 at 1000h–193Ch; parameter block 3800h,
+  paths 3820h, data 3C00h (the free gap of the monitor).
+
+### Monitor
+- `org 0: jp start`; **native API at 0010h** (HL = 32-bit address of a 32-byte block; READ / WRITE of any length in 1 KB calls;
+  registers preserved; A = FRESULT, Z = ok).
+- **SD ops 40h–51h** (function = OP − 40h); HELLO features **b3** = service loaded; **ST 06** = service not loaded.
+- `svcall`: maps the service (A8h and FDh–FFh saved and restored), clears the high halves of the address registers, calls 4000h.
+- At reset the monitor clears the `inited` byte of the service (its page-0 data was reloaded).
+- Fix: after a native EXEC the exit code is stored with a 32-bit DE, and the high halves of the registers are cleared (a native
+  program that left DE or HL with high bits set made the monitor write V\_EXIT and the next messages elsewhere).
+- `build_monitor.py`: lines `.r <instruction>` are assembled by the R8032AS host reference (`asmref.py`). The SD code is at 0A00h–0D8Ah.
+
+### MSX software
+- R8032.COM: commands **SDDIR, SDGET, SDPUT, SDDEL, SDREN, SDMKD** (quoted paths with blanks); loads `SDFS.BIN` from the current
+  drive when the service is absent; `I` shows the SD feature. r8032io: `r8_sd`.
+
+### Verification
+| Test | Result |
+| --- | --- |
+| `sdfs/host_test.c` (service + FatFs on the PC): FAT32 and exFAT images, directory, 5,000-byte file in 5 writes, seek, read, rename, stat, list, getfree | HOST TEST OK (both); fsck clean |
+| `tb_soc_sd.v`, FAT32 image (34 MB, mtools HELLO.TXT): detection, MOUNT, GETFREE, read, MKDIR, write 1,524 bytes, seek + read back, native program (3,000 bytes written in 3 calls, short READ, compare, SIZE, STAT), RENAME, STAT, listing, UNLINK, UNMOUNT | RESULT: SD OK; 45 sectors read, 36 written; fsck.vfat clean; NATIVE.BIN and kept.txt read back with mtools |
+| `tb_soc_sd.v`, exFAT image (8 MB) | RESULT: SD OK; 44 read, 32 written; fsck.exfat clean |
+| `r8032_sdspi` loopback unit test | OK |
+| R8032.COM (`msx/sim/run_tests.sh`): 17 old cases + 14 SD cases (the cartridge model runs svc.c + FatFs on a FAT32 image) | ALL TESTS PASSED |
+| Full regression `rt_core.sh` with the new monitor (43 groups, now with `s_soc_sd_fat32`): modules 09, 10 and 13, random seeds, benchmarks, monitor, cartridge, SD | all OK |
+| Area, cartridge (open-source flow, Yosys 0.71 + nextpnr pack) | 22,097 LUT4 (REV15c 22,094), 9,110 DFF, 34 BSRAM: the SPI master is within the noise of the flow |
+
 ## REV15c (2026-12-30): ROM_B reduced to the NF pages
 
 In REV15b only the 7 NF pages (ED 20\~26) of the ED decoder ROM_B are used; the other 50 held stale REV14 contents. `r8032_decode.v`:

@@ -1,6 +1,6 @@
 # R8032 MSX Software — User Guide
 
-Version 0.0 Alpha · November 17, 2026
+Version 0.1 Alpha · December 31, 2026 (REV16: SD card commands)
 
 This guide covers the two MSX-side programs that send and read data and programs to/from the R8032 cartridge:
 
@@ -14,7 +14,7 @@ Both use the MSX ↔ R8032 message protocol (REV46, chapter 8 of the [datasheet]
 **0Bh, 0Ch and 0Dh only**. That is all the V9968_Cartridge board provides (A0–A7, D0–D7, /IORQ, /RD, /WR); the
 8000h–BFFFh exchange window is not used. The code is plain Z80 and also runs on the R800 (MSX turbo R).
 
-> Status: tested in simulation (17 cases, see section 5). Not yet tested on real hardware.
+> Status: tested in simulation (31 cases, 14 of them for the SD card, see section 5). Not yet tested on real hardware.
 
 ---
 
@@ -53,6 +53,46 @@ MSX-DOS 8.3 format and may start with a drive (`B:PROG.BIN`). Running `R8032` wi
 | **D** | `R8032 D addr [size]` | Hex/ASCII **dump** of R8032 memory, 8 bytes per line (fits a 40-column screen). Default size 80h, maximum 7F8h (2,040). |
 | **X** | `R8032 X addr [mode [arg]]` | **Executes** the program at `addr` and waits for it to end; then prints its exit code. Press any key to stop waiting (the program keeps running on the R8032). |
 | **R** | `R8032 R addr file [mode [arg]]` | **Runs** a program: same as `S` followed by `X`. |
+| **SDDIR** | `R8032 SDDIR [path]` | (REV16) Lists a directory of the SD card in the R8032 (default `/`): size or `<DIR>`, long name; then the number of entries and the bytes in files. |
+| **SDGET** | `R8032 SDGET path file` | Copies the SD card file `path` to the MSX file `file`. |
+| **SDPUT** | `R8032 SDPUT file path` | Copies the MSX file `file` to `path` on the SD card (replaces an existing file). |
+| **SDDEL** | `R8032 SDDEL path` | Deletes a file or an empty directory. |
+| **SDREN** | `R8032 SDREN path newpath` | Renames; with another directory in `newpath`, moves. |
+| **SDMKD** | `R8032 SDMKD path` | Creates a directory. |
+
+### SD card commands (REV16)
+
+The card is the microSD (TF) slot of the Tang Nano 20K, formatted **FAT32 or exFAT** (FAT12/16 work too). SD paths
+are full paths with `/`, long names and any case (`/Games/Space Manbow.rom`); put a path with blanks between double
+quotes: `R8032 SDGET "/My files/data 1.bin" DATA1.BIN`. The MSX file stays an 8.3 MSX-DOS name.
+
+The SD commands use the SD service, a program that lives in the R8032 memory (mapper segments F9h–FBh, physical
+3E4000h). When the monitor reports it absent (after power-up or a restart), the command loads **SDFS.BIN** from the
+current drive first — so keep `SDFS.BIN` next to `R8032.COM`:
+
+```
+A>R8032 SDDIR
+Loading the SD service (SDFS.BIN)
+Sending........................
+0000BD18h bytes written at 003E4000h
+CRC ok: DEE4
+        24  HELLO.TXT
+     <DIR>  Games
+2 entries, 24 bytes in files
+OK
+A>R8032 SDPUT RESULT.BIN /Games/result.bin
+Writing.....
+5000 bytes copied
+OK
+```
+
+Each command mounts the card (a card changed between commands is seen). `R8032 I` shows `SD` among the features
+when the service is loaded. Errors of the file system come as `SD error n: text` (FatFs codes: 4 no such file,
+5 no such path, 6 invalid name, 7 access denied / directory not empty, 8 already exists, 13 no FAT32 / exFAT file
+system, 3 card not ready...). File dates are fixed (2025-01-01): the R8032 has no clock.
+
+Speed: 1 KB per message; the MSX side (OTIR/INIR at about 150 KB/s, section 4) and the MSX disk set the rate (not
+measured on hardware yet).
 
 ### Parameters
 
@@ -120,6 +160,9 @@ A>R8032 X 4000 3 10
 | `Address outside the 8 MB SDRAM` | `addr` is 800000h or above. |
 | `EXEC entry must be below 10000h` | Limitation of monitor v1. |
 | `File not found` / `Cannot create the file` / `Disk write error` | MSX-DOS file errors. |
+| `SD error n: ...` | (REV16) The file system on the SD card refused the operation (FatFs code n). |
+| `SD service not loaded` / `The SD service did not start` | `SDFS.BIN` is missing or could not be loaded. |
+| `SD card full` | SDPUT: the card has no room for the whole file. |
 
 ## 4. r8032io driver — programming reference
 
@@ -166,6 +209,7 @@ All registers may change, unless stated otherwise.
 | `r8_read` | DE = MSX destination, BC = byte count, `r8_addr` | Reads R8032 memory into the MSX (PEEK messages of up to 2,040 bytes). |
 | `r8_crc` | `r8_addr` (4-aligned), `r8_size` | HL = CRC-16 CCITT-FALSE computed by the R8032. |
 | `r8_exec` | A = mode, `r8_addr` = entry, `r8_arg` | Starts the program; the reply arrives when it starts. Its end arrives later as an event. |
+| `r8_sd` | A = function (0–17), `r8_sdh` (handle), `r8_sdm` (mode), `r8_sdl` (len, 2), `r8_sdp` (pos, 4); HL = payload (paths NUL-separated, or the data of WRITE), DE = its length; BC = reply buffer (10 + 1,024 bytes) | (REV16) One call of the SD service: the reply buffer gets FRESULT, handle, out (4), out2 (4) and the data (READ bytes or the directory entry); `r8_rlen` = 10 + data bytes. Functions and entry format: datasheet section 8.6. |
 | `r8_pollevt` | — | Non-blocking. NZ when an event is stored in `r8_evt` (type 01 = program ended, data = exit code (4); 02 = exception, data = cause (1) + EPC (8); 03 = message from the program). |
 | `crc_mktab` | — | Builds the CRC table at `R8_CRCTAB` (once). |
 | `crc_init` | — | Local CRC = FFFFh (`r8_lcrc`). |
@@ -226,3 +270,9 @@ sh run_tests.sh            # set SJASM=/path/to/sjasmplus if it is not on the PA
 The 17 cases cover HELLO, PING, no card, send/get at aligned and unaligned addresses with CRC, dump, send + execute
 with the result read back, R800 mode, a lost message recovered by retry, an unsolicited event, restart, timeout after
 the retries and parameter checks.
+
+REV16 adds 14 SD card cases (when `mkfs.vfat` and mtools are installed): the model of the cartridge runs the real SD
+service (`sdfs/svc.c` + FatFs, compiled for the PC) on a FAT32 image once `SDFS.BIN` has been loaded at 3E4000h.
+They cover the automatic load of `SDFS.BIN`, the SD feature of HELLO, SDDIR, SDMKD, SDPUT of 5,000 bytes (checked
+on the image with mtools), SDGET, SDREN between directories, a missing file, SDDEL of a file and of a directory, and
+`fsck.vfat` of the image at the end.

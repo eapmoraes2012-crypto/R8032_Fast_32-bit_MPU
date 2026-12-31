@@ -2,6 +2,8 @@
 ; Uses only instructions that the REV48 core already executes (no CB, HALT, RST, DAA, ADD HL,rr, PUSH/POP AF).
 ; MSX<->R8032 protocol: see the datasheet (format: OP, SEQ, parameters / response: OP|80, SEQ, ST, data).
 ; ST: 00 ok | 01 unknown OP | 02 invalid parameter | 03 misaligned / unsupported address | 04 DMA error | 05 unsupported EXEC mode
+;     06 SD service not loaded (REV16)
+; REV16: lines starting with ".r" are R8032 instructions assembled by asmref.py (R8032AS syntax; equ names of this file are substituted).
 FDATA  equ 0E8h
 FSTAT  equ 0E9h
 FLENL  equ 0EAh
@@ -28,8 +30,21 @@ STG    equ 3000h      ; DMA staging area (2 KB)
 STACK  equ 2FF0h
 TLO    equ 0800h      ; CRC table, low byte (256-aligned)
 THI    equ 0900h      ; CRC table, high byte
+; REV16: SD card service (FatFs in mapper segments F9h-FBh = physical 3E4000h-3EFFFFh, called at 4000h with pages 1-3 mapped to them)
+SV_PB   equ 3800h     ; parameter block of the service (32 bytes)
+SV_PATH equ 3820h     ; paths (992 bytes)
+SV_DATA equ 3C00h     ; data (1024 bytes)
+SV_STK  equ 2100h     ; stack of the native API (the service data is at 1000h-1C00h)
+V_MAP   equ 2144h     ; A8h, FDh, FEh, FFh saved by svcall
+V_CSP   equ 2148h     ; native API: SP of the caller (4)
+V_IFF   equ 214Ch     ; native API: 1 = interrupts were enabled
+V_RES   equ 214Dh     ; native API: result
+V_PLEN  equ 214Eh     ; SD op: payload bytes
 
         org 0
+        jp start
+        org 0010h
+        jp napi               ; REV16: native API of the SD service (HL = 32-bit address of a 32-byte block)
 start:  ld sp,STACK
         ld a,04h
         call setmode          ; monitor in native mode (no Z80 timing governor)
@@ -54,6 +69,10 @@ clr:    ld (hl),a
         jr nz,nowin
         inc a
 nowin:  ld (V_WIN),a
+.r      LDL HL,3E4009h
+        xor a
+        ld (hl),a             ; REV16: the SD service re-initializes its data (page 0 was reloaded) on its next call
+.r      LDL HL,0
 main:   in a,(FFLG)
         and 01h
         jr z,main
@@ -106,7 +125,11 @@ haveop: ld a,(MSGB)
         jp z,err_al           ; STOP: no running program listening to messages (v1)
         cp 30h
         jp z,op_crc
-        ld a,01h
+        cp 40h
+        jr c,unkop
+        cp 52h
+        jp c,op_sd            ; REV16: 40h..51h SD card functions
+unkop:  ld a,01h
         jp reply_st
 err_par: ld a,02h
         jp reply_st
@@ -153,7 +176,14 @@ hl1:    ld a,(hl)
         ld a,07h
         jr nz,hl2
         ld a,06h
-hl2:    out (FDATA),a
+hl2:    ld c,a
+        push bc
+        call svchk            ; REV16: bit 3 = SD service loaded
+        pop bc
+        ld a,c
+        jr nz,hl3
+        or 08h
+hl3:    out (FDATA),a
         ld bc,14
         jp fin
 hello_d: db 'R8032'
@@ -626,8 +656,10 @@ ex1:    or (hl)
 ex64:   ld de,MSGB+11
         db 0EDh,22h,01h,32h   ; LDL HL,(DE): 32-bit argument (low half of the 8-byte field)
         ret
-ret_a:  ld de,V_EXIT
+ret_a:                        ; REV16: DE loaded with 32 bits (the program may leave its high half set)
+.r      LDL DE,V_EXIT
         db 0EDh,22h,03h,23h   ; LDL (DE),HL: exit code (HL, 32 bits)
+        call zup              ; REV16: a native program may leave the high halves of the registers set; the monitor's Z80 code needs them 0
         ld a,04h
         call setmode
 ew:     in a,(FFLG)
@@ -678,3 +710,336 @@ sm_n:   ld a,0A5h
 codeend:
         org TLO
 ;@CRCTAB@
+
+; ---------------------------------------------------------------- REV16: SD card service
+        org 0A00h
+svchk:                        ; Z = service present ('SDFS' at physical 3E4003h)
+.r      LDL HL,3E4003h
+        ld a,(hl)
+        cp 53h
+        jr nz,sk_e
+        inc hl
+        ld a,(hl)
+        cp 44h
+        jr nz,sk_e
+        inc hl
+        ld a,(hl)
+        cp 46h
+        jr nz,sk_e
+        inc hl
+        ld a,(hl)
+        cp 53h
+sk_e:
+.r      LDL HL,0
+        ret
+svcall: in a,(0A8h)           ; maps the service at pages 1-3 (slot 3, segments F9h-FBh), calls 4000h, restores the mapping
+        ld (V_MAP),a
+        in a,(0FDh)
+        ld (V_MAP+1),a
+        in a,(0FEh)
+        ld (V_MAP+2),a
+        in a,(0FFh)
+        ld (V_MAP+3),a
+        ld a,0F9h
+        out (0FDh),a
+        inc a
+        out (0FEh),a
+        inc a
+        out (0FFh),a
+        ld a,(V_MAP)
+        or 0FCh
+        out (0A8h),a
+        call zup              ; the service is Z80 code: the high halves of the address registers must be 0
+        call 4000h
+        ld a,(V_MAP+1)
+        out (0FDh),a
+        ld a,(V_MAP+2)
+        out (0FEh),a
+        ld a,(V_MAP+3)
+        out (0FFh),a
+        ld a,(V_MAP)
+        out (0A8h),a
+zup:
+.r      LDL BC,0
+.r      LDL DE,0
+.r      LDL HL,0
+.r      LDL IX,0
+.r      LDL IY,0
+.r      LDL BC',0
+.r      LDL DE',0
+.r      LDL HL',0
+        ret
+; ---- MSX ops 40h..51h: OP, SEQ, handle, mode, len (2), pos (4), payload (paths NUL-separated, or the data of WRITE)
+;      reply: OP|80h, SEQ, ST, FRESULT, handle, out (4), out2 (4), data (READ: the bytes read; READDIR/STAT: the entry)
+op_sd:  call svchk
+        ld a,06h
+        jp nz,reply_st
+        ld hl,(V_LEN)
+        ld de,000Ah
+        or a
+        sbc hl,de
+        jp c,err_par
+        ld (V_PLEN),hl
+        ld a,(MSGB)
+        sub 40h
+        ld (SV_PB),a
+        ld hl,MSGB+2
+        ld de,SV_PB+1
+        ldi
+        ldi
+        ld de,SV_PB+4
+        ldi
+        ldi
+        ld de,SV_PB+8
+        ldi
+        ldi
+        ldi
+        ldi
+        ld de,SV_PATH
+        ld bc,03DEh
+        ld a,(SV_PB)
+        cp 04h
+        jr nz,sd_1
+        ld de,SV_DATA
+        ld bc,0401h
+sd_1:   ld hl,(V_PLEN)
+        or a
+        sbc hl,bc
+        jp nc,err_par
+        ld hl,(V_PLEN)
+        ld b,h
+        ld c,l
+        ld a,b
+        or c
+        jr z,sd_2
+        ld hl,MSGB+10
+        ldir
+sd_2:   ld a,(SV_PB)
+        cp 04h
+        jr z,sd_3
+        xor a
+        ld (de),a             ; paths: two NULs at the end
+        inc de
+        ld (de),a
+sd_3:   call svcall
+        xor a
+        call rsph
+        ld a,(SV_PB+3)
+        out (FDATA),a
+        ld a,(SV_PB+1)
+        out (FDATA),a
+        ld hl,SV_PB+12
+        ld b,8
+sd_4:   ld a,(hl)
+        out (FDATA),a
+        inc hl
+        djnz sd_4
+        ld hl,(SV_PB+6)
+        ld b,h
+        ld c,l
+        ld hl,SV_DATA
+sd_5:   ld a,b
+        or c
+        jr z,sd_6
+        ld a,(hl)
+        out (FDATA),a
+        inc hl
+        dec bc
+        jr sd_5
+sd_6:   ld hl,(SV_PB+6)
+        ld de,000Dh
+        or a
+        adc hl,de
+        ld b,h
+        ld c,l
+        jp fin
+; ---- native API (0010h): HL = 32-bit address of the block
+;      +0 func  +1 handle (in/out)  +2 mode  +3 FRESULT (out)  +4 len (32)  +8 pos (32)  +12 buffer (32)  +16 path1 (32)  +20 path2 (32)
+;      +24 out (32)  +28 out2 (32). Returns A = FRESULT (Z = ok); the other registers are preserved. READ / WRITE move any length
+;      (1 KB per call of the service); READDIR / STAT copy the entry to the buffer and return its size in out (0 = end of the directory).
+napi:
+.r      ld a,i
+        di
+        ld a,0
+        jp po,na_i
+        inc a
+na_i:   ld (V_IFF),a
+.r      PUSHL R0
+.r      PUSHL R1
+.r      PUSHL R2
+.r      PUSHL R3
+.r      PUSHL R4
+.r      PUSHL R5
+.r      PUSHL R6
+.r      PUSHL BC
+.r      PUSHL DE
+.r      PUSHL HL
+.r      PUSHL BC'
+.r      PUSHL DE'
+.r      PUSHL HL'
+.r      LDL R5,IX
+.r      LDL R6,IY
+.r      LDL R0,HL
+.r      LDL HL,SP
+.r      LDL (V_CSP),HL
+.r      LDL SP,SV_STK
+        call zup
+.r      LDL IX,R0
+.r      ld a,(ix+0)
+        cp 12h
+        jp nc,na_bad
+        ld (SV_PB),a
+.r      ld a,(ix+1)
+        ld (SV_PB+1),a
+.r      ld a,(ix+2)
+        ld (SV_PB+2),a
+.r      LDL HL,(IX+8)
+.r      LDL (SV_PB+8),HL
+        xor a
+        ld (SV_PATH),a
+        ld de,SV_PATH
+.r      LDL HL,(IX+16)
+.r      ORL HL,HL
+        jr z,na_p
+        call cpstr
+        ld a,(SV_PB)
+        cp 0Bh
+        jr nz,na_p
+.r      LDL HL,(IX+20)
+.r      ORL HL,HL
+        jr z,na_p
+        call cpstr
+na_p:   ld a,(SV_PB)
+        cp 03h
+        jp z,na_rw
+        cp 04h
+        jp z,na_rw
+.r      LDL HL,(IX+4)
+        ld (SV_PB+4),hl
+        call svcall
+.r      LDL IX,R0
+        ld hl,(SV_PB+6)
+        ld a,h
+        or l
+        jr z,na_o
+        ld b,h
+        ld c,l
+.r      LDL DE,(IX+12)
+.r      ORL DE,DE
+        jr z,na_o1
+        ld hl,SV_DATA
+        call cpmem
+na_o1:  ld hl,(SV_PB+6)
+        ld (SV_PB+12),hl      ; READDIR / STAT: out = size of the entry
+na_o:
+.r      LDL HL,(SV_PB+12)
+.r      LDL (IX+24),HL
+.r      LDL HL,(SV_PB+16)
+.r      LDL (IX+28),HL
+        ld a,(SV_PB+1)
+.r      ld (ix+1),a
+        ld a,(SV_PB+3)
+na_r:
+.r      ld (ix+3),a
+        ld (V_RES),a
+.r      LDL HL,(V_CSP)
+.r      LDL SP,HL
+.r      LDL IX,R5
+.r      LDL IY,R6
+.r      POPL HL'
+.r      POPL DE'
+.r      POPL BC'
+.r      POPL HL
+.r      POPL DE
+.r      POPL BC
+.r      POPL R6
+.r      POPL R5
+.r      POPL R4
+.r      POPL R3
+.r      POPL R2
+.r      POPL R1
+.r      POPL R0
+        ld a,(V_IFF)
+        or a
+        jr z,na_r2
+        ei
+na_r2:  ld a,(V_RES)
+        or a
+        ret
+na_bad: ld a,13h              ; FR_INVALID_PARAMETER
+        jr na_r
+na_rw:                        ; READ / WRITE: R1 = bytes left, R2 = buffer, R3 = total, R4 = bytes of this call
+.r      LDL R1,(IX+4)
+.r      LDL R2,(IX+12)
+.r      LDL R3,0
+rw_l:
+.r      LDL HL,R1
+.r      ORL HL,HL
+        jr z,rw_e
+.r      CPL HL,1024
+        jr c,rw_n
+.r      LDL HL,1024
+rw_n:
+.r      LDL R4,HL
+        ld (SV_PB+4),hl
+        ld a,(SV_PB)
+        cp 04h
+        jr nz,rw_c
+        ld b,h
+        ld c,l
+.r      LDL HL,R2
+        ld de,SV_DATA
+        call cpmem
+rw_c:   call svcall
+.r      LDL IX,R0
+        ld a,(SV_PB+3)
+        or a
+        jr nz,rw_e
+.r      LDL HL,(SV_PB+12)
+        ld a,(SV_PB)
+        cp 03h
+        jr nz,rw_a
+        ld a,h
+        or l
+        jr z,rw_a
+        ld b,h
+        ld c,l
+.r      LDL DE,R2
+        ld hl,SV_DATA
+        call cpmem
+.r      LDL HL,(SV_PB+12)
+rw_a:
+.r      ADDL R2,R2,HL
+.r      ADDL R3,R3,HL
+.r      SUBL R1,R1,HL
+.r      CPL HL,R4
+        jr nc,rw_l            ; a full call: continue
+rw_e:
+.r      LDL HL,R3
+.r      LDL (SV_PB+12),HL
+        jp na_o
+cpstr:  ld bc,01EFh           ; HL (32 bits) -> DE: string with its NUL, at most 495 characters
+cs_l:   ld a,(hl)
+        ld (de),a
+        inc de
+        or a
+        ret z
+.r      INCL HL
+        dec bc
+        ld a,b
+        or c
+        jr nz,cs_l
+        xor a
+        ld (de),a
+        inc de
+        ret
+cpmem:  ld a,(hl)             ; HL -> DE (32-bit addresses), BC bytes (> 0)
+        ld (de),a
+.r      INCL HL
+.r      INCL DE
+        dec bc
+        ld a,b
+        or c
+        jr nz,cpmem
+        ret
+sdend:

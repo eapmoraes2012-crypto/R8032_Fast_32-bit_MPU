@@ -36,7 +36,9 @@ module r8032_cart2_top #(parameter SRC = (`R8032_CART_CPT == 10) ? 7 : 3, parame
     output wire [3:0]  O_sdram_dqm,
     output wire [10:0] O_sdram_addr,
     output wire [1:0]  O_sdram_ba,
-    inout  wire [31:0] IO_sdram_dq
+    inout  wire [31:0] IO_sdram_dq,
+    // REV16: TF card slot of the Tang Nano 20K (SPI mode): CLK 83, CMD/MOSI 82, DAT0/MISO 84, DAT3/CS 81
+    output wire        sd_clk, sd_cmd, sd_dat3, input wire sd_dat0
 );
     wire clk_in = (SRC == 0) ? clk27 : clk14m;
     wire clk, clk_sd, locked, rst_pll;
@@ -73,7 +75,7 @@ module r8032_cart2_top #(parameter SRC = (`R8032_CART_CPT == 10) ? 7 : 3, parame
         .dbg_pc(dbg_pc), .dbg_f(dbg_f), .dbg_sig(dbg_s), .gov_cv(gcv), .fl_busy_i(fbi), .fl_busy_d(fbd),
         .mmu_en(mmu_en), .mmu_user(mmu_user), .i_fault(i_fault), .d_fault(d_fault), .i_cause(ic), .d_cause(dc),
         .init_done(init_done), .s_cke(s_cke), .s_cs_n(s_cs_n), .s_ras_n(s_ras_n), .s_cas_n(s_cas_n), .s_we_n(s_we_n),
-        .s_dqm(s_dqm), .s_ba(s_ba), .s_a(s_a), .s_dq_o(s_dq_o), .s_dq_oe(s_dq_oe), .s_dq_i(IO_sdram_dq));
+        .s_dqm(s_dqm), .s_ba(s_ba), .s_a(s_a), .s_dq_o(s_dq_o), .s_dq_oe(s_dq_oe), .s_dq_i(IO_sdram_dq), .sd_clk(sd_clk), .sd_cs_n(sd_dat3), .sd_mosi(sd_cmd), .sd_miso(sd_dat0));
     assign O_sdram_clk = clk_sd;
     assign O_sdram_cke = s_cke;   assign O_sdram_cs_n = s_cs_n;  assign O_sdram_ras_n = s_ras_n;
     assign O_sdram_cas_n = s_cas_n; assign O_sdram_wen_n = s_we_n;

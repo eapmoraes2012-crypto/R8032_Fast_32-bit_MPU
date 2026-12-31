@@ -26,7 +26,9 @@ module r8032_soc #(parameter FIFO_BASE = 8'hE8, parameter INIT_CYC = 20000, para
     // SDRAM
     output wire        init_done,
     output wire        s_cke, s_cs_n, s_ras_n, s_cas_n, s_we_n, output wire [3:0] s_dqm, output wire [1:0] s_ba, output wire [10:0] s_a,
-    output wire [31:0] s_dq_o, output wire s_dq_oe, input wire [31:0] s_dq_i
+    output wire [31:0] s_dq_o, output wire s_dq_oe, input wire [31:0] s_dq_i,
+    // REV16: TF card (SPI mode), ports 60h-62h (r8032_sdspi)
+    output wire        sd_clk, sd_cs_n, sd_mosi, input wire sd_miso
 );
     // ---------------- REV5: no DMA. The boot copier (r8032_boot) is the 5th SDRAM master; CR19..CR30 are free CRs, ports EDh/EEh/EFh are
     // not answered by the SoC (they go out on io_x like any other port), the FIFO device port and the window path of the buffer are unused.
@@ -36,6 +38,9 @@ module r8032_soc #(parameter FIFO_BASE = 8'hE8, parameter INIT_CYC = 20000, para
     wire fifo_win, xb_re, xb_we; wire [11:0] xb_a; wire [31:0] xb_wd, xb_q;
     wire sx_we, sx_re; wire [7:0] sx_a, sx_wd;
     assign io_x_we = sx_we; assign io_x_re = sx_re; assign io_x_a = sx_a; assign io_x_wd = sx_wd;   // (REV5: no DMA ports)
+    wire sd_hit; wire [7:0] sd_rd;
+    r8032_sdspi u_sd(.clk(clk), .rst(rst), .we(sx_we), .re(sx_re), .a(sx_a), .wd(sx_wd), .hit(sd_hit), .rd(sd_rd),
+                     .sd_clk(sd_clk), .sd_cs_n(sd_cs_n), .sd_mosi(sd_mosi), .sd_miso(sd_miso));
     wire x_req, x_we, x_acc, x_done; wire [20:0] x_addr; wire [31:0] x_wd, x_rd; wire [3:0] x_be;
     // boot sequencer: 0 waits init_done | 1 boot_go pulse | 2 waits 1 clock | 3 waits for channel 0 to finish | 4 boot_clr pulse and releases the core
     reg boot_busy; reg [2:0] bst; wire boot_done; wire boot_go = (bst == 3'd1); wire boot_clr = (bst == 3'd4);   // separate declarations (Gowin synthesis: EX3436)
@@ -77,7 +82,7 @@ module r8032_soc #(parameter FIFO_BASE = 8'hE8, parameter INIT_CYC = 20000, para
         .i_flt(i_fault), .d_flt(d_fault), .i_cs(i_cause), .d_cs(d_cause), .cr_mmu_en(mmu_en), .cr_mmu_user(mmu_user), .cr_asid(mmu_asid), .cr_root(mmu_root),
         .cr_fl_all(fl_all), .cr_fl_va_en(fl_va_en), .cr_fl_asid_en(fl_asid_en), .cr_fl_va(fl_va), .cr_fl_asid(fl_asid), .cr_cinv(cache_inv), .cinv_i(cinv_i), .cinv_d(cinv_d), .cinv_va(cinv_va),
         .io_we(io_we), .io_re(io_re), .io_a(io_a), .io_wd(io_wd), .io_rd(io_rd), .io_oe(io_oe),
-        .io_x_we(sx_we), .io_x_re(sx_re), .io_x_a(sx_a), .io_x_wd(sx_wd), .io_x_rd((sx_a == 8'hED) ? WIN_ID : io_x_rd), .port_c(port_c),
+        .io_x_we(sx_we), .io_x_re(sx_re), .io_x_a(sx_a), .io_x_wd(sx_wd), .io_x_rd((sx_a == 8'hED) ? WIN_ID : sd_hit ? sd_rd : io_x_rd), .port_c(port_c),
         .dma_cr_we(dma_cr_we), .dma_cr_idx(dma_cr_idx), .dma_cr_wd(dma_cr_wd), .dma_pop(dma_pop), .dma_push(dma_push), .dma_wd(dma_wd),
         .dma_a_avail(dma_a_avail), .dma_a_q(dma_a_q), .dma_b_space(dma_b_space),
         .fm_we(fm_we), .fm_re(fm_re), .fm_a(fm_a), .fm_wd(fm_wd), .fm_rd(fm_rd), .fifo_irq(fifo_irq), .fifo_rst(fifo_rst), .fifo_win(fifo_win),

@@ -39,7 +39,7 @@ iverilog -g2012 -o $O/m10_fifo.vvp tb_fifo.v $R10/r8032_fifo_if.v && run m10_fif
 iverilog -g2012 -o $O/m10_sfifo.vvp tb_sys_fifo.v $SYS && run m10_sys_fifo vvp -n $O/m10_sfifo.vvp
 # ---- module 13: SoC
 cd $M/13_soc/sim; S=../rtl; R10=../../10_mode_gov/rtl
-SOC="$S/r8032_soc.v $S/r8032_memsys.v $S/mem_arb5.v $S/r8032_boot.v $S/r8032_xbuf.v $S/cache_dm.v $S/mmu.v $S/sdram_ctrl.v sdram_model.v $R10/r8032_cpu_gov.v $R10/r8032_msx_sys.v $R10/r8032_fifo_if.v $R10/r8032_mode.v $R10/timing_gov.v $R10/mem_class.v ../../10_msx_mem/rtl/msx_mem.v $CORE"
+SOC="$S/r8032_soc.v $S/r8032_memsys.v $S/mem_arb5.v $S/r8032_boot.v $S/r8032_xbuf.v $S/r8032_sdspi.v $S/cache_dm.v $S/mmu.v $S/sdram_ctrl.v sdram_model.v $R10/r8032_cpu_gov.v $R10/r8032_msx_sys.v $R10/r8032_fifo_if.v $R10/r8032_mode.v $R10/timing_gov.v $R10/mem_class.v ../../10_msx_mem/rtl/msx_mem.v $CORE"
 for t in soc soc_nat soc_hi soc_boot; do iverilog -g2012 -o $O/s_$t.vvp tb_$t.v $SOC && run s_$t vvp -n $O/s_$t.vvp; done
 iverilog -g2012 -o $O/s_exc.vvp tb_soc_exc.v $SOC && run s_exc sh -c "for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do vvp -n $O/s_exc.vvp +sc=\$i; done"
 iverilog -g2012 -o $O/s_slot.vvp tb_slot_if.v $S/r8032_slot_if.v $S/r8032_slot_dec.v $R10/r8032_fifo_if.v && run s_slot_if vvp -n $O/s_slot.vvp
@@ -60,6 +60,10 @@ if [ "$SELFTEST" = 1 ]; then { iverilog -g2012 -s tb_selftest -o $O/s_selftest.v
 if [ "$Q" != quick ]; then
   iverilog -g2012 -DR8032_NO_DMA -o $O/s_mon.vvp tb_soc_mon.v $SOC && run s_soc_mon vvp -n $O/s_mon.vvp
   iverilog -g2012 -DSIM -DR8032_NO_DMA -o $O/s_cart.vvp tb_cart_mon.v $S/r8032_cart_top.v $S/r8032_clkgen.v $S/r8032_slot_if.v $S/r8032_slot_dec.v $SOC && run s_cart_mon sh -c "vvp -n $O/s_cart.vvp; vvp -n $O/s_cart.vvp +p2"
+  # REV16: SD card service on the full SoC (monitor + SDFS.BIN + SPI + card model on a FAT32 image; +exFAT with SDSIM=1): about 25 min each
+  (cd sdt && ./mk_sdt.sh) && cp sdt/fat32.img $O/sd_f32.img && cp sdt/exfat.img $O/sd_ex.img && \
+  iverilog -g2012 -DR8032_NO_DMA -o $O/s_sd.vvp tb_soc_sd.v sd_model.v $SOC && run s_soc_sd_fat32 vvp -n $O/s_sd.vvp +sdimg=$O/sd_f32.img +hello
+  [ "$SDSIM" = 1 ] && run s_soc_sd_exfat vvp -n $O/s_sd.vvp +sdimg=$O/sd_ex.img
   iverilog -g2012 -DSIM -DR8032_NO_DMA -o $O/s_cart2.vvp tb_cart2_win.v $S/r8032_cart2_top.v $S/r8032_slot_win.v $S/r8032_clkgen.v $S/r8032_slot_if.v $S/r8032_slot_dec.v $SOC && run s_cart2_win vvp -n $O/s_cart2.vvp   # REV12q: R8032 cartridge board, MSX window
 fi
 # ---- summary

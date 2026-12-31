@@ -1,6 +1,6 @@
 # R8032 — Fast 32-bit CPU for the MSX — Datasheet
 
-> **Edition 1.22 · December 30, 2026 · design revision R8032-REV15c**
+> **Edition 1.23 · December 31, 2026 · design revision R8032-REV16**
 >
 > The R8032 is a 32-bit design: the internal datapath and buses are 32 bits wide, with no 64-bit instructions. REV12 runs the REV6 pipeline (fusion, 1-clock chains) with the REV10 improvements at **35.8 MHz (cartridge, 35.7955 MHz) / 36 MHz (self-test)**, with the REV12g memory system (burst line fills, speculative D-cache reads) and a **mini-FPU** that computes in the MSX BCD double format (section 5.2). With the FPU the clock is 35.8 MHz (cartridge) / 36 MHz (self-test); without it (REV12g) 42.95 / 43.2 MHz, 14/14 on the board.
 
@@ -693,6 +693,8 @@ At 42.95 MHz the REV6 sieve takes 14.8 ms (REV4/REV5: 18.0 ms; REV3: 22.7 ms; RE
 | 600000h–7FFFFFh | 2 MB | free (general RAM; reachable through the MMU) |
 | 800000h–803FFFh | 16 KB | exchange buffer: boot image, copied to 000000h at reset (section 7.6); not addressable by the core |
 
+REV16: mapper segments F9h–FBh (physical **3E4000h–3EFFFFh**) hold the SD card service (section 8.6) once it is loaded; programs that use the SD card must leave them alone.
+
 The boot image is copied to 000000h at reset. The monitor runs from there.
 
 ### 7.2 MSX mapper and MegaRAM
@@ -786,7 +788,7 @@ Protocol details specific to the R8032:
 | OP | Name | Parameters | Reply data |
 | --- | --- | --- | --- |
 | 00h | PING | — | — |
-| 01h | HELLO | host version (1) | "R8032" (5), protocol version (1), maximum message (2 = 2048), window block (2 = 16384), features (1: b0 window — 1 on the R8032 cartridge board (REV12q), 0 on the V9968 board; b1 EXEC; b2 CRC) |
+| 01h | HELLO | host version (1) | "R8032" (5), protocol version (1), maximum message (2 = 2048), window block (2 = 16384), features (1: b0 window — 1 on the R8032 cartridge board (REV12q), 0 on the V9968 board; b1 EXEC; b2 CRC; b3 SD service loaded (REV16)) |
 | 02h | RESET | — | — |
 | 10h | WIN\_PUT | physical destination (4, 4-aligned), size (2; 0 = 16384) | block CRC-16 (2) |
 | 11h | WIN\_GET | physical source (4, 4-aligned), size (2; 0 = 16384) | block CRC-16 (2) |
@@ -795,9 +797,10 @@ Protocol details specific to the R8032:
 | 20h | EXEC | entry (8), mode (1), argument (8) | — (replies when the program starts) |
 | 21h | STOP | — | — |
 | 30h | CRC | physical address (4, 4-aligned), size (4) | CRC-16 of the area (2) |
+| 40h–51h | SD (REV16) | function = OP − 40h; handle (1), mode (1), len (2), pos (4), payload: path(s) NUL-separated, or the data of WRITE (up to 1,024) | FRESULT (1), handle (1), out (4), out2 (4), data (READ: the bytes read; READDIR / STAT: the entry) — section 8.6 |
 | F0h | EVT | code (1), data; sent by the R8032 with SEQ = 0 | 01 program finished (exit code, 4); 02 exception; 03 application message |
 
-CRC-16 CCITT-FALSE (polynomial 1021h, initial FFFFh). EXEC mode codes: 00h Z80 ROM, 01h Z80 DRAM, 02h R800 ROM, 03h R800 DRAM, 04h native 32-bit. The monitor calls the program as a subroutine; it ends with RET and returns its exit code in HL. Monitor v1 limit: entry below 10000h. ST codes: 00 ok, 01 unknown command, 02 invalid parameter, 03 address misaligned or outside SDRAM, 04 DMA error, 05 reserved.
+CRC-16 CCITT-FALSE (polynomial 1021h, initial FFFFh). EXEC mode codes: 00h Z80 ROM, 01h Z80 DRAM, 02h R800 ROM, 03h R800 DRAM, 04h native 32-bit. The monitor calls the program as a subroutine; it ends with RET and returns its exit code in HL. Monitor v1 limit: entry below 10000h. ST codes: 00 ok, 01 unknown command, 02 invalid parameter, 03 address misaligned or outside SDRAM, 04 DMA error, 05 reserved, 06 SD service not loaded (REV16, ops 40h–51h).
 
 **Transfer rate (calculated):** OTIR to port 0Ch takes about 24 T-states per byte: about 14 ms per 2 KB message (150 KB/s); the limit is the Z80.
 
@@ -807,6 +810,7 @@ CRC-16 CCITT-FALSE (polynomial 1021h, initial FFFFh). EXEC mode codes: 00h Z80 R
 | --- | --- | --- |
 | 0Bh, 0Ch, 0Dh | MSX side of the protocol | `r8032_slot_dec` |
 | 3DH | read = **32H** (ID); writing A5H arms one write to 3EH | `r8032_mode` |
+| 60H / 61H / 62H | REV16 SD card SPI master: DATA, CTRL, DIV (section 8.6) | `r8032_sdspi` |
 | 3EH | R8032\_MODE: bit 0 NATIVE (32-bit), bits 2:1 reserved, bit 3 BUSY | `r8032_mode` |
 | 8EH | MegaRAM mode | `msx_mem` |
 | 98H to 9BH | VDP ports: 8 µs pause between accesses in R800 mode | `timing_gov` |
@@ -821,12 +825,114 @@ In user mode every I/O instruction is privileged (cause 7).
 
 | Program | Where | Function |
 | --- | --- | --- |
-| Monitor | `modules/13_soc/fw/monitor.asm` (`build_monitor.py` → `monitor_l0..3.hex`) | resident firmware, Z80 code: PING, HELLO, RESET, POKE, PEEK, CRC, WIN\_PUT, WIN\_GET, EXEC, events. Ported to the R8032: 32-bit DMA words, LDL instead of LDQ, 4-byte alignment |
-| R8032.COM | `modules/13_soc/msx/` | MSX-DOS tool: detect, send and get files, dump, execute ([user guide](R8032_MSX_Software.md)) |
+| Monitor | `modules/13_soc/fw/monitor.asm` (`build_monitor.py` → `monitor_l0..3.hex`) | resident firmware, Z80 code: PING, HELLO, RESET, POKE, PEEK, CRC, WIN\_PUT, WIN\_GET, EXEC, events; REV16: SD ops 40h–51h and the native SD API at 0010h. Ported to the R8032: 32-bit DMA words, LDL instead of LDQ, 4-byte alignment |
+| SD service | `modules/13_soc/sdfs/` (`build_sdfs.py` → `SDFS.BIN`) | REV16: FatFs R0.16 (FAT12/16/32 and exFAT, long names) compiled with SDCC, run from mapper segments F9h–FBh (section 8.6) |
+| R8032.COM | `modules/13_soc/msx/` | MSX-DOS tool: detect, send and get files, dump, execute; REV16: SD card commands SDDIR, SDGET, SDPUT, SDDEL, SDREN, SDMKD ([user guide](R8032_MSX_Software.md)) |
 | r8032io | `modules/13_soc/msx/r8032io.asm` | Z80 driver for MSX programs |
 | R8032AS.COM | `modules/13_soc/msx/asm/` | R8032 assembler that runs on the MSX: the R8032 instruction set (no Q; mini-FPU forms), listing, symbols, send and run ([guide](R8032_Assembler.md)); `asmref.py` is the same assembler for the PC |
 
 **Monitor without the DMA (REV5).** The monitor still checks at start whether a DMA exists (the IE port EFh keeps bit 0 only with the DMA); on the REV5 cartridge it does not, so POKE, PEEK and CRC copy with the CPU (native-mode 32-bit LDL loads and stores) and invalidate both caches, and WIN\_PUT/WIN\_GET answer ST = 04. HELLO reports the features EXEC and CRC. The monitor binary is the same as in REV4.
+
+### 8.6 SD card (REV16)
+
+The Tang Nano 20K has a microSD (TF) slot. REV16 reads and writes it with **FAT32 or exFAT** (FAT12/16 too, long file names), from the MSX through R8032.COM and from native R8032 programs.
+
+**Pins** (all builds: cartridge, cartridge board, self-test; DAT0 with the internal pull-up):
+
+| Signal | FPGA pin | Card | Direction |
+| --- | --- | --- | --- |
+| sd\_clk | 83 | CLK | out |
+| sd\_cmd | 82 | CMD = SPI MOSI | out |
+| sd\_dat0 | 84 | DAT0 = SPI MISO | in |
+| sd\_dat3 | 81 | DAT3 = SPI /CS | out |
+
+**SPI master (`r8032_sdspi`, R8032 I/O ports).** Mode 0 (MISO sampled on the rising edge of the clock, MOSI changed on the falling edge), MSB first.
+
+| Port | Read | Write |
+| --- | --- | --- |
+| 60h DATA | last byte received; with AUTO = 1 the read also starts the next exchange (FFh out) | byte to send: starts an exchange |
+| 61h CTRL | b0 CS (1 = card selected), b1 BUSY, b7 AUTO | b0 CS, b7 AUTO |
+| 62h DIV | divider | SPI clock = clk / (2 × (DIV + 1)); reset 59 (≈ 300 kHz at 35.8 MHz, for the card initialization) |
+
+The service initializes the card at DIV = 59 and then runs at DIV = 0 (clk / 2, 17.9 MHz at 35.8 MHz). Each byte takes 16 clocks plus the CPU loop.
+
+**Service (`modules/13_soc/sdfs`).** FatFs R0.16 (exFAT on, LFN static buffer, TINY, no RTC: files get 2025-01-01 00:00, code page 437) + `diskio_spi.c` (SD v1/v2/SDHC/SDXC in SPI mode, single-block CMD17/CMD24) + `svc.c` (dispatcher) + `crt0.s`, compiled with SDCC 4.2 (`-mz80`) by `build_sdfs.py` into `SDFS.BIN` (about 48 KB). It is Z80 code, so it runs in the governed modes and in native mode.
+
+| Item | Where |
+| --- | --- |
+| Code | 4000h–FFFFh, in mapper segments F9h–FBh = physical 3E4000h–3EFFFFh (`SDFS.BIN` is loaded at 3E4000h). Signature `SDFS` at 4003h, version at 4007h |
+| Data | page 0, 1000h–1C00h (monitor RAM), zeroed and initialized by the service on its first call after the load or a reset |
+| Parameter block | 3800h (32 bytes); paths 3820h (992 bytes); data 3C00h (1,024 bytes) |
+| Stack | below 2100h (native API) or the monitor stack (MSX ops) |
+
+The monitor maps the service for each call (`svcall`): it saves A8h and FDh–FFh, puts pages 1–3 in slot 3 with segments F9h, FAh, FBh, clears the high halves of BC, DE, HL, IX, IY and of the shadow registers (Z80 code uses them as 32-bit addresses in native mode), calls 4000h and restores the mapping. Page 0 (the monitor) stays in place. At reset the monitor clears the service's `inited` byte, so the service rebuilds its data after a reset.
+
+**Functions** (func; `h` = handle, 4 files and 2 directories open at once):
+
+| func | Name | In | Out |
+| --- | --- | --- | --- |
+| 0 | MOUNT | — | (closes every handle) |
+| 1 | OPEN | path, mode = FatFs FA\_\* flags (01 READ, 02 WRITE, 00 OPEN\_EXISTING, 04 CREATE\_NEW, 08 CREATE\_ALWAYS, 10 OPEN\_ALWAYS, 30 OPEN\_APPEND) | h |
+| 2 | CLOSE | h | — |
+| 3 | READ | h, len (≤ 1,024 per call of the service) | data, out = bytes read |
+| 4 | WRITE | h, len, data | out = bytes written (less than len: card full) |
+| 5 | LSEEK | h, pos | — |
+| 6 | OPENDIR | path | h |
+| 7 | READDIR | h | entry (none at the end of the directory) |
+| 8 | CLOSEDIR | h | — |
+| 9 | UNLINK | path (file or empty directory) | — |
+| 10 | MKDIR | path | — |
+| 11 | RENAME | path, new path (also moves between directories) | — |
+| 12 | STAT | path | entry |
+| 13 | GETFREE | — | out = free clusters, out2 = sectors per cluster |
+| 14 | SIZE | h | out = size, out2 = position (low 32 bits) |
+| 15 | SYNC | h | — |
+| 16 | TRUNCATE | h | — (cuts the file at the position) |
+| 17 | UNMOUNT | — | — |
+
+**Entry:** size (8 bytes), date (2, FAT format), time (2), attributes (1: 10h directory, 20h archive, 01h read-only, 02h hidden, 04h system), name (NUL-terminated, up to 255 characters). **FRESULT** (FatFs): 0 ok, 1 disk error, 2 internal error, 3 card not ready, 4 no file, 5 no path, 6 invalid name, 7 denied (or directory not empty), 8 exists, 9 invalid object, 10 write protected, 11 invalid drive, 12 not mounted, 13 no FAT32 / exFAT file system, 15 timeout, 16 locked, 17 not enough memory, 18 too many open files, 19 invalid parameter.
+
+**From the MSX** (messages 40h–51h of section 8.3; R8032.COM, [user guide](R8032_MSX_Software.md)): one call of the service per message, so READ and WRITE move at most 1,024 bytes per message. HELLO bit 3 tells whether the service is loaded; without it the SD ops answer ST = 06. R8032.COM loads `SDFS.BIN` (POKE to 3E4000h, CRC check) when it is absent.
+
+**From native programs (API at 0010h).** `CALL 0010h` with HL = 32-bit address of a 32-byte block:
+
+| Offset | Field |
+| --- | --- |
+| +0 | func (1) |
+| +1 | handle (1; in, and out of OPEN / OPENDIR) |
+| +2 | mode (1) |
+| +3 | FRESULT (1, out) |
+| +4 | len (4): READ / WRITE byte count — any length; the monitor splits it into calls of 1,024 bytes |
+| +8 | pos (4) |
+| +12 | buffer (4): 32-bit address of the data (READ / WRITE) or of the entry (READDIR / STAT) |
+| +16 | path (4): 32-bit address of a NUL-terminated path |
+| +20 | second path (4): RENAME |
+| +24 | out (4): READ / WRITE total bytes; READDIR / STAT size of the entry (0 = end of the directory) |
+| +28 | out2 (4) |
+
+On return A = FRESULT and Z = success; BC, DE, HL, IX, IY, BC', DE', HL' and R0–R6 are preserved (AX' is not). The API disables interrupts while it runs and restores them. Buffers and the block may be anywhere in the 8 MB (addresses ≥ 10000h are physical; below 10000h they go through the caller's mapping), except the monitor and service areas 1000h–3FFFh. Call it in native mode. Example (R8032AS):
+
+```
+BLK     equ 9000h
+        LDL IX,BLK
+        ld (ix+0),1             ; OPEN
+        ld (ix+2),0Ah           ; FA_WRITE | FA_CREATE_ALWAYS
+        LDL HL,name
+        LDL (IX+16),HL
+        LDL HL,BLK
+        call 0010h
+        jr nz,error
+        ld (ix+0),4             ; WRITE 3000 bytes from 120000h
+        LDL HL,3000
+        LDL (IX+4),HL
+        LDL HL,120000h
+        LDL (IX+12),HL
+        LDL HL,BLK
+        call 0010h
+name:   db "/DATA/RESULT.BIN",0
+```
+
+**Verification.** `sdfs/host_test.c`: the service and FatFs on the PC with FAT32 and exFAT images (create a directory, write 5,000 bytes in 5 calls, seek, read, rename, stat, list, getfree), checked with `fsck.vfat` / `fsck.exfat` and mtools. `tb_soc_sd.v`: the real monitor and `SDFS.BIN` on the full SoC with the SPI master and the SD card model (`sd_model.v`, SDHC in SPI mode backed by the image file): service detection, MOUNT, GETFREE, read of a file written by mtools, MKDIR, create and write 1,524 bytes, seek and read back, a native program through the API (3,000 bytes written in 3 calls, read back with a short READ, compared, SIZE, STAT), RENAME, STAT, directory listing, UNLINK, UNMOUNT; on FAT32 and exFAT images; the image is checked with `fsck` afterwards. R8032.COM: 14 SD cases against the cartridge model, whose SD ops run the same `svc.c` + FatFs on the host.
 
 ## 9. Interrupts and exceptions
 
@@ -932,10 +1038,12 @@ All results below come from the R8032 regression (`modules/rt_core.sh`, iverilog
 | REV14f addressing | full `rt_core.sh` regression with (SP+dd), (SP+rr), (PC+rr) in the random R8032 programs (step by step and free-running, vectors p1/p2 regenerated); `s_rev14` (`bench32_8.asm`, 19 checks); `verify_rom.py` 587 forms; R8032AS crosstest | 0 divergences; 0013h; all OK |
 | REV15 NF encoding | full `rt_core.sh` regression with the NF decoder (random R8032 programs with the 16 register codes, IX/IY/SP moves and EXX on direct shadow registers, seeds 1–12 and the regression seeds, step by step and free-running, vectors p1/p2 regenerated); directed tests re-encoded (core, SoC, exceptions 1–14); monitor and self-test firmware reassembled; `s_rev14` (`bench32_8.asm`, 20 checks); `verify_rom.py` 611 forms; R8032AS crosstest | 0 divergences; 0014h; all OK |
 | REV15b FPU page, Q pages | full `rt_core.sh` regression (vectors p1/p2 regenerated with the ED 26 FPU encodings); random R8032 programs with the FPU and FSAVE/FRSTR on 16 registers, seeds 1–12, step by step and free-running; self-test on the SoC (15 tests, BCD FPU included); `verify_rom.py` 605 forms; R8032AS crosstest | 0 divergences; all OK |
+| REV16 SD card | `sdfs/host_test.c` (service + FatFs on the PC, FAT32 and exFAT images); `tb_soc_sd.v` on the full SoC with the real monitor, `SDFS.BIN`, the SPI master and the SD card model, FAT32 and exFAT images (MSX ops 40h–51h and a native program through the API at 0010h); images checked with `fsck.vfat` / `fsck.exfat` and mtools afterwards; R8032.COM SD commands (14 cases); full `rt_core.sh` regression with the new monitor | RESULT: SD OK (both images); fsck clean; all OK |
 | MSX software | R8032.COM: 17 cases against the cartridge model; R8032AS: ROM check (every extension form against the RTL decode ROMs), Z80 base set identical to sjasmplus, 11,255 extension lines cross-checked between the MSX program and the PC assembler, `/G` send-and-run | all OK |
 
 **Open items.**
 
+- REV16 SD card: verified in simulation only (SD card model in SPI mode); to be tested with real microSD cards (SDHC / SDXC) in the Tang Nano 20K slot.
 - MSX cartridge test: the self-test passed on the bare Tang Nano 20K (November 28, 2026); the cartridge bitstream and the test guide are in `modules/13_soc/tangnano/`.
 - Board benchmarks beyond the self-test (Dhrystone) have not been run. Native timing is characterized in simulation (`tb_wait.v`, `tb_bench.v`) and by the self-test clock counts on the board.
 - Not characterized: cache-miss timing on the board, the MMU on hardware. 57 MHz: REV5b shortens the two worst Gowin paths (below); the 57.375 MHz self-test package `gowin/selftest57b` is to be measured in Gowin EDA and on the board.
@@ -1002,6 +1110,7 @@ The MSX slot bus is 5 V TTL; the V9968\_Cartridge board uses three SN74LVC8T245 
 | R8032-REV15 | 2026-12-30 | New format of the extensions `ED pp op [dddd aaaa]` (pages ED 20\~25, 26/27 reserved): 4-bit register codes reach AX BC DE HL AX' BC' DE' HL' R0\~R7 directly (bank prefixes removed; N0\~N7 renamed R0\~R7); IX/IY/SP moves (ED 22 B0\~BB); (IY+rr) ids 456–463; +1 byte per extension, same micro-operations; 106 free ED second bytes |
 | R8032-REV15b | 2026-12-30 | FPU moved to the NF page ED 26 (ED 26 80\~FF reserved for the R8064 FPU); Q pages ED 28\~2D replace the Q prefix ED 05 (same length as the L form); bank-prefix logic removed (ED 0B / 0D / 0E free); FSAVE / FRSTR take any of the 16 registers; 153 free ED second bytes |
 | R8032-REV15c | 2026-12-30 | ROM_B reduced to the 8 NF pages (2,048 × 10 bits; was 57 pages): −7 BSRAM blocks (self-test, open-source flow: 39 → 32); same encodings and clocks |
+| R8032-REV16 | 2026-12-31 | SD card (TF slot) with FAT32 / exFAT: SPI master on ports 60h–62h (pins 81–84); SD service (FatFs R0.16, SDCC) in mapper segments F9h–FBh; monitor: SD ops 40h–51h, HELLO feature b3, ST 06, native API at 0010h (`org 0: jp start`), exit code stored with a 32-bit DE; R8032.COM: SDDIR, SDGET, SDPUT, SDDEL, SDREN, SDMKD and automatic load of SDFS.BIN |
 | R8032-REV12x | 2026-12-15 | Compact FPU: FDIV tries 5B, 2B, 2B, B per quotient digit (2B and 5B precomputed) and rejects a trial on the top 4 digits without a pass: 537 → 353 clocks average with 14 random digits (max. 977 → 464); +205 LUT, +16 ALU, +135 FF (Yosys); tan 1.10×, atan 1.16×, ln 1.11× faster than REV12w |
 | R8032-REV12w | 2026-12-15 | Compact FPU: FMUL with decimal Booth recoding (a multiplier digit above 5 = subtractions + a carry): about 1.7× faster (14 random digits: 352 → 212 clocks average); +49 LUT, +20 ALU; sin / cos 1.7×, tan 1.5×, atan 1.2×, ln 1.23× faster in software |
 | R8032-REV12v | 2026-12-15 | FADDK / FSUBK: k = A is signed (−128…127), so they also scale by 10^+k |
@@ -1030,6 +1139,7 @@ The MSX slot bus is 5 V TTL; the V9968\_Cartridge board uses three SN74LVC8T245 
 | Datasheet 1.20 | 2026-12-30 | REV15: NF encoding, 16 directly addressable registers, opcode map 5.1, register codes |
 | Datasheet 1.21 | 2026-12-30 | REV15b: FPU page ED 26, Q pages ED 28\~2D, bank prefixes removed |
 | Datasheet 1.22 | 2026-12-30 | REV15c: ROM_B of 8 pages; Gowin area forecast (section 10.1) |
+| Datasheet 1.23 | 2026-12-31 | REV16: SD card (section 8.6), ports 60h–62h, SD protocol ops, native SD API |
 
 ## 15. Multitasking
 

@@ -29,6 +29,8 @@
 ;   r8_crc      CRC-16 (R8032 side) of r8_size bytes at r8_addr (4-aligned) -> HL
 ;   r8_exec     EXEC: entry = r8_addr (< 10000h in v1), A = mode, arg = r8_arg
 ;   r8_pollevt  non-blocking: NZ if an event is waiting in r8_evt
+;   r8_sd       (REV16) SD card function A (0..17) of the SD service: r8_sdh/m/l/p, payload HL (DE bytes),
+;               reply -> BC: FRESULT, handle, out (4), out2 (4), data (at most 1024 bytes); r8_rlen = 10 + data bytes
 ;   crc_init / crc_upd   local CRC-16 CCITT-FALSE (table based)
 ;
 ; Return convention of the message routines:
@@ -64,6 +66,7 @@ R8OP_PEEK   equ 13h
 R8OP_EXEC   equ 20h
 R8OP_STOP   equ 21h
 R8OP_CRC    equ 30h
+R8OP_SD     equ 40h         ; REV16: 40h..51h SD card functions (40h + function)
 R8OP_EVT    equ 0F0h
 
 R8ST_OK     equ 00h         ; R8032 status codes (ST)
@@ -74,6 +77,7 @@ R8ST_BUSY   equ 04h
 R8ST_WIN    equ 05h
 R8ST_EXEC   equ 06h
 R8ST_TMO    equ 07h
+R8ST_NOSD   equ 06h         ; REV16: SD ops: the SD service is not loaded (same code as R8ST_EXEC, other ops)
 
 R8E_NOCARD  equ 0FFh        ; local (transport) errors, returned with Cy=1
 R8E_TIMEOUT equ 0FEh
@@ -331,6 +335,44 @@ r8_exec:
         xor a
         ld (r8_evf),a           ; a new program: forget older events
         jp r8_xfer
+
+; ---------------------------------------------------------------- SD card (REV16)
+; A = function, r8_sdh = handle, r8_sdm = mode, r8_sdl = len (2), r8_sdp = pos (4); HL = payload, DE = its length,
+; BC = reply buffer (10 + 1024 bytes). Long timeout: a MOUNT or GETFREE of a large card takes a while.
+r8_sd:  push bc
+        push de
+        push hl
+        add a,R8OP_SD
+        ld b,10
+        call r8_hdr0
+        ld hl,r8_sdh
+        ld de,r8_hdr+2
+        ld bc,8
+        ldir
+        pop hl
+        ld (r8_pp),hl
+        pop hl
+        ld (r8_pl),hl
+        pop hl
+        ld (r8_rp),hl
+        ld hl,1034
+        ld (r8_rmax),hl
+        ld a,R8_TMO_LONG
+        ld (r8_tmo),a
+        call r8_xfer
+        push af
+        ld a,R8_TMO_STD
+        ld (r8_tmo),a
+        pop af
+        ret c
+        ret nz
+        ld hl,(r8_rlen)
+        ld de,10
+        or a
+        sbc hl,de
+        jp c,r8_short
+        xor a
+        ret
 
 ; ---------------------------------------------------------------- events
 ; non-blocking. NZ (A = 1) when an event is stored in r8_evt:
@@ -623,3 +665,7 @@ r8_cnt:   dw 0
 r8_info:  ds 11                 ; HELLO reply
 r8_crcr:  dw 0
 r8_lcrc:  dw 0                  ; local CRC accumulator
+r8_sdh:   db 0                  ; REV16 SD request: handle, mode, len (2), pos (4) (contiguous, in this order)
+r8_sdm:   db 0
+r8_sdl:   dw 0
+r8_sdp:   ds 4

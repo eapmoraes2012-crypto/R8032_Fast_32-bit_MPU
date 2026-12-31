@@ -5,7 +5,19 @@
 // Build: python3 mk_core.py ../../../12_z80/ref/z80ref.c z80core.c && gcc -O2 -o msxsim msxsim.c
 // Use:   ./msxsim [options] R8032.COM args...      options: -nocard  -lose N (drop message N, 1-based)  -dead (drop all)
 //        -evt N (an unsolicited EVT 03 is sent at the N-th STATUS read)  -sd file (8 MB image in/out)  -v (trace)
+//        -card file (REV16: FAT32 / exFAT image of the SD card; the SD ops 40h..51h run the real service, sdfs/svc.c + FatFs, on the
+//        host, once SDFS.BIN has been loaded at 3E4000h). Build with -DHOST svc.c ff.c ffunicode.c (see run_tests.sh).
 #include "z80core.c"
+#include "ff.h"
+#include "diskio.h"
+unsigned char HOSTMEM[65536];                    // page 0 of the service: PB 3800h, PATH 3820h, DATA 3C00h
+static FILE *card;
+DSTATUS disk_initialize(BYTE d) { return d || !card ? STA_NOINIT : 0; }
+DSTATUS disk_status(BYTE d) { return d || !card ? STA_NOINIT : 0; }
+DRESULT disk_read(BYTE d, BYTE *b, LBA_t s, UINT n) { fseek(card, (long)s * 512, SEEK_SET); return fread(b, 512, n, card) == n ? RES_OK : RES_ERROR; }
+DRESULT disk_write(BYTE d, const BYTE *b, LBA_t s, UINT n) { fseek(card, (long)s * 512, SEEK_SET); return fwrite(b, 512, n, card) == n ? RES_OK : RES_ERROR; }
+DRESULT disk_ioctl(BYTE d, BYTE c, void *b) { fflush(card); return RES_OK; }
+void svc(void);
 
 static u8 *sd;                                   // 8 MB SDRAM
 static int nocard, lose_n = -1, verbose, msgno;
@@ -27,6 +39,7 @@ static void run_r8032(u16 entry, u16 arg){       // runs the program as the moni
     memcpy(sd, mem, 65536); memcpy(mem, save, 65536); z = zs; pr = prs;
 }
 
+static int svc_present(void){ return !memcmp(sd + 0x3E4003, "SDFS", 4); }
 static void monitor(void){                       // one message, as fw/monitor.asm
     static u8 m[2048]; int n = len_l | len_h << 8; if (n > 2048) n = 2048;
     for (int i = 0; i < n; i++) m[i] = fa_pop();
@@ -39,7 +52,7 @@ static void monitor(void){                       // one message, as fw/monitor.a
     u32 ad = m[2] | m[3] << 8 | m[4] << 16 | (u32)m[5] << 24;
     switch (op) {
     case 0x00: case 0x02: break;
-    case 0x01: { const u8 h[11] = {'R','8','0','3','2',1,0x00,0x08,0x00,0x40,0x06}; fb_push(op | 0x80); fb_push(m[1]); fb_push(0); for (int i = 0; i < 11; i++) fb_push(h[i]); finish(14); return; }
+    case 0x01: { u8 h[11] = {'R','8','0','3','2',1,0x00,0x08,0x00,0x40,0x06}; if (svc_present()) h[10] |= 0x08; fb_push(op | 0x80); fb_push(m[1]); fb_push(0); for (int i = 0; i < 11; i++) fb_push(h[i]); finish(14); return; }
     case 0x12: { int sz = n - 6; if (sz <= 0 || sz >= 0x800 || !CHKA(m + 2)) { st = 2; break; } memcpy(sd + ad, m + 6, sz); break; }
     case 0x13: { int sz = m[6] | m[7] << 8; if (n != 8 || sz == 0 || sz >= 0x800 || !CHKA(m + 2)) { st = 2; break; }
                  fb_push(op | 0x80); fb_push(m[1]); fb_push(0); for (int i = 0; i < sz; i++) fb_push(sd[ad + i]); finish(sz + 3); return; }
@@ -52,7 +65,20 @@ static void monitor(void){                       // one message, as fw/monitor.a
                  if (verbose) fprintf(stderr, "[R8032] program ran %llu instructions, HL = %04X\n", (unsigned long long)r8_steps, r8_exit);
                  evt_buf[0] = 0xF0; evt_buf[1] = 0; evt_buf[2] = 1; for (int i = 0; i < 4; i++) evt_buf[3 + i] = r8_exit >> (8 * i); evt_len = 7; evt_cnt = 500; return; }
     case 0x21: st = 3; break;
-    default: st = 1;
+    default:
+        if (op >= 0x40 && op <= 0x51) {                  // REV16: SD service, as monitor.asm op_sd
+            u8 *pb = HOSTMEM + 0x3800; int pl = n - 10;
+            if (!svc_present()) { st = 6; break; }
+            if (pl < 0 || pl > (op == 0x44 ? 1024 : 990)) { st = 2; break; }
+            memset(pb, 0, 32); pb[0] = op - 0x40; pb[1] = m[2]; pb[2] = m[3]; pb[4] = m[4]; pb[5] = m[5]; memcpy(pb + 8, m + 6, 4);
+            if (op == 0x44) memcpy(HOSTMEM + 0x3C00, m + 10, pl); else { memcpy(HOSTMEM + 0x3820, m + 10, pl); HOSTMEM[0x3820 + pl] = HOSTMEM[0x3821 + pl] = 0; }
+            svc();
+            int ol = pb[6] | pb[7] << 8;
+            fb_push(op | 0x80); fb_push(m[1]); fb_push(0); fb_push(pb[3]); fb_push(pb[1]); for (int i = 0; i < 8; i++) fb_push(pb[12 + i]);
+            for (int i = 0; i < ol; i++) fb_push(HOSTMEM[0x3C00 + i]);
+            finish(13 + ol); return;
+        }
+        st = 1;
     }
 reply:
     fb_push(op | 0x80); fb_push(m[1]); fb_push(st); finish(rl);
@@ -125,6 +151,7 @@ int main(int argc, char **argv){
         if (!strcmp(argv[k], "-nocard")) nocard = 1; else if (!strcmp(argv[k], "-v")) verbose = 1;
         else if (!strcmp(argv[k], "-lose")) lose_n = atoi(argv[++k]); else if (!strcmp(argv[k], "-sd")) sdf = argv[++k];
         else if (!strcmp(argv[k], "-dead")) lose_n = 0;
+        else if (!strcmp(argv[k], "-card")) card = fopen(argv[++k], "r+b");
         else if (!strcmp(argv[k], "-evt")) { const u8 e[] = {0xF0, 0, 3, 0x11, 0x22}; memcpy(evt_buf, e, 5); evt_len = 5; evt_cnt = atoi(argv[++k]); }
     }
     if (sdf) { FILE *s = fopen(sdf, "rb"); if (s) { fread(sd, 1, 8 << 20, s); fclose(s); } }

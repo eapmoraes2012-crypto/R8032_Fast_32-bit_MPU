@@ -13,6 +13,17 @@
 ;   R8032 D addr [size]             hex dump (default 80h bytes, max 2040)
 ;   R8032 X addr [mode [arg]]       execute at addr and wait for the end (EVT)
 ;   R8032 R addr file [mode [arg]]  send the file, then execute it at addr
+;   R8032 SDDIR [path]              list a directory of the SD card (REV16)
+;   R8032 SDGET path file           copy a file of the SD card to the MSX
+;   R8032 SDPUT file path           copy an MSX file to the SD card
+;   R8032 SDDEL path                delete a file (or an empty directory)
+;   R8032 SDREN path newpath        rename / move
+;   R8032 SDMKD path                create a directory
+;
+; SD paths are FAT32 / exFAT paths with long names ("/" separator; use quotes
+; for names with blanks). The SD commands need the SD service in the R8032;
+; when the monitor reports it absent, R8032.COM loads SDFS.BIN from the
+; current drive to physical 3E4000h first.
 ;
 ; Numbers are hexadecimal (an "H" suffix is accepted). addr is the R8032
 ; physical address (0..7FFFFFh, 8 MB SDRAM). mode: 0 Z80 ROM, 1 Z80 DRAM
@@ -41,13 +52,25 @@ start:  call crc_mktab
         ld a,(hl)
         or a
         jp z,usage
-        call upcase
-        inc hl
-        ld c,a
-        ld a,(hl)               ; the command is a single letter
+        ld de,cmdw              ; the command word (upper case, at most 6 letters)
+        ld b,7
+cw_l:   ld a,(hl)
         cp ' '+1
-        jp nc,usage
+        jr c,cw_e
+        call upcase
+        ld (de),a
+        inc de
+        inc hl
+        djnz cw_l
+        jp usage
+cw_e:   xor a
+        ld (de),a
         ld (lineptr),hl
+        ld a,(cmdw+1)
+        or a
+        jr nz,cw_long
+        ld a,(cmdw)
+        ld c,a
         ld de,cmdtab
 dsp_l:  ld a,(de)               ; HL = routine, then the letter
         inc de
@@ -64,6 +87,47 @@ dsp_l:  ld a,(de)               ; HL = routine, then the letter
         push hl                 ; "jump" to the routine with HL = rest of the line
         ld hl,(lineptr)
         ret
+
+cw_long:                        ; REV16: SD commands (8-byte entries: routine, 5 letters, 0)
+        ld ix,sdtab
+sw_l:   ld l,(ix+0)
+        ld h,(ix+1)
+        ld a,h
+        or l
+        jp z,usage
+        push hl
+        push ix
+        pop de
+        inc de
+        inc de
+        ld hl,cmdw
+sw_c:   ld a,(de)
+        cp (hl)
+        jr nz,sw_n
+        inc de
+        inc hl
+        or a
+        jr nz,sw_c
+        ld hl,(lineptr)         ; match: "jump" to the routine (on the stack) with HL = rest of the line
+        ret
+sw_n:   pop hl
+        ld de,8
+        add ix,de
+        jr sw_l
+
+sdtab:  dw sd_dir
+        db "SDDIR",0
+        dw sd_get
+        db "SDGET",0
+        dw sd_put
+        db "SDPUT",0
+        dw sd_del
+        db "SDDEL",0
+        dw sd_ren
+        db "SDREN",0
+        dw sd_mkd
+        db "SDMKD",0
+        dw 0
 
 cmdtab: dw cmd_info
         db 'I'
@@ -108,7 +172,13 @@ cmd_info:
         call nz,pmsg_x
         bit 2,c
         call nz,pmsg_c
+        bit 3,c
+        call nz,pmsg_s
         jp done
+
+pmsg_s: call pmsg
+        db " SD",0
+        ret
 
 pmsg_w: call pmsg
         db " window",0
@@ -521,6 +591,445 @@ ex_b:   ld a,' '
         djnz ex_b
         ret
 
+; ---------------------------------------------------------------- SD card commands (REV16)
+SD_MAX  equ 1024                ; bytes per READ / WRITE message
+
+sd_dir: call skipsp
+        ld de,sdpb
+        ld a,(hl)
+        or a
+        jr nz,sdd_p
+        ld a,'/'                ; default: the root
+        ld (de),a
+        inc de
+        xor a
+        ld (de),a
+        inc de
+        ld (sdpe),de
+        jr sdd_o
+sdd_p:  call getsdp
+        call endline
+sdd_o:  call sdconn
+        ld hl,sdpb
+        call sdplen
+        ld a,6                  ; OPENDIR
+        call sdcall
+        ld a,(sdrep+1)
+        ld (r8_sdh),a
+        ld hl,0
+        ld (total),hl
+        ld (total+2),hl
+        ld (nbytes),hl
+sdd_l:  ld hl,0
+        ld de,0
+        ld a,7                  ; READDIR
+        call sdcall
+        ld hl,(r8_rlen)
+        ld de,11
+        or a
+        sbc hl,de
+        jr c,sdd_e              ; no entry: end of the directory
+        ld a,(sdrep+10+12)      ; attributes
+        and 10h
+        jr z,sdd_f
+        call pmsg
+        db "     <DIR>  ",0
+        jr sdd_n
+sdd_f:  ld hl,sdrep+10
+        ld b,10
+        call pdec32
+        call pmsg
+        db "  ",0
+        ld de,(sdrep+10)        ; files: total size
+        call addtot
+        ld de,(sdrep+12)
+        ld hl,(total+2)
+        add hl,de
+        ld (total+2),hl
+sdd_n:  ld hl,sdrep+10+13       ; name
+        call pstr
+        call crlf
+        ld hl,nbytes
+        call inc16
+        jr sdd_l
+sdd_e:  ld hl,0
+        ld de,0
+        ld a,8                  ; CLOSEDIR
+        call sdcall
+        ld hl,(nbytes)
+        ld (val),hl
+        ld hl,0
+        ld (val+2),hl
+        ld hl,val
+        ld b,0
+        call pdec32
+        call pmsg
+        db " entries, ",0
+        ld hl,total
+        ld b,0
+        call pdec32
+        call pmsg
+        db " bytes in files",0
+        jp done
+
+sd_get: call skipsp
+        ld de,sdpb
+        call getsdp
+        call getname
+        call endline
+        call sdconn
+        ld hl,sdpb
+        call sdplen
+        ld a,01h                ; FA_READ
+        ld (r8_sdm),a
+        ld a,1                  ; OPEN
+        call sdcall
+        ld a,(sdrep+1)
+        ld (r8_sdh),a
+        ld de,fcb
+        ld c,16h                ; create the MSX file
+        call BDOS
+        or a
+        jp nz,e_create
+        call fcb_rnd
+        ld de,sdrep+10
+        ld c,1Ah                ; DTA = the data of the reply
+        call BDOS
+        ld hl,0
+        ld (total),hl
+        ld (total+2),hl
+        call pmsg
+        db "Reading",0
+sg_l:   ld hl,SD_MAX
+        ld (r8_sdl),hl
+        ld hl,0
+        ld de,0
+        ld a,3                  ; READ
+        call sdcall
+        ld hl,(sdrep+2)         ; bytes read
+        ld (nbytes),hl
+        ld a,h
+        or l
+        jr z,sg_e
+        ld de,fcb
+        ld c,26h                ; random block write, HL = bytes
+        call BDOS
+        or a
+        jp nz,e_write
+        ld de,(nbytes)
+        call addtot
+        ld a,'.'
+        call putc
+        ld hl,(nbytes)
+        ld de,SD_MAX
+        or a
+        sbc hl,de
+        jr z,sg_l
+sg_e:   ld de,fcb
+        ld c,10h
+        call BDOS
+        ld hl,0
+        ld de,0
+        ld a,2                  ; CLOSE
+        call sdcall
+        jp sd_tot
+
+sd_put: call getname
+        call skipsp
+        ld de,sdpb
+        call getsdp
+        call endline
+        ld de,fcb               ; the MSX file first
+        ld c,0Fh
+        call BDOS
+        or a
+        jp nz,e_nofile
+        call fcb_rnd
+        call sdconn
+        ld hl,sdpb
+        call sdplen
+        ld a,0Ah                ; FA_WRITE | FA_CREATE_ALWAYS
+        ld (r8_sdm),a
+        ld a,1                  ; OPEN
+        call sdcall
+        ld a,(sdrep+1)
+        ld (r8_sdh),a
+        ld de,buf
+        ld c,1Ah
+        call BDOS
+        ld hl,0
+        ld (total),hl
+        ld (total+2),hl
+        call pmsg
+        db "Writing",0
+sp_l:   ld de,fcb
+        ld hl,SD_MAX
+        ld c,27h                ; random block read, HL = bytes read
+        call BDOS
+        ld a,h
+        or l
+        jr z,sp_e
+        ld (nbytes),hl
+        ld (r8_sdl),hl
+        ex de,hl
+        ld hl,buf
+        ld a,4                  ; WRITE
+        call sdcall
+        ld hl,(sdrep+2)         ; all the bytes written? (a full card writes less)
+        ld de,(nbytes)
+        or a
+        sbc hl,de
+        jp nz,e_full
+        call addtot
+        ld a,'.'
+        call putc
+        ld hl,(nbytes)
+        ld de,SD_MAX
+        or a
+        sbc hl,de
+        jr z,sp_l
+sp_e:   ld de,fcb
+        ld c,10h
+        call BDOS
+        ld hl,0
+        ld de,0
+        ld a,2                  ; CLOSE
+        call sdcall
+sd_tot: call crlf
+        ld hl,total
+        ld b,0
+        call pdec32
+        call pmsg
+        db " bytes copied",0
+        jp done
+e_full: call crlf
+        call pmsg
+        db "SD card full",0
+        jp fail
+
+sd_del: ld c,9                  ; UNLINK
+        jr sd_1p
+sd_mkd: ld c,10                 ; MKDIR
+sd_1p:  push bc
+        call skipsp
+        ld de,sdpb
+        call getsdp
+        call endline
+        pop bc
+        jr sd_go
+sd_ren: call skipsp
+        ld de,sdpb
+        call getsdp
+        call skipsp
+        call getsdp             ; the second path right after the first NUL
+        call endline
+        ld c,11                 ; RENAME
+sd_go:  push bc
+        call sdconn
+        ld hl,sdpb
+        call sdplen
+        pop bc
+        ld a,c
+        call sdcall
+        jp done
+
+; sdconn: connect; load the SD service when the monitor reports it absent; MOUNT
+sdconn: call connect
+        ld a,(r8_info+10)
+        and 08h
+        jp nz,sc_m
+        ld hl,fcb               ; keep the FCB of the command
+        ld de,fcb2
+        ld bc,37
+        ldir
+        ld hl,fcb
+        ld de,fcb+1
+        ld bc,36
+        ld (hl),0
+        ldir
+        ld hl,n_sdfs
+        ld de,fcb+1
+        ld bc,11
+        ldir
+        ld hl,svaddr
+        ld de,saddr
+        ld bc,4
+        ldir
+        call pmsg
+        db "Loading the SD service (SDFS.BIN)",13,10,0
+        call do_send
+        call crlf
+        ld hl,fcb2
+        ld de,fcb
+        ld bc,37
+        ldir
+        call r8_hello
+        call chk
+        ld a,(r8_info+10)
+        and 08h
+        jr nz,sc_m
+        call pmsg
+        db "The SD service did not start",0
+        jp fail
+sc_m:   ld hl,0
+        ld de,0
+        xor a                   ; MOUNT
+        call sdcall
+        ret
+n_sdfs: db "SDFS    BIN"
+svaddr: db 00h,40h,3Eh,00h      ; physical 3E4000h
+
+; sdcall: A = function, HL = payload, DE = bytes; errors end the program
+sdcall: ld bc,sdrep
+        call r8_sd
+        jr c,scl_1              ; transport error
+        jr z,scl_1
+        cp R8ST_NOSD
+        jr nz,scl_1
+        call crlf
+        call pmsg
+        db "SD service not loaded",0
+        jp fail
+scl_1:  call chk
+        ld a,(sdrep)            ; FRESULT
+        or a
+        ret z
+        push af
+        call crlf
+        call pmsg
+        db "SD error ",0
+        pop af
+        push af
+        ld (val),a
+        xor a
+        ld (val+1),a
+        ld (val+2),a
+        ld (val+3),a
+        ld hl,val
+        ld b,0
+        call pdec32
+        call pmsg
+        db ": ",0
+        pop af
+        cp 20
+        jr c,scl_2
+        xor a
+scl_2:  ld hl,fr_txt
+        or a
+        jr z,scl_p
+        ld b,a
+scl_s:  ld a,(hl)               ; skip B texts
+        inc hl
+        or a
+        jr nz,scl_s
+        djnz scl_s
+scl_p:  call pstr
+        jp fail
+fr_txt: db "unknown",0,"disk error",0,"internal error",0,"card not ready",0,"no such file",0
+        db "no such path",0,"invalid name",0,"access denied / directory not empty",0,"already exists",0,"invalid object",0
+        db "write protected",0,"invalid drive",0,"not mounted",0,"no FAT32 / exFAT file system",0,"mkfs aborted",0
+        db "timeout",0,"locked",0,"out of memory",0,"too many open files",0,"invalid parameter",0
+
+; sdplen: HL = path buffer (one or two NUL-terminated paths, ending at sdpe) -> HL = buffer, DE = bytes
+sdplen: push hl
+        ld hl,(sdpe)
+        pop de
+        or a
+        sbc hl,de
+        ex de,hl
+        ret
+
+; getsdp: SD path at HL (quoted or up to a blank) -> DE, NUL-terminated; DE and (sdpe) = after the NUL
+getsdp: ld a,(hl)
+        or a
+        jp z,usage
+        ld c,' '
+        cp '"'
+        jr nz,gp_l
+        ld c,a
+        inc hl
+gp_l:   ld a,(hl)
+        or a
+        jr z,gp_e
+        cp c
+        jr z,gp_q
+        ld a,c                  ; unquoted: tabs end the name too
+        cp ' '
+        ld a,(hl)
+        jr nz,gp_c
+        cp 9
+        jr z,gp_e
+gp_c:   ld (de),a
+        inc de
+        inc hl
+        jr gp_l
+gp_q:   inc hl                  ; the closing quote or the blank
+gp_e:   xor a
+        ld (de),a
+        inc de
+        ld (sdpe),de
+        ret
+
+inc16:  inc (hl)
+        ret nz
+        inc hl
+        inc (hl)
+        ret
+
+; pdec32: (HL) 4 bytes, little-endian -> decimal, right-aligned in B columns (B = 0: no padding)
+pdec32: push bc
+        ld de,dtmp
+        ld bc,4
+        ldir
+        pop bc
+        ld c,b                  ; C = width
+        ld b,0                  ; B = digits
+pd_l:   push bc
+        xor a
+        ld b,32
+pd_b:   ld hl,dtmp
+        sla (hl)
+        inc hl
+        rl (hl)
+        inc hl
+        rl (hl)
+        inc hl
+        rl (hl)
+        rla
+        cp 10
+        jr c,pd_n
+        sub 10
+        ld hl,dtmp
+        inc (hl)
+pd_n:   djnz pd_b
+        pop bc
+        add a,'0'
+        push af
+        inc b
+        ld hl,dtmp
+        ld a,(hl)
+        inc hl
+        or (hl)
+        inc hl
+        or (hl)
+        inc hl
+        or (hl)
+        jr nz,pd_l
+        ld a,c
+        sub b
+        jr c,pd_p
+        jr z,pd_p
+pd_sp:  push af
+        ld a,' '
+        call putc
+        pop af
+        dec a
+        jr nz,pd_sp
+pd_p:   pop af
+        call putc
+        djnz pd_p
+        ret
+
 ; ---------------------------------------------------------------- common pieces
 connect:                        ; open + HELLO, errors end the program
         call r8_open
@@ -606,6 +1115,10 @@ usage:  call pmsg
         db "R8032 X addr [mode [arg]]  execute",13,10
         db "R8032 R addr file [mode [arg]]",13,10
         db "                           send + exec",13,10
+        db "R8032 SDDIR [path]         SD directory",13,10
+        db "R8032 SDGET path file      SD -> MSX",13,10
+        db "R8032 SDPUT file path      MSX -> SD",13,10
+        db "R8032 SDDEL/SDMKD path, SDREN path new",13,10
         db "Hex numbers. mode: 0 Z80 ROM, 1 Z80 DRAM,",13,10
         db "2 R800 ROM, 3 R800 DRAM, 4 native",0
         jp exit
@@ -928,7 +1441,13 @@ nbytes: dw 0
 lineptr: dw 0
 mode:   db 0
 fcb:    ds 37
+fcb2:   ds 37
+cmdw:   ds 8
+dtmp:   ds 4
+sdpe:   dw 0
 endprog:
 ; outside the .COM file (free TPA memory after the program):
 R8_CRCTAB equ (endprog+255) & 0FF00h     ; 512-byte CRC table, 256-aligned
 buf     equ R8_CRCTAB+512                ; R8_CHUNK-byte transfer buffer
+sdrep   equ buf+2048                     ; REV16: reply of the SD service (10 + 1024 bytes)
+sdpb    equ sdrep+1040                   ; SD paths (2 x 256)
