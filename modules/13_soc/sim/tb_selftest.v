@@ -2,16 +2,26 @@
 // tb_selftest.v - the self-test of the bare Tang Nano 20K (r8032_selftest: SoC + r8032_st_io, firmware fw/selftest_l0..3.hex) with the SDRAM model.
 // SIM = 1 (status bit 7): the firmware shortens the SDRAM test to 64 KB; BAUD_DIV = 8 (the UART is decoded here and printed).
 // Ends at the "Press KEY2" line: checks "RESULT: ALL OK". +key: also presses KEY2 once and checks that the tests run a second time.
+// REV16: SD card model on the TF pins (+sdimg=<image>; without it the slot is empty and the SD tests are skipped).
+// -DSDONLY: firmware fw/selftest_sd_l* (only the SD card tests).
 module tb_selftest;
     reg clk = 0; always #11.574 clk = ~clk;    // 43.2 MHz
     reg rst = 1, key2 = 0;
     wire uart_tx, init_done; wire [2:0] fw_led;
     wire s_cke, s_cs_n, s_ras_n, s_cas_n, s_we_n, s_dq_oe; wire [3:0] s_dqm; wire [1:0] s_ba; wire [10:0] s_a; wire [31:0] s_dq_o, mdq;
     localparam BD = 8;
-    r8032_selftest #(.BAUD_DIV(BD), .CPT(12), .INIT_CYC(2000), .SIM(1), .F57(0), .INIT_PFX("../fw/selftest_l")) dut(.clk(clk), .rst(rst), .key2(key2),
+`ifdef SDONLY
+    localparam PFX = "../fw/selftest_sd_l";
+`else
+    localparam PFX = "../fw/selftest_l";
+`endif
+    wire sd_clk, sd_cmd, sd_dat3, sd_dat0;
+    sd_model card(.sck(sd_clk), .cs_n(sd_dat3), .mosi(sd_cmd), .miso(sd_dat0));
+    r8032_selftest #(.BAUD_DIV(BD), .CPT(12), .INIT_CYC(2000), .SIM(1), .F57(0), .INIT_PFX(PFX)) dut(.clk(clk), .rst(rst), .key2(key2),
         .uart_tx(uart_tx), .init_done(init_done), .fw_led(fw_led),
         .s_cke(s_cke), .s_cs_n(s_cs_n), .s_ras_n(s_ras_n), .s_cas_n(s_cas_n), .s_we_n(s_we_n), .s_dqm(s_dqm), .s_ba(s_ba), .s_a(s_a),
-        .s_dq_o(s_dq_o), .s_dq_oe(s_dq_oe), .s_dq_i(s_dq_oe ? s_dq_o : mdq));
+        .s_dq_o(s_dq_o), .s_dq_oe(s_dq_oe), .s_dq_i(s_dq_oe ? s_dq_o : mdq),
+        .sd_clk(sd_clk), .sd_cmd(sd_cmd), .sd_dat3(sd_dat3), .sd_dat0(sd_dat0));
     sdram_model mdl(.clk(clk), .cke(s_cke), .cs_n(s_cs_n), .ras_n(s_ras_n), .cas_n(s_cas_n), .we_n(s_we_n), .dqm(s_dqm), .ba(s_ba), .a(s_a),
         .dq_i(s_dq_o), .dq_oe(s_dq_oe), .dq_o(mdq));
     // UART receiver (BD clocks per bit)

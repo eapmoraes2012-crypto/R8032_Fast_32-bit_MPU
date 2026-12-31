@@ -25,6 +25,33 @@ The Gowin EDA packages (same RTL, but with the Gowin synthesizer and router) are
 
 > **Caution:** `r8032_selftest.fs` and `r8032_sdtest.fs` use pins 15–20 for the Tang Nano's own LEDs. On the cartridge board those pins are slot signals. Use these two **only with the Tang Nano out of the cartridge board**.
 
+## REV16: SD card test in the self-test
+
+Since REV16 the self-test also checks the microSD (TF) slot of the Tang Nano 20K, after its other tests. Without a card it prints
+`SD card  --  no card (SD tests skipped)` and nothing fails. With a card:
+
+1. Format the card on the PC (FAT32, or exFAT above 32 GB; the Windows format is fine) and put it in the TF slot.
+2. Program the self-test (Gowin package `gowin_rev16/selftest`, 36 MHz) and open the serial terminal (115200 8N1), as in section 2.
+3. After the usual tests come four SD lines (example from the simulation, 43.2 MHz, 40 MB card with an MBR):
+
+```
+SD card               OK  SDHC/SDXC, 41 MB, OCR C0FF8000
+SD file system        OK  FAT32 "R8032ST    ", volume at sector 2048 (MBR)
+SD read 32 KB         OK  clocks=3018369  (457 KB/s)
+SD write sector 1     OK  written, read back and restored
+```
+
+| Line | What it checks |
+| --- | --- |
+| SD card | SPI initialization (CMD0, CMD8, ACMD41, CMD58): type (SD v1, SD v2, SDHC/SDXC), capacity from the CSD, OCR |
+| SD file system | sector 0: MBR, GPT or a boot sector without a partition table; boot sector of the first partition: FAT12/16, FAT32 (with the label) or exFAT |
+| SD read 32 KB | 64 sectors from the start of the volume, and the speed |
+| SD write sector 1 | only on an MBR card whose partition starts after sector 1 (the usual layout): sector 1 is saved, written with a pattern, read back, then restored and checked. The card is left as it was. On a card without a partition table or with GPT the line says `skipped` |
+
+If a line fails it gives the reason (`the card does not initialize`, `read error`, `no 55AAh boot signature`,
+`no FAT12/16, FAT32 or exFAT file system`...). The SD lines count in the final `RESULT`: 19 tests with a card (18 when the write test is skipped), 15 without.
+Typical problems: a card that does not initialize — try another card, check that it is fully inserted; `no ... file system` — format it again.
+
 ## 1. Programming
 
 - **openFPGALoader (Linux, Windows, macOS):**

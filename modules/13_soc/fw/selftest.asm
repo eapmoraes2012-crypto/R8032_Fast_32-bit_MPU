@@ -28,6 +28,29 @@ TZ80    equ TTAB+13*4                   ; Z80-mode sieve (test 13; REV12n: after
 TR800   equ TTAB+14*4                   ; R800-mode sieve (test 14)
 SDERR   equ VARS+28                     ; 32-bit SDRAM error count
 VEC     equ VARS+32                     ; routine of the current test
+; REV16: SD card (TF slot, SPI master at ports 60h DATA, 61h CTRL (b0 CS, b1 BUSY), 62h DIV)
+SPID    equ 60h
+SPIC    equ 61h
+SPIV    equ 62h
+SDBUF   equ 0C000h                      ; sector buffer (512)
+SDSAV   equ 0C200h                      ; saved sector of the write test (512)
+SDV     equ VARS+128
+SFREQ   equ SDV                         ; 32-bit clock in kHz
+SARG    equ SDV+4                       ; 32-bit command argument
+SLBA    equ SDV+8                       ; 32-bit sector number
+SVBR    equ SDV+12                      ; 32-bit first sector of the volume
+SDOCR   equ SDV+16                      ; OCR (4)
+SDCSD   equ SDV+20                      ; CSD (16)
+SDTY    equ SDV+36                      ; 1 SD v1, 2 SD v2 (SDSC), 3 SDHC/SDXC
+SDHC    equ SDV+37                      ; 1 = block addressing
+SGPT    equ SDV+38                      ; 1 = GPT disk
+SCMD    equ SDV+39
+SCMD2   equ SDV+40
+SDCNT   equ SDV+41
+SBUF    equ SDV+42                      ; (2)
+SDTMR   equ SDV+44                      ; (2)
+SFST    equ SDV+46                      ; file system: 1 FAT12/16, 2 FAT32, 3 exFAT
+SDRES   equ SDV+48                      ; (2) write test: 0 or the reason
 
         org 0
         di
@@ -234,7 +257,17 @@ MAINF:  call PUTS
         jr z,MAIN1
         ld hl,S_SIM
         call PUTS
-MAIN1:  ld ix,TESTS
+MAIN1:
+        IF SDONLY                       ; (simulation build selftest_sd: only the SD card tests)
+        call SDTEST
+        ld a,(NFAIL)
+        or a
+        ld hl,S_NF+10
+        jp nz,MNF
+        ld hl,S_ALL+10
+        jp MALL
+        ENDIF
+        ld ix,TESTS
 MLOOP:  ld a,(ix+0)
         or (ix+1)
         jr z,MDONE
@@ -244,7 +277,8 @@ MLOOP:  ld a,(ix+0)
         ld de,6
         add ix,de
         jr MLOOP
-MDONE:  ld hl,S_RAT1                    ; speed of the native mode against the Z80 and R800 modes (same sieve)
+MDONE:  call SDTEST                     ; REV16: SD card (skipped without a card)
+        ld hl,S_RAT1                    ; speed of the native mode against the Z80 and R800 modes (same sieve)
         call PUTS
         ldl bc,(TZ80)
         call RATIO
@@ -256,7 +290,7 @@ MDONE:  ld hl,S_RAT1                    ; speed of the native mode against the Z
         or a
         jr nz,MFAIL
         ld hl,S_ALL
-        call PUTS
+MALL:   call PUTS
         ld a,(NTEST)
         ld l,a
         ld h,0
@@ -267,7 +301,7 @@ MDONE:  ld hl,S_RAT1                    ; speed of the native mode against the Z
         ld a,2                          ; LED: all OK
         jr MEND
 MFAIL:  ld hl,S_NF
-        call PUTS
+MNF:    call PUTS
         ld a,(NFAIL)
         ld l,a
         ld h,0
@@ -726,8 +760,726 @@ T_R800: ld a,00h                        ; R800, DRAM
         pop hl
         ret
 
+; ======================================================================== SD card (REV16)
+; Not counted as a failure when no card answers. With a card: initialization (type, capacity, OCR), file system (MBR / GPT /
+; no partition table; FAT12/16, FAT32, exFAT), read of 64 sectors (32 KB) with its speed, and a write test on sector 1 (saved,
+; written with a pattern, read back, restored, checked) only on an MBR card whose first partition starts after sector 1.
+SDTEST: in a,(UST)                      ; clock in kHz (as the banner)
+        ld hl,27000
+        bit 5,a
+        jr nz,SDF1
+        ld hl,36000
+        bit 4,a
+        jr nz,SDF1
+        ld hl,57375
+        bit 6,a
+        jr nz,SDF1
+        ld hl,43200
+SDF1:   ld (SFREQ),hl
+        ld hl,0
+        ld (SFREQ+2),hl
+        ld hl,N_SDC
+        call PUTS
+        call SDINIT
+        cp 0FFh
+        jr nz,SDT1
+        ld hl,S_SDNO
+        call PUTS
+        jp CRLF
+SDT1:   or a
+        ld hl,S_SDFI
+        jp z,SDFAIL
+        call SDOK
+        ld a,(SDTY)
+        ld hl,S_TV1
+        cp 1
+        jr z,SDT2
+        ld hl,S_TV2
+        cp 2
+        jr z,SDT2
+        ld hl,S_THC
+SDT2:   call PUTS
+        call SDCSDR
+        jr nz,SDT3
+        call SDCAP
+        ld hl,S_COM
+        call PUTS
+        call PUTDEC
+        ld hl,S_MB
+        call PUTS
+SDT3:   ld hl,S_OCR
+        call PUTS
+        ld hl,SDOCR
+        ld b,4
+SDT4:   ld a,(hl)
+        call PHEX8
+        inc hl
+        djnz SDT4
+        call CRLF
+        ld hl,NTEST
+        inc (hl)
+; ---- file system
+        ld hl,N_SDF
+        call PUTS
+        call SDFSD
+        or a
+        jp z,SDFAIL
+        ld (SFST),a
+        call SDOK
+        ld a,(SFST)
+        ld hl,S_EXF2
+        cp 3
+        jr z,SDT6
+        ld hl,S_F32N
+        cp 2
+        jr z,SDT5
+        ld hl,S_F16N
+        call PUTS
+        ld hl,SDBUF+2Bh
+        jr SDT5A
+SDT5:   call PUTS
+        ld hl,SDBUF+47h
+SDT5A:  ld a,22h
+        call PUTC
+        ld b,11
+SDT5B:  ld a,(hl)
+        call PUTC
+        inc hl
+        djnz SDT5B
+        ld a,22h
+        call PUTC
+        jr SDT7
+SDT6:   call PUTS
+SDT7:   ld hl,S_LBA
+        call PUTS
+        ldl hl,(SVBR)
+        ldl (DVAL),hl
+        call PUTDEC
+        ld hl,S_NOPT
+        ld a,(SVBR)
+        ld b,a
+        ld a,(SVBR+1)
+        or b
+        ld b,a
+        ld a,(SVBR+2)
+        or b
+        ld b,a
+        ld a,(SVBR+3)
+        or b
+        jr z,SDT8
+        ld hl,S_MBR
+        ld a,(SGPT)
+        or a
+        jr z,SDT8
+        ld hl,S_GPT
+SDT8:   call PUTS
+        call CRLF
+        ld hl,NTEST
+        inc (hl)
+; ---- read speed: 64 sectors from the first one of the volume
+        ld hl,N_SDR2
+        call PUTS
+        ld hl,(SVBR)
+        ld (SLBA),hl
+        ld hl,(SVBR+2)
+        ld (SLBA+2),hl
+        call TSTART
+        ld a,64
+        ld (SDCNT),a
+SDRL:   ld hl,SDBUF
+        call SDRD
+        ld hl,S_ERD
+        jp nz,SDFAIL
+        ldl hl,(SLBA)
+        incl hl
+        ldl (SLBA),hl
+        call CLR32
+        ld a,(SDCNT)
+        dec a
+        ld (SDCNT),a
+        jr nz,SDRL
+        call TSTOP
+        call SDOK
+        ld hl,S_CLK+2
+        call PUTS
+        ldl hl,(TEL)
+        ldl (DVAL),hl
+        call PUTDEC
+        ld hl,S_SPD
+        call PUTS
+        ldl ax,(SFREQ)                  ; KB/s = 32 KB x f(kHz) x 1000 / clocks
+        ldl bc,32000
+        mltul lax,bc
+        ldl bc,(TEL)
+        divul lde:lax,lbc
+        ldl (DVAL),ax
+        call PUTDEC
+        ld hl,S_KBS
+        call PUTS
+        call CRLF
+        ld hl,NTEST
+        inc (hl)
+; ---- write test on sector 1 (MBR card, first partition after sector 1)
+        ld hl,N_SDW
+        call PUTS
+        ld a,(SGPT)
+        or a
+        jr nz,SDWS
+        ld hl,(SVBR+2)
+        ld a,h
+        or l
+        jr nz,SDW1
+        ld hl,(SVBR)
+        ld de,2
+        or a
+        sbc hl,de
+        jr nc,SDW1
+SDWS:   ld hl,S_SKIP
+        call PUTS
+        jp CRLF
+SDW1:   ld hl,1
+        ld (SLBA),hl
+        ld hl,0
+        ld (SLBA+2),hl
+        ld hl,SDSAV                     ; save
+        call SDRD
+        ld hl,S_ERD
+        jp nz,SDFAIL
+        ld hl,SDBUF                     ; pattern
+        ld bc,512
+        ld e,5Ah
+SDW2:   ld (hl),e
+        ld a,e
+        add a,7
+        ld e,a
+        inc hl
+        dec bc
+        ld a,b
+        or c
+        jr nz,SDW2
+        ld hl,SDBUF
+        call SDWR
+        ld hl,S_EWR
+        jp nz,SDWRS
+        ld hl,SDBUF                     ; clear, read back, compare
+        ld bc,512
+SDW3:   ld (hl),0
+        inc hl
+        dec bc
+        ld a,b
+        or c
+        jr nz,SDW3
+        ld hl,SDBUF
+        call SDRD
+        ld hl,S_ERD
+        jp nz,SDWRS
+        ld hl,SDBUF
+        ld bc,512
+        ld e,5Ah
+SDW4:   ld a,(hl)
+        cp e
+        jr nz,SDW5
+        ld a,e
+        add a,7
+        ld e,a
+        inc hl
+        dec bc
+        ld a,b
+        or c
+        jr nz,SDW4
+        ld hl,0                         ; HL = 0: pattern ok
+        jr SDW6
+SDW5:   ld hl,S_ECMP
+SDW6:   ld (SDRES),hl
+        call SDREST                     ; restore sector 1 and check it
+        jr z,SDW7
+        ld hl,S_EREST
+        jp SDFAIL
+SDW7:   ld hl,(SDRES)
+        ld a,h
+        or l
+        jp nz,SDFAIL
+        call SDOK
+        ld hl,S_WOK
+        call PUTS
+        call CRLF
+        ld hl,NTEST
+        inc (hl)
+        ret
+SDWRS:  push hl                         ; error after the save: restore, then report
+        call SDREST
+        pop hl
+        jp SDFAIL
+SDREST: ld hl,1                         ; Z = sector 1 restored from SDSAV and read back equal
+        ld (SLBA),hl
+        ld hl,0
+        ld (SLBA+2),hl
+        ld hl,SDSAV
+        call SDWR
+        ret nz
+        ld hl,SDBUF
+        call SDRD
+        ret nz
+        ld hl,SDBUF
+        ld de,SDSAV
+        ld bc,512
+SDRS1:  ld a,(de)
+        cp (hl)
+        ret nz
+        inc hl
+        inc de
+        dec bc
+        ld a,b
+        or c
+        jr nz,SDRS1
+        ret
+SDOK:   ld hl,S_OK
+        jp PUTS
+SDFAIL: push hl                         ; HL = reason
+        ld hl,S_FAIL
+        call PUTS
+        ld hl,S_SP2
+        call PUTS
+        pop hl
+        call PUTS
+        call CRLF
+        ld hl,NFAIL
+        inc (hl)
+        ld hl,NTEST
+        inc (hl)
+        ret
+
+; SDFSD: A = file system of the card (1 FAT12/16, 2 FAT32, 3 exFAT; SVBR, SGPT, SDBUF = boot sector) or A = 0 and HL = reason
+SDFSD:  xor a
+        ld (SGPT),a
+        ld hl,0
+        ld (SVBR),hl
+        ld (SVBR+2),hl
+        ld (SLBA),hl
+        ld (SLBA+2),hl
+        ld hl,SDBUF
+        call SDRD
+        ld hl,S_ERD
+        jp nz,SFF
+        call SIG55
+        ld hl,S_ESIG
+        jp nz,SFF
+        call FSCHK                      ; a boot sector at 0: no partition table
+        or a
+        ret nz
+        ld a,(SDBUF+1C2h)
+        or a
+        ld hl,S_EPART
+        jr z,SFF
+        cp 0EEh
+        jr z,SFG
+        ld hl,(SDBUF+1C6h)
+        ld (SVBR),hl
+        ld hl,(SDBUF+1C8h)
+        ld (SVBR+2),hl
+        jr SFV
+SFG:    ld a,1                          ; GPT: header at LBA 1, first entry of the partition array
+        ld (SGPT),a
+        ld hl,1
+        ld (SLBA),hl
+        ld hl,SDBUF
+        call SDRD
+        ld hl,S_ERD
+        jr nz,SFF
+        ld hl,(SDBUF+48h)
+        ld (SLBA),hl
+        ld hl,(SDBUF+4Ah)
+        ld (SLBA+2),hl
+        ld hl,SDBUF
+        call SDRD
+        ld hl,S_ERD
+        jr nz,SFF
+        ld hl,(SDBUF+20h)
+        ld (SVBR),hl
+        ld hl,(SDBUF+22h)
+        ld (SVBR+2),hl
+SFV:    ld hl,(SVBR)
+        ld (SLBA),hl
+        ld hl,(SVBR+2)
+        ld (SLBA+2),hl
+        ld hl,SDBUF
+        call SDRD
+        ld hl,S_ERD
+        jr nz,SFF
+        call SIG55
+        ld hl,S_ESIG
+        jr nz,SFF
+        call FSCHK
+        or a
+        ret nz
+        ld hl,S_EFS
+SFF:    xor a
+        ret
+SIG55:  ld a,(SDBUF+1FEh)
+        cp 55h
+        ret nz
+        ld a,(SDBUF+1FFh)
+        cp 0AAh
+        ret
+FSCHK:  ld hl,SDBUF+3
+        ld de,S_EXFS
+        ld b,8
+        call MEMCMP
+        ld a,3
+        ret z
+        ld hl,SDBUF+52h
+        ld de,S_F32S
+        ld b,8
+        call MEMCMP
+        ld a,2
+        ret z
+        ld hl,SDBUF+36h
+        ld de,S_F16S
+        ld b,4
+        call MEMCMP
+        ld a,1
+        ret z
+        xor a
+        ret
+MEMCMP: ld a,(de)
+        cp (hl)
+        ret nz
+        inc hl
+        inc de
+        djnz MEMCMP
+        ret
+
+; SDCAP: DVAL = capacity in MB, from the CSD
+SDCAP:  ld hl,0
+        ld (DVAL+2),hl
+        ld a,(SDCSD)
+        and 0C0h
+        jr z,SDC1
+        ld a,(SDCSD+9)                  ; CSD v2: (C_SIZE + 1) x 512 KB
+        ld (DVAL),a
+        ld a,(SDCSD+8)
+        ld (DVAL+1),a
+        ld a,(SDCSD+7)
+        and 3Fh
+        ld (DVAL+2),a
+        ldl hl,(DVAL)
+        incl hl
+        shrl hl
+        ldl (DVAL),hl
+        jp CLR32
+SDC1:   ld a,(SDCSD+6)                  ; CSD v1: (C_SIZE + 1) << (C_SIZE_MULT + 2 + READ_BL_LEN) bytes
+        and 3
+        ld h,a
+        ld a,(SDCSD+7)
+        ld l,a
+        add hl,hl
+        add hl,hl
+        ld a,(SDCSD+8)
+        rlca
+        rlca
+        and 3
+        or l
+        ld l,a
+        inc hl
+        ld a,(SDCSD+9)
+        and 3
+        add a,a
+        ld b,a
+        ld a,(SDCSD+10)
+        rlca
+        and 1
+        or b
+        add a,2
+        ld b,a
+        ld a,(SDCSD+5)
+        and 0Fh
+        add a,b
+        ld b,a
+        ld a,20
+        sub b                           ; MB = (C_SIZE + 1) >> (20 - shift)
+        jr z,SDC3
+        jr c,SDC3
+        ld b,a
+SDC2:   srl h
+        rr l
+        djnz SDC2
+SDC3:   ld (DVAL),hl
+        ret
+
+; ---- SD card in SPI mode (as sdfs/diskio_spi.c)
+SPIFF:  ld a,0FFh
+SPIX:   out (SPID),a                    ; A out, A in
+SPIW:   in a,(SPIC)
+        and 2
+        jr nz,SPIW
+        in a,(SPID)
+        ret
+CSON:   ld a,1
+        out (SPIC),a
+        ret
+CSOFF:  xor a
+        out (SPIC),a
+        jr SPIFF
+WREADY: ld bc,0                         ; Z = the card answers FFh (not busy)
+WRY1:   call SPIFF
+        cp 0FFh
+        ret z
+        dec bc
+        ld a,b
+        or c
+        jr nz,WRY1
+        inc a
+        ret
+ARG0:   ld hl,0
+        ld (SARG),hl
+        ld (SARG+2),hl
+        ret
+TMRDEC: ld hl,(SDTMR)
+        dec hl
+        ld (SDTMR),hl
+        ld a,h
+        or l
+        ret
+GET4:   ld b,4
+GT1:    call SPIFF
+        ld (hl),a
+        inc hl
+        djnz GT1
+        ret
+; SDCMD: A = command, SARG = argument -> A = R1 (FFh: no answer)
+SDCMD:  ld (SCMD),a
+        call CSOFF
+        call CSON
+        ld a,(SCMD)
+        or a
+        jr z,SC0
+        call WREADY
+        ld a,0FFh
+        ret nz
+SC0:    ld a,(SCMD)
+        or 40h
+        call SPIX
+        ld a,(SARG+3)
+        call SPIX
+        ld a,(SARG+2)
+        call SPIX
+        ld a,(SARG+1)
+        call SPIX
+        ld a,(SARG)
+        call SPIX
+        ld a,(SCMD)
+        ld c,95h
+        or a
+        jr z,SC1
+        ld c,87h
+        cp 8
+        jr z,SC1
+        ld c,1
+SC1:    ld a,c
+        call SPIX
+        ld b,10
+SC2:    call SPIFF
+        bit 7,a
+        ret z
+        djnz SC2
+        ret
+; SDACMD: A = command (bit 7 set): CMD55, then the command
+SDACMD: and 7Fh
+        ld (SCMD2),a
+        ld hl,(SARG)
+        push hl
+        ld hl,(SARG+2)
+        push hl
+        call ARG0
+        ld a,55
+        call SDCMD
+        pop hl
+        ld (SARG+2),hl
+        pop hl
+        ld (SARG),hl
+        cp 2
+        ret nc
+        ld a,(SCMD2)
+        jp SDCMD
+; SDINIT: A = card type (1 SD v1, 2 SD v2, 3 SDHC/SDXC), 0 = the card does not initialize, FFh = no card
+SDINIT: ld a,59                         ; about 300 kHz
+        out (SPIV),a
+        xor a
+        out (SPIC),a
+        ld b,10
+SDI1:   call SPIFF                      ; 80 clocks with CS high
+        djnz SDI1
+        call ARG0
+        xor a
+        call SDCMD
+        cp 1
+        jr z,SDI2
+        cp 0FFh
+        jp z,SDIX
+        jp SDIF
+SDI2:   ld hl,01AAh
+        ld (SARG),hl
+        ld a,8
+        call SDCMD
+        cp 1
+        jp nz,SDIV1
+        ld hl,SDOCR
+        call GET4
+        ld a,(SDOCR+2)
+        cp 1
+        jp nz,SDIF
+        ld a,(SDOCR+3)
+        cp 0AAh
+        jp nz,SDIF
+        ld hl,20000
+        ld (SDTMR),hl
+SDIA:   call ARG0                       ; ACMD41 with HCS
+        ld a,40h
+        ld (SARG+3),a
+        ld a,80h+41
+        call SDACMD
+        or a
+        jr z,SDI3
+        call TMRDEC
+        jr nz,SDIA
+        jp SDIF
+SDI3:   call ARG0
+        ld a,58
+        call SDCMD
+        or a
+        jp nz,SDIF
+        ld hl,SDOCR
+        call GET4
+        ld a,(SDOCR)
+        and 40h
+        ld a,2
+        jp z,SDI5
+        ld a,3
+        jp SDI5
+SDIV1:  ld hl,20000
+        ld (SDTMR),hl
+SDIB:   call ARG0
+        ld a,80h+41
+        call SDACMD
+        or a
+        jr z,SDI4
+        call TMRDEC
+        jr nz,SDIB
+        jp SDIF
+SDI4:   ld hl,512
+        ld (SARG),hl
+        ld a,16
+        call SDCMD
+        or a
+        jp nz,SDIF
+        ld hl,0
+        ld (SDOCR),hl
+        ld (SDOCR+2),hl
+        ld a,1
+SDI5:   ld (SDTY),a
+        ld b,0
+        cp 3
+        jr nz,SDI6
+        inc b
+SDI6:   ld a,b
+        ld (SDHC),a
+        xor a
+        out (SPIV),a                    ; clk / 2
+        call CSOFF
+        ld a,(SDTY)
+        ret
+SDIF:   xor a
+SDIX:   push af
+        call CSOFF
+        pop af
+        ret
+; SDTOK: waits for the data token; HL = destination, BC = bytes; Z = ok (then 2 CRC bytes are skipped and CS released)
+SDTOK:  push bc
+        ld bc,0
+STK1:   call SPIFF
+        cp 0FFh
+        jr nz,STK2
+        dec bc
+        ld a,b
+        or c
+        jr nz,STK1
+        pop bc
+        jp SDE
+STK2:   pop bc
+        cp 0FEh
+        jp nz,SDE
+STK3:   call SPIFF
+        ld (hl),a
+        inc hl
+        dec bc
+        ld a,b
+        or c
+        jr nz,STK3
+        call SPIFF
+        call SPIFF
+        call CSOFF
+        xor a
+        ret
+SDE:    call CSOFF
+        ld a,1
+        or a
+        ret
+SDCSDR: call ARG0                       ; CSD -> SDCSD; Z = ok
+        ld a,9
+        call SDCMD
+        or a
+        jr nz,SDE
+        ld hl,SDCSD
+        ld bc,16
+        jr SDTOK
+SDLBA:  ldl de,(SLBA)                   ; SARG = sector (SDHC) or byte address
+        ld a,(SDHC)
+        or a
+        jp nz,SDL1
+        mltl de,de,512
+SDL1:   ldl (SARG),de
+        jp CLR32
+SDRD:   ld (SBUF),hl                    ; reads sector SLBA to HL; Z = ok
+        call SDLBA
+        ld a,17
+        call SDCMD
+        or a
+        jr nz,SDE
+        ld hl,(SBUF)
+        ld bc,512
+        jr SDTOK
+SDWR:   ld (SBUF),hl                    ; writes HL to sector SLBA; Z = ok
+        call SDLBA
+        ld a,24
+        call SDCMD
+        or a
+        jr nz,SDE
+        call SPIFF
+        ld a,0FEh
+        call SPIX
+        ld hl,(SBUF)
+        ld bc,512
+SW1:    ld a,(hl)
+        call SPIX
+        inc hl
+        dec bc
+        ld a,b
+        or c
+        jp nz,SW1
+        call SPIFF
+        call SPIFF
+        call SPIFF
+        and 1Fh
+        cp 5
+        jp nz,SDE
+        call WREADY
+        jp nz,SDE
+        call CSOFF
+        xor a
+        ret
+
 ; ---- strings
-S_BAN:  db 13,10,"R8032 self-test (R8032-REV12) - Tang Nano 20K, ",0
+S_BAN:  db 13,10,"R8032 self-test (R8032-REV16) - Tang Nano 20K, ",0
 S_F27:  db "27 MHz",13,10,0
 S_F36:  db "36 MHz",13,10,0
 S_F43:  db "43.2 MHz",13,10,0
@@ -759,4 +1511,38 @@ N_MEGA: db "MegaRAM code fetch  ",0
 N_Z80:  db "sieve (Z80 mode)    ",0
 N_R800: db "sieve (R800 mode)   ",0
 N_FPU:  db "BCD FPU sum 1/k x200",0
+N_SDC:  db "SD card             ",0
+N_SDF:  db "SD file system      ",0
+N_SDR2: db "SD read 32 KB       ",0
+N_SDW:  db "SD write sector 1   ",0
+S_SDNO: db "  --    no card (SD tests skipped)",0
+S_SDFI: db "the card does not initialize",0
+S_SP2:  db "  ",0
+S_TV1:  db "SD v1",0
+S_TV2:  db "SD v2 (SDSC)",0
+S_THC:  db "SDHC/SDXC",0
+S_COM:  db ", ",0
+S_MB:   db " MB",0
+S_OCR:  db ", OCR ",0
+S_EXF2: db "exFAT",0
+S_F32N: db "FAT32 ",0
+S_F16N: db "FAT12/16 ",0
+S_EXFS: db "EXFAT   "
+S_F32S: db "FAT32   "
+S_F16S: db "FAT1"
+S_LBA:  db ", volume at sector ",0
+S_NOPT: db " (no partition table)",0
+S_MBR:  db " (MBR)",0
+S_GPT:  db " (GPT)",0
+S_SPD:  db "  (",0
+S_KBS:  db " KB/s)",0
+S_SKIP: db "  --    skipped (no free sector before the partition)",0
+S_WOK:  db "written, read back and restored",0
+S_ERD:  db "read error",0
+S_EWR:  db "write error",0
+S_ECMP: db "data read back differs",0
+S_EREST: db "COULD NOT RESTORE SECTOR 1",0
+S_ESIG: db "no 55AAh boot signature",0
+S_EPART: db "empty partition table",0
+S_EFS:  db "no FAT12/16, FAT32 or exFAT file system",0
         end

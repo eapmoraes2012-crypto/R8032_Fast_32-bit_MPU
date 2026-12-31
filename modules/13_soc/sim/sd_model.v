@@ -1,6 +1,6 @@
 // sd_model.v - simulation model of an SDHC card in SPI mode (REV16), backed by a disk image file (512-byte sectors, LBA addressing).
 // Commands: CMD0, CMD8, CMD55 + ACMD41, CMD58 (CCS = 1), CMD16, CMD17 (read), CMD24 (write), CMD12, CMD9 (CSD v2); others answer R1 = 04h.
-// The image is opened with +sdimg=<file> ("r+b"); writes go to the file. NCR = 1 byte, read latency 2 bytes, write busy 3 bytes.
+// The image is opened with +sdimg=<file> ("r+b"); writes go to the file; without +sdimg the slot is empty. NCR = 1 byte, read latency 2 bytes, write busy 3 bytes.
 `timescale 1ns/1ps
 module sd_model(input wire sck, input wire cs_n, input wire mosi, output wire miso);
     integer fd = 0, nsect = 0;
@@ -12,7 +12,7 @@ module sd_model(input wire sck, input wire cs_n, input wire mosi, output wire mi
     integer wstate = 0, wcnt = 0; reg [31:0] warg = 0;    // write: 0 none, 1 wait token, 2 data, 3 crc
     integer i, r, stat_rd = 0, stat_wr = 0;
     reg [8*256-1:0] fname;
-    assign miso = cs_n ? 1'b1 : outbit;
+    assign miso = (cs_n || fd == 0) ? 1'b1 : outbit;     // no +sdimg: no card (MISO stays high)
     initial begin
         if ($value$plusargs("sdimg=%s", fname)) begin
             fd = $fopen(fname, "r+b");

@@ -56,7 +56,7 @@ run s_rev13 sh -c "vvp -n $O/s_mega.vvp +b=27 +exp=5858 | grep '^bench'"
 # REV14: immediates, CMOVL, MACL, PUSHM/POPM, word LDIR, LDIRL/FILLL, XADDL, DJNZL, CALLR, scaled index, ICINV/DCINV, RDCYC (bench/bench32_8.asm: 15 self-checks)
 run s_rev14 sh -c "vvp -n $O/s_mega.vvp +b=28 +words=512 +exp=0014 | grep '^bench'"
 # the Tang Nano self-test (fw/selftest.asm) on the SoC with the SDRAM model: about 50 minutes, only with SELFTEST=1
-if [ "$SELFTEST" = 1 ]; then { iverilog -g2012 -s tb_selftest -o $O/s_selftest.vvp tb_selftest.v ../rtl/r8032_selftest_top.v $SOC && run s_selftest vvp -n $O/s_selftest.vvp; }; fi
+if [ "$SELFTEST" = 1 ]; then { iverilog -g2012 -s tb_selftest -o $O/s_selftest.vvp tb_selftest.v sd_model.v ../rtl/r8032_selftest_top.v $SOC && run s_selftest vvp -n $O/s_selftest.vvp; }; fi
 if [ "$Q" != quick ]; then
   iverilog -g2012 -DR8032_NO_DMA -o $O/s_mon.vvp tb_soc_mon.v $SOC && run s_soc_mon vvp -n $O/s_mon.vvp
   iverilog -g2012 -DSIM -DR8032_NO_DMA -o $O/s_cart.vvp tb_cart_mon.v $S/r8032_cart_top.v $S/r8032_clkgen.v $S/r8032_slot_if.v $S/r8032_slot_dec.v $SOC && run s_cart_mon sh -c "vvp -n $O/s_cart.vvp; vvp -n $O/s_cart.vvp +p2"
@@ -64,6 +64,9 @@ if [ "$Q" != quick ]; then
   (cd sdt && ./mk_sdt.sh) && cp sdt/fat32.img $O/sd_f32.img && cp sdt/exfat.img $O/sd_ex.img && \
   iverilog -g2012 -DR8032_NO_DMA -o $O/s_sd.vvp tb_soc_sd.v sd_model.v $SOC && run s_soc_sd_fat32 vvp -n $O/s_sd.vvp +sdimg=$O/sd_f32.img +hello
   [ "$SDSIM" = 1 ] && run s_soc_sd_exfat vvp -n $O/s_sd.vvp +sdimg=$O/sd_ex.img
+  # REV16: SD card tests of the Tang Nano self-test (firmware selftest_sd: only the SD tests) on an MBR + FAT32 image: about 20 min
+  cp sdt/mbr_fat32.img $O/st_mbr_fat32.img && iverilog -g2012 -DSDONLY -s tb_selftest -o $O/s_selftest_sd.vvp tb_selftest.v sd_model.v ../rtl/r8032_selftest_top.v $SOC && \
+  run s_selftest_sd vvp -n $O/s_selftest_sd.vvp +sdimg=$O/st_mbr_fat32.img
   iverilog -g2012 -DSIM -DR8032_NO_DMA -o $O/s_cart2.vvp tb_cart2_win.v $S/r8032_cart2_top.v $S/r8032_slot_win.v $S/r8032_clkgen.v $S/r8032_slot_if.v $S/r8032_slot_dec.v $SOC && run s_cart2_win vvp -n $O/s_cart2.vvp   # REV12q: R8032 cartridge board, MSX window
 fi
 # ---- summary

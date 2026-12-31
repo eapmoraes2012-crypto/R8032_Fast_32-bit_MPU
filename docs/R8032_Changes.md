@@ -534,6 +534,17 @@ MSX (R8032.COM) and from native R8032 programs. The ISA and the clocks are uncha
 - R8032.COM: commands **SDDIR, SDGET, SDPUT, SDDEL, SDREN, SDMKD** (quoted paths with blanks); loads `SDFS.BIN` from the current
   drive when the service is absent; `I` shows the SD feature. r8032io: `r8_sd`.
 
+### Self-test (REV16, second part)
+- `fw/selftest.asm`: SD card tests after the other tests (assembly, SPI directly): initialization, file system, read of 32 KB with the
+  speed, write test on sector 1 with save and restore (MBR cards with the partition after sector 1). Skipped without a card.
+- Fix: the `r8032_selftest` module had no SD ports, so in the self-test build the TF pins were not connected to the SoC (the cartridge
+  tops were right). Now `r8032_selftest` has `sd_clk/sd_cmd/sd_dat3/sd_dat0` and the top connects them.
+- `build_selftest.py` also builds `selftest_sd_l*` (SDONLY: only the SD tests) for `tb_selftest.v -DSDONLY`; `tb_selftest.v` has the SD
+  card model; `sd_model.v`: no image = empty slot; `sim/sdt/mk_sdt.sh` makes MBR images (FAT32 40 MB, exFAT 8 MB);
+  `rt_core.sh` runs `s_selftest_sd` (MBR + FAT32).
+- Simulation: MBR + FAT32 4/4, MBR + exFAT 4/4, FAT32 without a partition table 3 + write skipped; the images are unchanged
+  afterwards (`cmp`), fsck clean; full self-test without a card: 15/15, SD skipped, RESULT: SELFTEST OK.
+
 ### Verification
 | Test | Result |
 | --- | --- |

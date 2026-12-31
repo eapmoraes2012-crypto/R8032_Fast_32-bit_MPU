@@ -33,16 +33,20 @@ exp = {
     'EXP_FPU':    fpu_harmonic(200)[0],
 }
 print('harmonic H(200) =', float(BM.value(fpu_harmonic(200)[1])), '(%016X)' % fpu_harmonic(200)[1])
-with open('SELFTEST.INC', 'w') as f:   # (asmref.py looks for include files in upper case, as on MSX-DOS)
-    f.write('; SELFTEST.INC - written by build_selftest.py (expected results of the self-tests)\n')
-    for k, v in exp.items(): f.write('%-12s equ 0%Xh\n' % (k, v))
-r = subprocess.run([sys.executable, os.path.join('..', 'msx', 'asm', 'asmref.py'), 'selftest.asm', 'selftest.bin'], capture_output=True, text=True)
-sys.stdout.write(r.stdout); sys.stderr.write(r.stderr)
-if r.returncode != 0 or not os.path.exists('selftest.bin'): sys.exit('assembly failed')
-img = open('selftest.bin', 'rb').read()
-if len(img) > 0x4000: sys.exit('image larger than 16 KB')
-img = img + bytes(0x4000 - len(img))
-for g in range(4):
-    with open('selftest_l%d.hex' % g, 'w') as f:
-        f.write('\n'.join('%02x' % img[i] for i in range(g, 0x4000, 4)) + '\n')
-print('selftest: %d bytes, expected %s' % (len(open('selftest.bin', 'rb').read()), {k: hex(v) for k, v in exp.items()}))
+# REV16: two images: selftest_l* (all the tests) and selftest_sd_l* (SDONLY = 1: only the SD card tests, for the simulation)
+for sdonly, pfx in ((1, 'selftest_sd'), (0, 'selftest')):
+    with open('SELFTEST.INC', 'w') as f:   # (asmref.py looks for include files in upper case, as on MSX-DOS)
+        f.write('; SELFTEST.INC - written by build_selftest.py (expected results of the self-tests)\n')
+        for k, v in exp.items(): f.write('%-12s equ 0%Xh\n' % (k, v))
+        f.write('%-12s equ %d\n' % ('SDONLY', sdonly))
+    r = subprocess.run([sys.executable, os.path.join('..', 'msx', 'asm', 'asmref.py'), 'selftest.asm', pfx + '.bin'], capture_output=True, text=True)
+    sys.stdout.write(r.stdout); sys.stderr.write(r.stderr)
+    if r.returncode != 0 or not os.path.exists(pfx + '.bin'): sys.exit('assembly failed')
+    img = open(pfx + '.bin', 'rb').read()
+    if len(img) > 0x4000: sys.exit('image larger than 16 KB')
+    n = len(img); img = img + bytes(0x4000 - len(img))
+    for g in range(4):
+        with open('%s_l%d.hex' % (pfx, g), 'w') as f:
+            f.write('\n'.join('%02x' % img[i] for i in range(g, 0x4000, 4)) + '\n')
+    print('%s: %d bytes' % (pfx, n))
+print('expected %s' % {k: hex(v) for k, v in exp.items()})

@@ -54,7 +54,8 @@ module r8032_selftest_top #(parameter [3:0] SDR_PSDA = `R8032_ST_PSDA)(
     wire init_done; wire [2:0] fw_led;
     r8032_selftest #(.BAUD_DIV(ST_BAUD), .CPT(ST_CPT), .F57(ST_F57)) u_st(.clk(clk), .rst(rst_pll | (bst != 5'd0)), .key2(btn_s2), .uart_tx(uart_tx), .init_done(init_done), .fw_led(fw_led),
         .s_cke(s_cke), .s_cs_n(s_cs_n), .s_ras_n(s_ras_n), .s_cas_n(s_cas_n), .s_we_n(s_we_n), .s_dqm(s_dqm), .s_ba(s_ba), .s_a(s_a),
-        .s_dq_o(s_dq_o), .s_dq_oe(s_dq_oe), .s_dq_i(IO_sdram_dq));
+        .s_dq_o(s_dq_o), .s_dq_oe(s_dq_oe), .s_dq_i(IO_sdram_dq),
+        .sd_clk(sd_clk), .sd_cmd(sd_cmd), .sd_dat3(sd_dat3), .sd_dat0(sd_dat0));
     assign O_sdram_clk = clk_sd;
     assign O_sdram_cke = s_cke;   assign O_sdram_cs_n = s_cs_n;  assign O_sdram_ras_n = s_ras_n;
     assign O_sdram_cas_n = s_cas_n; assign O_sdram_wen_n = s_we_n;
@@ -69,7 +70,8 @@ module r8032_selftest #(parameter BAUD_DIV = 375, parameter CPT = 12, parameter 
     input  wire        clk, rst, key2,
     output wire        uart_tx, output wire init_done, output wire [2:0] fw_led,
     output wire        s_cke, s_cs_n, s_ras_n, s_cas_n, s_we_n, output wire [3:0] s_dqm, output wire [1:0] s_ba, output wire [10:0] s_a,
-    output wire [31:0] s_dq_o, output wire s_dq_oe, input wire [31:0] s_dq_i
+    output wire [31:0] s_dq_o, output wire s_dq_oe, input wire [31:0] s_dq_i,
+    output wire        sd_clk, sd_cmd, sd_dat3, input wire sd_dat0          // REV16: TF card (SPI)
 );
     wire io_oe, iox_we, iox_re, nat, cs, z8, ro, mb, dbg_s, gcv, fifo_irq, fifo_rst, fbi, fbd, mmu_en, mmu_user, i_fault, d_fault;
     wire [7:0] io_rd, iox_a, iox_wd, iox_rd, fm_rd, sb_rd, dbg_f; wire [31:0] dbg_pc; wire [2:0] ic, dc;
