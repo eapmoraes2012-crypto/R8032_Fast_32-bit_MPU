@@ -201,7 +201,7 @@ module r8032_memsys #(parameter INIT_CYC = 20000, parameter REF_INT = 400, param
         .fl_all(fl_all), .fl_va_en(fl_va_en), .fl_asid_en(fl_asid_en), .fl_va(fl_va), .fl_asid(fl_asid),
         .v_req(dv_req), .v_addr(c_d_pa), .v_acc(c_d_we ? 2'd1 : 2'd0), .ready(dv_ready), .fl_busy(fl_busy_d), .p_valid(dv_pvalid), .p_addr(dv_paddr), .p_fault(dv_pfault), .p_cause(dv_pcause),
         .m_req(dw_req), .m_addr(dw_addr), .m_accept(dw_accept), .m_done(dw_done), .m_rdata(arbD_rdata), .st_hit(), .st_miss(), .st_walk(), .st_fault());
-    cache_dm #(.WR(1), .IDX(8), .STATS(0), .B2B(0), .SPEC(SPEC)) u_dc(.s_req(c_s_req && !mmu_en && !c_i_vchg && !((XB != 0) && c_s_pa[23])), .s_addr(c_s_pa[22:2]), .s_ok(ds_ok),.clk(clk), .rst(rst), .inv(cache_inv), .inv_ln(cinv_d), .inv_set(cinv_set), .inv_tag(11'd0), .inv_any(1'b1), .wb_idle(dc_wb_idle), .lk_set(8'd0), .lk_tag(11'd0), .lk_hit(), .req(dc_req), .we(c_d_we), .addr(dc_addr), .wdata(c_d_wd), .be(c_d_be),
+    cache_dm #(.WR(1), .IDX(8), .STATS(0), .B2B(0), .SPEC(SPEC), .LKC(0)) u_dc(.s_req(c_s_req && !mmu_en && !c_i_vchg && !((XB != 0) && c_s_pa[23])), .s_addr(c_s_pa[22:2]), .s_ok(ds_ok),.clk(clk), .rst(rst), .inv(cache_inv), .inv_ln(cinv_d), .inv_set(cinv_set), .inv_tag(11'd0), .inv_any(1'b1), .wb_idle(dc_wb_idle), .lk_set(8'd0), .lk_tag(11'd0), .lk_hit(), .req(dc_req), .we(c_d_we), .addr(dc_addr), .wdata(c_d_wd), .be(c_d_be),
         .ready(dc_ready), .rvalid(dc_rvalid), .rdata(dc_rdata), .m_req(dc_mreq), .m_we(dc_mwe), .m_burst(dc_mbst), .m_addr(dc_maddr), .m_wdata(dc_mwd), .m_be(dc_mbe),
         .m_accept(dc_maccept), .m_done(dc_mdone), .m_rdata(arbD_rdata), .st_rd_hit(), .st_rd_miss(), .st_wr(), .st_wr_hit());
 

@@ -10,7 +10,7 @@ set_option -output_base_name r8032_cart
 set_option -verilog_std sysv2017
 set_option -global_freq 28.64
 set_option -timing_driven 1
-set_option -gen_text_timing_rpt 1
+# set_option -gen_text_timing_rpt 1   (not accepted by every Gowin version)
 set_option -print_all_synthesis_warning 1
 set_option -use_mspi_as_gpio 1
 set_option -use_sspi_as_gpio 1

@@ -502,6 +502,18 @@ but that is an estimate, not a measurement. To reproduce: `cd 13_soc/sim/dhry &&
   8.07× the R800 mode. REV12x is the new stable base.
 
 
+## REV16b (2027-01-01): cache tags in BSRAM (area)
+
+- `cache_dm`: parameter TBR = 1 (default): the tags read with the access address are one BSRAM array, read with the data address and
+  compared after the read (with the tag of stage 1, or with that of the speculative read), instead of the LUT-RAM copies A, B and S.
+  Parameter LKC = 0 for the D cache: no lookup copy C (DCINV clears the set whatever its tag, as before with inv_any = 1).
+- Same clock counts (benchmarks and `tb_wait` identical); full `rt_core.sh` regression, SD tests and self-test SD: all OK.
+- Gowin EDA, self-test (36 MHz): logic **18,662 (90 %) -> 17,144 (83 %)**, SSRAM 441 -> 281, CLS 94 % -> 90 %, BSRAM 41 / 46,
+  Fmax 35.49 -> 36.52 MHz. Open-source flow: 21,809 -> 20,008 LUT4.
+- Board (REV16, before REV16b): self-test 19 / 19 with an 8 GB SanDisk SDHC (FAT16, MBR): read 331 KB/s at 36 MHz, write test OK; a
+  32 GB SanDisk SDXC gives no answer at all in SPI mode (MISO always 1), while the SPI master is verified on the board (registers
+  and exchange timing). The Gowin `gowin_build.tcl` option `-gen_text_timing_rpt` is commented out (not accepted by every version).
+
 ## REV16 (2026-12-31): SD card with FAT32 / exFAT
 
 Read and write files on the microSD (TF) card of the Tang Nano 20K, formatted FAT32 or exFAT (FAT12/16 too, long names), from the

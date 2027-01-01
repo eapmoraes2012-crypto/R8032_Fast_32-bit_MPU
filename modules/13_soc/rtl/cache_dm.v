@@ -5,7 +5,10 @@
 //   write: posted into the buffer (WBD entries), 1 bubble after each write. Read miss: fills the line (4 32-bit reads) and repeats the access.
 // Memory interface (via arbiter): m_req held until m_accept; then waits for m_done (rvalid or wdone).
 // Address: 32-bit word index (21 bits = 8 MB): tag [20:IDX+2], set [IDX+1:2], word in line [1:0].
-module cache_dm #(parameter WR = 1, parameter WBD = 4, parameter IDX = 8, parameter STATS = 1, parameter B2B = 1, parameter SPEC = 0)(
+module cache_dm #(parameter WR = 1, parameter WBD = 4, parameter IDX = 8, parameter STATS = 1, parameter B2B = 1, parameter SPEC = 0,
+    parameter TBR = 1, parameter LKC = 1)(   // REV16b: LKC = 0: no lookup copy C (the one-line invalidation always clears the line;
+                                             //         lk_hit = 0): the D cache, whose DCINV invalidates the set whatever its tag   // REV16b: TBR = 1: the tags read with the access address are one BSRAM array (synchronous read, compare after it)
+                          //         instead of the LUT-RAM copies A, B and S (about 48 RAM16 each); TBR = 0: as before
     input  wire        clk, rst, inv,
     input  wire        req, we,
     input  wire [20:0] addr,
@@ -29,7 +32,7 @@ module cache_dm #(parameter WR = 1, parameter WBD = 4, parameter IDX = 8, parame
     input  wire [IDX-1:0] lk_set, input wire [18-IDX:0] lk_tag, output wire lk_hit,
     // REV12g (SPEC = 1): speculative read: in a clock the read port is free, the word s_addr and its tag are read; s_ok (next clock) =
     // the read was done and hit; the word is then on rdata
-    input  wire s_req, input wire [20:0] s_addr, output reg s_ok
+    input  wire s_req, input wire [20:0] s_addr, output wire s_ok
 );
     // ---------------- arrays
     localparam TB = 19 - IDX;   // tag bits
@@ -47,18 +50,9 @@ module cache_dm #(parameter WR = 1, parameter WBD = 4, parameter IDX = 8, parame
     wire       accept;
     wire s_use;
     wire [IDX+1:0] ra = accept ? addr[IDX+1:0] : s_use ? s_addr[IDX+1:0] : s1_addr[IDX+1:0];
-    wire [TB:0] t0_s = tS0[s_addr[IDX+1:2]];
-    always @(posedge clk) s_ok <= s_use && t0_s[TB] && (t0_s[TB-1:0] == s_addr[20:IDX+2]);
-    wire [IDX-1:0] sa = addr[IDX+1:2], sb = s1_addr[IDX+1:2];
-    wire [TB:0] t0_a = tA0[sa], t0_b = tB0[sb];
-    reg [31:0] qd0; reg hit0;
-    always @(posedge clk) begin
-        qd0 <= d0[ra];
-        // tags and valids: read BOTH candidates (new address and that of stage 1) and choose afterwards, to take ready->accept off the 128:1 mux path
-        // the tag compare is also done before the register: stage 1 only receives already-registered hit0/hit1 (ready stays shallow)
-        hit0 <= accept ? (t0_a[TB] && t0_a[TB-1:0] == addr[20:IDX+2]) : (t0_b[TB] && t0_b[TB-1:0] == s1_tag);
-    end
-    wire hit = hit0;
+    reg [31:0] qd0; reg hit0; reg s_ok_r;
+    wire hit;
+    always @(posedge clk) qd0 <= d0[ra];
     wire [31:0] hword = qd0;
     // write buffer
     reg [20:0] wb_a [0:WBD-1]; reg [31:0] wb_d [0:WBD-1]; reg [3:0] wb_b [0:WBD-1]; reg [3:0] wb_cnt; reg [1:0] wb_rp, wb_wp;
@@ -90,18 +84,41 @@ module cache_dm #(parameter WR = 1, parameter WBD = 4, parameter IDX = 8, parame
     assign s_use = (SPEC != 0) && s_req && !accept && (!s1_valid || rd_hit || wr_done) && (fs == F_NORMAL) && !sweeping && !d0_we && !tg_we0 && !ln_pend;
     wire [IDX+1:0] d_wa = fill_wr ? {s1_set, fk} : s1_addr[IDX+1:0];
     wire [31:0] d_wd = fill_wr ? m_rdata : mrg;
-    wire [TB:0] t0_c = tC0[ln_pend ? ln_set : lk_set];
-    assign lk_hit = ln_pend || (t0_c[TB] && t0_c[TB-1:0] == lk_tag) || ((fs != F_NORMAL) && s1_addr[20:2] == {lk_tag, lk_set});
-    wire        ln_hit = t0_c[TB] && (ln_any || (t0_c[TB-1:0] == ln_tag));
+    wire [TB:0] t0_c = (LKC != 0) ? tC0[ln_pend ? ln_set : lk_set] : {1'b1, {TB{1'b0}}};
+    assign lk_hit = (LKC != 0) && (ln_pend || (t0_c[TB] && t0_c[TB-1:0] == lk_tag) || ((fs != F_NORMAL) && s1_addr[20:2] == {lk_tag, lk_set}));
+    wire        ln_hit = t0_c[TB] && (ln_any || (LKC == 0) || (t0_c[TB-1:0] == ln_tag));
     wire        ln_wr  = ln_pend && !sweeping && (fs != F_TAG) && ln_hit;
     wire        ln_done = ln_pend && !sweeping && (fs != F_TAG);
     wire        tg_we0 = sweeping || (fs == F_TAG) || ln_wr;
     wire [IDX-1:0] tg_wa  = sweeping ? sw : (fs == F_TAG) ? s1_set : ln_set;
     wire [TB:0] tg_wd  = (sweeping || fs != F_TAG) ? {(TB+1){1'b0}} : {!fill_poison, s1_tag};
+    generate if (TBR != 0) begin : g_tbr
+        // REV16b: one tag array in BSRAM, read with the same address as the data (ra); the compare is done after the read:
+        // with the tag of stage 1 (s1_addr is the accepted address in the next clock) or, after a speculative read, with s_addr
+        (* syn_ramstyle = "block_ram" *) reg [TB:0] tR0 [0:(1<<IDX)-1];
+        reg [TB:0] tq; reg s_use_q; reg [TB-1:0] s_tag_q;
+        always @(posedge clk) begin
+            if (tg_we0) tR0[tg_wa] <= tg_wd;
+            tq <= tR0[ra[IDX+1:2]];
+            s_use_q <= s_use; s_tag_q <= s_addr[20:IDX+2];
+        end
+        assign hit  = tq[TB] && (tq[TB-1:0] == s1_tag);
+        assign s_ok = s_use_q && tq[TB] && (tq[TB-1:0] == s_tag_q);
+    end else begin : g_tlut
+        wire [TB:0] t0_s = tS0[s_addr[IDX+1:2]];
+        always @(posedge clk) s_ok_r <= s_use && t0_s[TB] && (t0_s[TB-1:0] == s_addr[20:IDX+2]);
+        wire [IDX-1:0] sa = addr[IDX+1:2], sb = s1_addr[IDX+1:2];
+        wire [TB:0] t0_a = tA0[sa], t0_b = tB0[sb];
+        // tags and valids: read BOTH candidates (new address and that of stage 1) and choose afterwards, to take ready->accept off the 128:1 mux path
+        // the tag compare is also done before the register: stage 1 only receives already-registered hit0/hit1 (ready stays shallow)
+        always @(posedge clk) hit0 <= accept ? (t0_a[TB] && t0_a[TB-1:0] == addr[20:IDX+2]) : (t0_b[TB] && t0_b[TB-1:0] == s1_tag);
+        assign hit = hit0;
+        assign s_ok = s_ok_r;
+    end endgenerate
     assign wb_idle = (wb_cnt == 0) && (ds == 0) && !(s1_valid && s1_we);
     always @(posedge clk) begin
         if (d0_we) d0[d_wa] <= d_wd;
-        if (tg_we0) begin tA0[tg_wa] <= tg_wd; tB0[tg_wa] <= tg_wd; tC0[tg_wa] <= tg_wd; if (SPEC != 0) tS0[tg_wa] <= tg_wd; end
+        if (tg_we0) begin if (LKC != 0) tC0[tg_wa] <= tg_wd; if (TBR == 0) begin tA0[tg_wa] <= tg_wd; tB0[tg_wa] <= tg_wd; if (SPEC != 0) tS0[tg_wa] <= tg_wd; end end
     end
     integer i;
     always @(posedge clk) begin
