@@ -104,7 +104,7 @@ The core is single. The five modes come from three configuration signals: `nativ
 - **Architectural registers:** AX (accumulator), BC, DE, HL, IX, IY, SP and PC, all 32 bits. The Z80 registers are their low parts: A and F, BC, DE, HL, IX, IY, SP and PC. A 16-bit (W) or 8-bit write preserves the upper bits, as the Z80 does with 8 bits inside 16; a 32-bit (L) write replaces the whole register.
 - **WX:** an extra 32-bit working register.
 - **Shadow set:** AX', BC', DE' and HL', switched by EXX and EX AF,AF'. EXINI (`ED 09`) undoes both switches.
-- **Extra registers:** R0 to R7 (called N0 to N7 before REV15; the assembler still accepts N0..N7).
+- **Extra registers:** R0 to R7 (called N0 to N7 before REV15; the assembler still accepts N0..N7). In 32-bit operations they are written LR0 to LR7 for clarity (as LAX, LBC, LDE, LHL); the assembler accepts R, LR and N names.
 
 **Registers addressable in the R8032 extensions** (REV15: 4-bit register code in the register byte `dddd aaaa` or in `bbbb`):
 
@@ -276,7 +276,7 @@ A free or reserved second byte runs as a 2-byte NOP, or raises cause 7 (CR12 = 0
 | 00 | ADDW rr, rr’, nn | 6 |
 | 01 | ADDL rr, rr’, nn | 6 |
 | 02 | CPW rr, nn | 6 |
-| 03 | CPL rr, nn | 6 |
+| 03 | CPE rr, nn | 6 |
 | 04 | ANDW rr, rr’, nn | 6 |
 | 05 | ANDL rr, rr’, nn | 6 |
 | 06 | ORW rr, rr’, nn | 6 |
@@ -286,7 +286,7 @@ A free or reserved second byte runs as a 2-byte NOP, or raises cause 7 (CR12 = 0
 | 0A | LDAL rr, (rr’+dd) | 6 |
 | 0B | MLTL rr, rr’, nn | 6 |
 | 10 | CPW rr, rr’ | 4 |
-| 11 | CPL rr, rr’ | 4 |
+| 11 | CPE rr, rr’ | 4 |
 | 12 | INCW rr | 4 |
 | 13 | INCL rr | 4 |
 | 14 | DECW rr | 4 |
@@ -1347,7 +1347,7 @@ CCF inverts the carry; SCF sets the carry to 1; DAA adjusts A to BCD after an ad
 
 **Operation:** `A – r`; `A – (HL)`; `A – n`; `rr – rr’`
 
-Subtracts the source from the destination without storing the result; only the flags are updated. CMPW and CMPL compare 16 and 32-bit registers.
+Subtracts the source from the destination without storing the result; only the flags are updated. CMPW and CMPL compare 16 and 32-bit registers; CPE (Compare Extended) is the manual name of the 32-bit compare (CPE rr, rr’ and CPE rr, nn), so it is not confused with CPL (complement, 2F); CPL rr, rr’ is still accepted.
 
 **Flags** (C Z P/V S N H): C, Z, P/V (overflow), S, H affected; N set
 
@@ -2147,7 +2147,7 @@ REV14b removed the bit unit: SHL/SHR/SAR/ROL/ROR by n or by a register, CLZL, PO
 | Syntax | Operation | Flags | Clocks (native) |
 | --- | --- | --- | --- |
 | `ADDW/ADDL d,a,nn`, `ANDW/ANDL`, `ORW/ORL`, `XORW/XORL d,a,nn` | d := a op nn (L: ADD sign-extends nn, logic zero-extends it; `op d,nn` = `op d,d,nn`) | as the register form | 2.2 |
-| `CPW/CPL a,nn` | flags of a − nn (L: nn sign-extended) | as CMPW / CMPL | 2.2 |
+| `CPW/CPE a,nn` | flags of a − nn (L: nn sign-extended) | as CMPW / CMPL | 2.2 |
 | `LDAL d,a,dd` | d := a + dd (sign-extended), flags unchanged | — | 2.2 |
 | `MLTL d,a,nn` | d := low 32 bits of a × nn (sign-extended) | S, Z; C = PV = 0 | 4.8 |
 | `MLTACW/MLTACL d,a,b` | d := d + low half of a × b | as ADDW / ADDL | 5.7 |

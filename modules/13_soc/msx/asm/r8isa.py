@@ -35,7 +35,7 @@ kw('IXH', xh=(0xDD, 4)); kw('IXL', xh=(0xDD, 5)); kw('IYH', xh=(0xFD, 4)); kw('I
 kw('BC LBC', rr=1, z16=0, qq=0, u4=0); kw('DE LDE', rr=2, z16=1, qq=1, u4=1); kw('HL LHL', rr=3, z16=2, qq=2, u4=2)
 kw('SP LSP', z16=3); kw('AF', qq=3); kw("AF'")
 kw('IX LIX', xy=0xDD); kw('IY LIY', xy=0xFD); kw('AX LAX', rr=0, u4=3)
-for i in range(8): kw('R%d N%d' % (i, i), rr=8 + i)
+for i in range(8): kw('R%d N%d LR%d' % (i, i, i), rr=8 + i)      # LR0..LR7 = 32-bit spelling
 kw("BC'", rr=5); kw("DE'", rr=6); kw("HL'", rr=7); kw("AX'", rr=4)
 for n, c in dict(NZ=0, Z=1, NC=2, PO=4, PE=5, P=6, M=7).items(): kw(n, cc=c)
 kw('DE:AX DX:AX'); kw('LDE:LAX'); kw('PC'); kw('USER'); kw('AL'); kw('ON'); kw('OFF')
@@ -114,7 +114,7 @@ for base, b2, kk, ids in (('ADD', 0xC0, 0, (4, 5)), ('SUB', 0xC0, 2, (34, 35)), 
         mn = base + L                                                # REV14e: SBCW/L (was SUBCx), MLTW/L (was MULx)
         X(mn, 'rr,rr,rr', 'E %02X|3<<3 %02X|1<<3|2' % (b2, (kk + s) << 6), i)
         X(mn, 'rr,rr', 'E %02X|2<<3 %02X|1<<3|1' % (b2, (kk + s) << 6), i)
-for (s, L), i in zip(SZ, (37, 38)): X('CMP%s CP%s' % (L, L), 'rr,rr', 'E 02 %02X|1<<3|2' % (s << 6), i)
+for (s, L), i in zip(SZ, (37, 38)): X('CMP%s CP%s' % (L, L) + (' CPE' if L == 'L' else ''), 'rr,rr', 'E 02 %02X|1<<3|2' % (s << 6), i)
 for base, b2, ids in (('INC', 0x3E, (18, 19)), ('DEC', 0x3C, (7, 8))):
     for (s, L), i in zip(SZ, ids): X(base + L, 'rr', 'E %02X %02X|1<<3' % (b2, s << 6 | 1), i)
 # multiply / divide: optional implicit first operand
@@ -201,7 +201,7 @@ for mn, b2, kk, i in (('ADDW', 0xC8, 0, 323), ('ADDL', 0xC8, 1, 324), ('ANDW', 0
                       ('ORL', 0xCA, 3, 330), ('XORW', 0xCE, 0, 331), ('XORL', 0xCE, 1, 332), ('LDAL', 0xCE, 2, 333), ('MLTL', 0xCE, 3, 334)):
     X(mn, 'rr,rr,nn', 'E %02X %02X|1<<3|2 I3:2' % (b2, kk << 6), i)
     if mn != 'LDAL': X(mn, 'rr,nn', 'E %02X %02X|1<<3|1 I2:2' % (b2, kk << 6), i)
-X('CMPW CPW', 'rr,nn', 'E C8 80|1 I2:2', 325); X('CMPL CPL', 'rr,nn', 'E C8 C0|1 I2:2', 326)
+X('CMPW CPW', 'rr,nn', 'E C8 80|1 I2:2', 325); X('CMPL CPL CPE', 'rr,nn', 'E C8 C0|1 I2:2', 326)
 X('ZEXB', 'rr,rr', 'E CA 40|1<<3|2 FF 00', 328); X('ZEXW', 'rr,rr', 'E CA 40|1<<3|2 FF FF', 328)          # = ANDL d,a,00FFh / 0FFFFh
 X('ZEXB', 'rr', 'E CA 40|1<<3|1 FF 00', 328); X('ZEXW', 'rr', 'E CA 40|1<<3|1 FF FF', 328)
 # conditional load (32 bits): CLDL cc,d,a (REV14e; was CMOVL)

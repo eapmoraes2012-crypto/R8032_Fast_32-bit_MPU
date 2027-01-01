@@ -9,6 +9,6 @@ python3 verify_rom.py
 python3 verify_z80.py "$SJ" | tail -1
 python3 gen_table.py
 $SJ --nologo --raw=R8032AS.COM r8032as.asm | tail -1
-python3 ../sim/mk_core.py ../../../12_z80/ref/z80ref.c "$W/z80core.c" && cp ../sim/msxsim.c "$W/" && gcc -O2 -w -o "$W/msxsim" "$W/msxsim.c"
+python3 ../sim/mk_core.py ../../../12_z80/ref/z80ref.c "$W/z80core.c" && FF=$H/../../sdfs; cp ../sim/msxsim.c "$W/" && gcc -O2 -w -DHOST -I"$FF/fatfs" -o "$W/msxsim" "$W/msxsim.c" "$FF/svc.c" "$FF/fatfs/ff.c" "$FF/fatfs/ffunicode.c"
 python3 crosstest.py "$W/msxsim" R8032AS.COM "$W/ct"
 mkdir -p "$W/go" && cp R8032AS.COM tests_go/HELLO.ASM "$W/go/" && cd "$W/go" && ./../msxsim R8032AS.COM HELLO /G | grep -q "exit code 000013BAh" && echo "PASS  /G: HELLO.ASM sent and run, exit code 13BAh"

@@ -45,6 +45,14 @@ KW_1L:
         db "LH","L"+80h,19
         db "LI","X"+80h,20
         db "LI","Y"+80h,21
+        db "LR","0"+80h,28
+        db "LR","1"+80h,29
+        db "LR","2"+80h,30
+        db "LR","3"+80h,31
+        db "LR","4"+80h,32
+        db "LR","5"+80h,33
+        db "LR","6"+80h,34
+        db "LR","7"+80h,35
         db "LS","P"+80h,36
 KW_1M:
         db "M"+80h,10
@@ -337,6 +345,12 @@ MN_CPDR:
         db "CPD","R"+80h
         dw 8
         db 020h,000h,001h,0EDh,001h,0B9h,000h,0FFh
+MN_CPE:
+        db "CP","E"+80h
+        dw 37
+        db 040h,002h,008h,0FFh,008h,0FFh,001h,0EDh,001h,021h,001h,011h,005h,000h,041h,002h
+        db 000h,060h,002h,008h,0FFh,00Ch,002h,001h,0EDh,001h,021h,001h,003h,004h,000h,001h
+        db 006h,002h,002h,000h,0FFh
 MN_CPI:
         db "CP","I"+80h
         dw 8

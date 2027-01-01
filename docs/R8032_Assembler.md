@@ -148,7 +148,7 @@ instruction in REV15; 5 before); `LDAL rr,(PC+dd)` gives that address.
 
 **REV14** (REV14b: without the bit unit, so no shifts by n, CLZL, POPCL, BSWAP, bit fields, LDSB/LDSW, SEXB/SEXW). `LDCYC d`. Immediate ALU: `ADDL d,a,nn` (and `ADDL d,nn`),
 ANDx, ORx, XORx, `CPL a,nn` / `CPW a,nn`, `MLTL d,a,nn`, `LDAL d,a,dd` (add without flags); **the L forms of ADD, CP, MUL and
-LDAL sign-extend the 16-bit value** (write −32768…32767; `CPL HL,0FF80h` compares with FFFFFF80h), AND / OR / XOR zero-extend it.
+LDAL sign-extend the 16-bit value** (write −32768…32767; `CPE HL,0FF80h` compares with FFFFFF80h), AND / OR / XOR zero-extend it.
 Extension: `LDZB LDZW d,(a)` and the aliases `ZEXB ZEXW d,a` (or `d`). `CLDL cc,d,a`. `CALLR label`,
 `DJNZL r,label`. `LDIRL`, `FILLL`. `PUSHM first,last` / `POPM first,last` with the registers in the order AX BC DE HL IX IY
 (first before last; `PUSHM BC` = `PUSHM BC,BC`). Scaled index `(IX+rr*2)` (LDW) and `(IX+rr*4)` (LDL), also IY, written without
