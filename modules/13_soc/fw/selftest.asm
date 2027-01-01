@@ -786,7 +786,8 @@ SDF1:   ld (SFREQ),hl
         jr nz,SDT1
         ld hl,S_SDNO
         call PUTS
-        jp CRLF
+        call CRLF
+        jp SDDIAG                       ; no answer: show what the pins do
 SDT1:   or a
         jr nz,SDT1A
         ld hl,S_FAIL                    ; does not initialize: the command and R1 that stopped it
@@ -1069,6 +1070,111 @@ SDFAIL: push hl                         ; HL = reason
         ld hl,NTEST
         inc (hl)
         ret
+
+; SDDIAG: diagnostics when CMD0 gets no answer: MISO level with CS high / low (CTRL b6), and the 16 bytes that follow CMD0
+; at 300 kHz, at 70 kHz and with CS low during the initial clocks
+SDDIAG: ld hl,S_DG6                     ; the SPI registers answer?
+        call PUTS
+        ld a,0A5h
+        out (SPIV),a
+        in a,(SPIV)
+        call PHEX8
+        ld hl,S_DG7
+        call PUTS
+        ld a,81h
+        out (SPIC),a
+        in a,(SPIC)
+        call PHEX8
+        xor a
+        out (SPIC),a
+        ld hl,S_DG8                     ; one byte at DIV 255: 8 x 2 x 256 = 4,096 clocks if the SPI master runs
+        call PUTS
+        ld a,0FFh
+        out (SPIV),a
+        call TSTART
+        call SPIFF
+        call TSTOP
+        ldl hl,(TEL)
+        ldl (DVAL),hl
+        call PUTDEC
+        ld hl,S_DG9
+        call PUTS
+        call CRLF
+        ld hl,S_DG1
+        call PUTS
+        xor a
+        out (SPIC),a
+        call DGWAIT
+        call DGMISO
+        ld hl,S_DG2
+        call PUTS
+        ld a,1
+        out (SPIC),a
+        call DGWAIT
+        call DGMISO
+        xor a
+        out (SPIC),a
+        call CRLF
+        ld hl,S_DG3                     ; 300 kHz
+        ld a,59
+        ld c,0
+        call DGCMD0
+        ld hl,S_DG4                     ; 70 kHz
+        ld a,0FFh
+        ld c,0
+        call DGCMD0
+        ld hl,S_DG5                     ; CS low during the clocks
+        ld a,59
+        ld c,1
+        call DGCMD0
+        xor a
+        out (SPIC),a
+        ret
+DGWAIT: ld b,0
+DGW1:   djnz DGW1
+        ret
+DGMISO: in a,(SPIC)
+        and 40h
+        ld a,30h
+        jr z,DGM1
+        inc a
+DGM1:   jp PUTC
+; DGCMD0: HL = label, A = DIV, C = CS during the 160 clocks
+DGCMD0: push af
+        push bc
+        call PUTS
+        pop bc
+        pop af
+        out (SPIV),a
+        ld a,c
+        out (SPIC),a
+        ld b,20
+DGC1:   call SPIFF
+        djnz DGC1
+        call CSON
+        call SPIFF
+        ld a,40h
+        call SPIX
+        xor a
+        call SPIX
+        xor a
+        call SPIX
+        xor a
+        call SPIX
+        xor a
+        call SPIX
+        ld a,95h
+        call SPIX
+        ld b,16
+DGC2:   call SPIFF
+        call PHEX8
+        ld a,20h
+        call PUTC
+        djnz DGC2
+        xor a
+        out (SPIC),a
+        call SPIFF
+        jp CRLF
 
 ; SDFSD: A = file system of the card (1 FAT12/16, 2 FAT32, 3 exFAT; SVBR, SGPT, SDBUF = boot sector) or A = 0 and HL = reason
 SDFSD:  xor a
@@ -1548,6 +1654,15 @@ N_SDW:  db "SD write sector 1   ",0
 S_SDNO: db "  --    no card (no answer to CMD0, MISO = FFh; SD tests skipped)",0
 S_SDFI: db "the card does not initialize: CMD",0
 S_R1:   db " R1=",0
+S_DG6:  db "SD diag             SPI DIV A5h -> ",0
+S_DG7:  db "h, CTRL 81h -> ",0
+S_DG8:  db "h, 1 byte at DIV 255: ",0
+S_DG9:  db " clocks (~4100)",0
+S_DG1:  db "SD diag             MISO pin: CS high ",0
+S_DG2:  db ", CS low ",0
+S_DG3:  db "SD diag  CMD0 300 kHz:     ",0
+S_DG4:  db "SD diag  CMD0 70 kHz:      ",0
+S_DG5:  db "SD diag  CMD0 CS low init: ",0
 S_SP2:  db "  ",0
 S_TV1:  db "SD v1",0
 S_TV2:  db "SD v2 (SDSC)",0

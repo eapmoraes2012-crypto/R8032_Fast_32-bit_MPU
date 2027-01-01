@@ -2,7 +2,7 @@
 // R8032 I/O ports (core side, any mode):
 //   60h DATA   write: sends the byte and receives one (8 SPI clocks, mode 0); read: the last byte received.
 //              (read with b7 of CTRL = 1: the read also starts the exchange of an FFh byte; the value read is the PREVIOUS byte)
-//   61h CTRL   write: b0 CS (1 = card selected, CS pin low), b7 AUTO (see DATA); read: b0 CS, b1 BUSY, b7 AUTO
+//   61h CTRL   write: b0 CS (1 = card selected, CS pin low), b7 AUTO (see DATA); read: b0 CS, b1 BUSY, b6 MISO pin (live, for diagnostics), b7 AUTO
 //   62h DIV    SPI clock = clk / (2 x (DIV + 1)); reset 59 (300 kHz at 36 MHz, for the card initialization); 0 = clk / 2
 // The card is used in SPI mode: CLK = pin 83, MOSI = CMD (82), MISO = DAT0 (84), CS = DAT3 (81).
 module r8032_sdspi #(parameter [7:0] BASE = 8'h60)(
@@ -11,13 +11,14 @@ module r8032_sdspi #(parameter [7:0] BASE = 8'h60)(
     output wire       hit, output reg [7:0] rd,
     output reg        sd_clk, output wire sd_cs_n, output wire sd_mosi, input wire sd_miso
 );
-    reg cs, auto, busy; reg [7:0] div, cnt, sh, rx; reg [3:0] nb;
+    reg cs, auto, busy; reg [7:0] div, cnt, sh, rx; reg [3:0] nb; reg [1:0] ms = 2'b11;
+    always @(posedge clk) ms <= {ms[0], sd_miso};            // MISO synchronized for CTRL b6
     assign hit = (a[7:2] == BASE[7:2]) && (a[1:0] != 2'd3);
     assign sd_cs_n = ~cs;
     assign sd_mosi = sh[7];
     always @* case (a[1:0])
         2'd0: rd = rx;
-        2'd1: rd = {auto, 5'd0, busy, cs};
+        2'd1: rd = {auto, ms[1], 4'd0, busy, cs};
         default: rd = div;
     endcase
     wire start = !busy && ((we && a == BASE) || (re && a == BASE && auto));
