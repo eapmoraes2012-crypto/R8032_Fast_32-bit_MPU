@@ -103,7 +103,7 @@ The core is single. The five modes come from three configuration signals: `nativ
 
 - **Architectural registers:** AX (accumulator), BC, DE, HL, IX, IY, SP and PC, all 32 bits. The Z80 registers are their low parts: A and F, BC, DE, HL, IX, IY, SP and PC. A 16-bit (W) or 8-bit write preserves the upper bits, as the Z80 does with 8 bits inside 16; a 32-bit (L) write replaces the whole register.
 - **WX:** an extra 32-bit working register.
-- **Shadow set:** AX', BC', DE' and HL', switched by EXX and EX AF,AF'. EXINI (`ED 09`) undoes both switches.
+- **Shadow set:** AX', BC', DE' and HL', switched by EXX and EX AF,AF'. EXINI (`ED 09`) undoes both switches. In 32-bit operations they are written LAX', LBC', LDE', LHL' (the assembler accepts both names).
 - **Extra registers:** R0 to R7 (called N0 to N7 before REV15; the assembler still accepts N0..N7). In 32-bit operations they are written LR0 to LR7 for clarity (as LAX, LBC, LDE, LHL); the assembler accepts R, LR and N names.
 
 **Registers addressable in the R8032 extensions** (REV15: 4-bit register code in the register byte `dddd aaaa` or in `bbbb`):

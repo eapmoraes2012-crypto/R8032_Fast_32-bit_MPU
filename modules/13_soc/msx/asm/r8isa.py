@@ -36,7 +36,7 @@ kw('BC LBC', rr=1, z16=0, qq=0, u4=0); kw('DE LDE', rr=2, z16=1, qq=1, u4=1); kw
 kw('SP LSP', z16=3); kw('AF', qq=3); kw("AF'")
 kw('IX LIX', xy=0xDD); kw('IY LIY', xy=0xFD); kw('AX LAX', rr=0, u4=3)
 for i in range(8): kw('R%d N%d LR%d' % (i, i, i), rr=8 + i)      # LR0..LR7 = 32-bit spelling
-kw("BC'", rr=5); kw("DE'", rr=6); kw("HL'", rr=7); kw("AX'", rr=4)
+kw("BC' LBC'", rr=5); kw("DE' LDE'", rr=6); kw("HL' LHL'", rr=7); kw("AX' LAX'", rr=4)   # LAX'..LHL' = 32-bit spelling
 for n, c in dict(NZ=0, Z=1, NC=2, PO=4, PE=5, P=6, M=7).items(): kw(n, cc=c)
 kw('DE:AX DX:AX'); kw('LDE:LAX'); kw('PC'); kw('USER'); kw('AL'); kw('ON'); kw('OFF')
 for i in range(8): kw('ST%d' % i, st=i)       # REV12h: mini-FPU stack registers

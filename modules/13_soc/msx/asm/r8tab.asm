@@ -39,10 +39,14 @@ KW_1I:
 KW_1L:
         db "L"+80h,9
         db "LA","X"+80h,16
+        db "LAX",27h+80h,38
         db "LB","C"+80h,17
+        db "LBC",27h+80h,39
         db "LD","E"+80h,18
+        db "LDE",27h+80h,40
         db "LDE:LA","X"+80h,57
         db "LH","L"+80h,19
+        db "LHL",27h+80h,41
         db "LI","X"+80h,20
         db "LI","Y"+80h,21
         db "LR","0"+80h,28
